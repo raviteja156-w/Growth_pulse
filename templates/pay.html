@@ -1,14 +1,32 @@
-{% extends "base.html" %}{% block c %}
-<div class="g p-6 max-w-lg mx-auto mt-4 text-center">
-{% if me.pay_status=='approved' %}<div class="text-6xl float">🎉</div><h2 class="text-2xl font-bold glow">Payment approved</h2><p class="text-slate-300 my-3">All features are unlocked.</p><a class="btn" href="{{ url_for('dashboard') }}">Go to dashboard</a>
-{% else %}<h2 class="text-2xl font-bold glow">Unlock all features for ₹50</h2>
-<ol class="text-left text-sm text-slate-300 my-3 list-decimal pl-6"><li>Scan the QR below and pay ₹50.</li><li>Upload the payment screenshot.</li><li>Admin approves it and your account unlocks.</li></ol>
-<img src="{{ url_for('pay_qr') if cfg.has_qr else url_for('static',filename='qr.png') }}" onerror="this.onerror=null;this.src='{{ url_for('static',filename='qr.svg') }}'" class="w-56 mx-auto rounded-xl bg-white p-2" alt="Payment QR">
-{% if cfg.name or cfg.phone or cfg.upi %}<div class="g p-3 mt-3 text-left text-sm space-y-1">
-{% if cfg.name %}<div>👤 Pay to: <b>{{ cfg.name }}</b></div>{% endif %}
-{% if cfg.phone %}<div>📱 PhonePe number: <b>{{ cfg.phone }}</b> <button type="button" class="text-cyan-300 underline ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.phone|e }}');this.textContent='Copied ✓'">Copy</button></div>{% endif %}
-{% if cfg.upi %}<div>🏷️ UPI ID: <b>{{ cfg.upi }}</b> <button type="button" class="text-cyan-300 underline ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.upi|e }}');this.textContent='Copied ✓'">Copy</button></div>{% endif %}
-<div class="text-amber-300">Amount: ₹50</div></div>{% endif %}
-{% if me.pay_status=='pending' %}<p class="mt-4 text-amber-300">⏳ Screenshot received. Waiting for admin approval.</p>{% elif me.pay_status=='rejected' %}<p class="mt-4 text-rose-300">❌ Previous payment was rejected. Please upload again.</p>{% endif %}
-<p class="text-xs text-slate-400 mt-3">🔒 Your screenshot is used only to verify payment and is deleted automatically 24 hours after the admin decides.</p>
-<form method="post" enctype="multipart/form-data" class="mt-4 space-y-3"><input class="in" type="file" name="shot" accept="image/*" required><button class="btn w-full">Submit screenshot</button></form>{% endif %}</div>{% endblock %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}My plan · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-lg mx-auto mt-2 fade-up">
+<h1 class="text-[1.7rem] font-semibold">My plan</h1>
+<p class="text-sm text-slate-300">₹{{ price }} per month · all study features</p>
+
+{% set active = me.pay_status=='approved' %}
+<section class="grid grid-cols-2 gap-3 mt-5">
+<div class="tile {{ 'on' if active }}"><span class="ti">{{ icon('check' if active else 'lock','w-4 h-4') }}</span>
+<span class="tv text-xl">{{ 'Active' if active else 'Waiting' if me.pay_status=='pending' else 'Ended' if me.pay_status=='expired' else 'Locked' }}</span><span class="tl">Status</span></div>
+<div class="tile"><span class="ti">{{ icon('calendar','w-4 h-4') }}</span>
+<span class="tv text-xl">{% if me.access=='free' and active %}Free{% elif me.paid_until %}{{ me.paid_until.strftime('%d %b') }}{% else %}—{% endif %}</span>
+<span class="tl">{% if me.access=='free' and active %}given by admin{% elif active %}valid until · {{ me.days_left }} day{{ '' if me.days_left==1 else 's' }} left{% elif me.paid_until %}ended on{% else %}no plan yet{% endif %}</span></div></section>
+
+{% if me.access=='free' and active %}
+<div class="g p-5 mt-4 text-sm text-slate-300">The admin gave you free access. You do not need to pay.</div><a class="btn w-full mt-4" href="{{ url_for('dashboard') }}">Go to home</a>
+{% else %}
+{% if pending %}<div class="g p-4 mt-4 flex gap-3 items-start border-emerald-400"><span class="acc mt-0.5">{{ icon('calendar') }}</span><p class="text-sm">Screenshot received. The admin will verify it and add one month to your plan{{ ' after the current month' if active }}.</p></div>
+{% elif me.pay_status=='rejected' %}<div class="g p-4 mt-4 text-sm text-rose-300 border-rose-400">Your last screenshot was not approved. Please upload a clear one again.</div>{% endif %}
+
+{% if not pending %}
+<section class="g p-5 mt-4">
+<h2 class="font-semibold text-lg">{{ 'Renew for next month' if active else 'Pay ₹%d for one month'|format(price) }}</h2>
+<ol class="text-sm text-slate-300 mt-2 space-y-1.5 list-decimal pl-5"><li>Scan the QR and pay <b class="text-white">₹{{ price }}</b>.</li><li>Upload the payment screenshot below.</li><li>The admin approves it and 30 days are added{{ ' after your current month' if active }}.</li></ol>
+<img src="{{ url_for('pay_qr') if cfg.has_qr else url_for('static',filename='qr.png') }}" onerror="this.onerror=null;this.src='{{ url_for('static',filename='qr.svg') }}'" class="w-52 mx-auto rounded-2xl bg-white p-2 mt-4" alt="Payment QR">
+{% if cfg.name or cfg.phone or cfg.upi %}<div class="g2 p-3 mt-4 text-sm space-y-1.5">
+{% if cfg.name %}<div class="flex justify-between gap-2"><span class="text-slate-400">Pay to</span><b>{{ cfg.name }}</b></div>{% endif %}
+{% if cfg.phone %}<div class="flex justify-between gap-2"><span class="text-slate-400">PhonePe</span><span><b>{{ cfg.phone }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.phone|e }}');this.textContent='Copied'">Copy</button></span></div>{% endif %}
+{% if cfg.upi %}<div class="flex justify-between gap-2"><span class="text-slate-400">UPI ID</span><span><b>{{ cfg.upi }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.upi|e }}');this.textContent='Copied'">Copy</button></span></div>{% endif %}
+<div class="flex justify-between gap-2"><span class="text-slate-400">Amount</span><b class="acc">₹{{ price }}</b></div></div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="mt-4 space-y-3"><input class="in" type="file" name="shot" accept="image/*" required><button class="btn w-full">Submit screenshot</button></form>
+<p class="text-xs text-slate-400 mt-3">Your screenshot is used only to verify the payment and is deleted automatically 24 hours after the admin decides.</p></section>
+{% endif %}{% endif %}</div>{% endblock %}

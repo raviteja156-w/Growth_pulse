@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block c %}
 <div class="flex justify-between items-center mt-4 flex-wrap gap-2"><h2 class="text-2xl md:text-3xl font-bold glow">Admin dashboard</h2><a class="g px-4 py-2 text-sm" href="{{ url_for('adminlogout') }}">Log out admin</a></div>
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-<div class="g p-4 col-span-2 border-emerald-400"><div class="mini text-emerald-300">💰 Money received</div><div class="text-4xl font-extrabold glow">₹{{ money }}</div><div class="text-xs text-slate-400">{{ paid_n }} approved payments × ₹{{ price }}</div></div>
+<div class="g p-4 col-span-2 border-emerald-400"><div class="mini text-emerald-300">💰 Money received</div><div class="text-4xl font-extrabold glow">₹{{ money }}</div><div class="text-xs text-slate-400">₹{{ money_month }} this month · {{ paid_n }} approved payments · plan ₹{{ price }}/month</div></div>
+<div class="g p-4"><div class="mini text-emerald-300">Active monthly plans</div><div class="text-3xl font-bold">{{ subs.active }}</div><div class="text-xs text-slate-400">{{ subs.expired }} expired, not renewed</div></div>
 <div class="g p-4"><div class="mini text-cyan-300">Registered users</div><div class="text-3xl font-bold">{{ st.total }}</div></div>
 <div class="g p-4"><div class="mini text-emerald-300">🟢 Online now</div><div class="text-3xl font-bold">{{ st.online }}</div></div>
 <div class="g p-4"><div class="mini text-cyan-300">Unlocked</div><div class="text-3xl font-bold">{{ st.active }}</div></div>
@@ -16,7 +17,7 @@
 {% else %}<p class="text-sm text-slate-400">No faculty are waiting.</p>{% endfor %}</div>
 
 <h3 class="text-xl font-bold mt-8 mb-2">🧰 Tools</h3>
-<div class="g p-3 space-y-3"><a class="g inline-block px-4 py-2 text-sm border-rose-400" href="{{ url_for('admin_purge') }}">🧹 Remove unpaid students and unverified faculty</a>
+<div class="g p-3 space-y-3"><a class="btn inline-block !py-2 !min-h-0 text-sm" href="{{ url_for('admin_ai') }}">🤖 AI models, usage &amp; limits</a> <a class="g inline-block px-4 py-2 text-sm border-rose-400" href="{{ url_for('admin_purge') }}">🧹 Remove unpaid students and unverified faculty</a>
 <form method="post" action="{{ url_for('admin_testnotes') }}" class="flex gap-2 flex-wrap"><input class="in flex-1 min-w-[160px]" name="subject" placeholder="Subject, e.g. Data Structures" value="Data Structures"><input class="in flex-1 min-w-[160px]" name="course" placeholder="Course, e.g. B.Tech CSE"><button class="btn" onclick="this.textContent='⏳ Testing (up to a minute)…'">Test professor-notes search</button></form>
 <form method="post" action="{{ url_for('admin_testpyq') }}" class="flex gap-2 flex-wrap mt-2"><input class="in flex-1 min-w-[160px]" name="subject" placeholder="Subject" value="Data Structures"><input class="in flex-1 min-w-[160px]" name="course" placeholder="Course"><button class="btn" onclick="this.textContent='⏳ Testing (up to a minute)…'">Test previous-year papers search</button></form></div>
 
@@ -40,7 +41,7 @@
 <div class="g p-2 overflow-x-auto"><table id="ut" class="w-full text-sm min-w-[720px]"><thead class="text-slate-400 text-left"><tr><th class="p-2">Name</th><th class="p-2">Contact</th><th class="p-2">Status</th><th class="p-2">Last seen</th><th class="p-2">Control</th></tr></thead><tbody>
 {% for u in users %}<tr class="border-t border-slate-700/60 align-top"><td class="p-2"><span class="{{ 'text-emerald-400' if u.online else 'text-slate-600' }}">●</span> <b>{{ u.name }}</b> {% if u.role=='faculty' %}<span class="text-xs text-violet-300">👩‍🏫 faculty</span>{% if u.verified==false %} <span class="text-xs text-amber-300">⏳ awaiting approval</span>{% endif %}{% endif %}{% if u.class_label %}<div class="text-xs text-slate-400">{{ u.class_label }}</div>{% endif %}</td>
 <td class="p-2">{{ u.email }}<div class="text-xs text-slate-400">{{ u.phone }}</div></td>
-<td class="p-2">{% if u.suspended %}🚫 Suspended{% elif u.pay_status=='approved' and u.access=='free' %}🎁 Free access{% elif u.pay_status=='approved' %}✅ Paid{% elif u.pay_status=='pending' %}⏳ Pending{% elif u.pay_status=='rejected' %}❌ Rejected{% else %}🔒 Locked{% endif %}</td>
+<td class="p-2">{% if u.suspended %}🚫 Suspended{% elif u.pay_status=='approved' and u.access=='free' %}🎁 Free access{% elif u.pay_status=='approved' %}✅ Paid{% if u.paid_until %}<div class="text-xs text-slate-400">until {{ u.paid_until.strftime('%d %b %Y') }}</div>{% endif %}{% elif u.pay_status=='expired' %}⌛ Expired{% if u.paid_until %}<div class="text-xs text-slate-400">on {{ u.paid_until.strftime('%d %b %Y') }}</div>{% endif %}{% elif u.pay_status=='pending' %}⏳ Pending{% elif u.pay_status=='rejected' %}❌ Rejected{% else %}🔒 Locked{% endif %}</td>
 <td class="p-2 text-xs">{{ u.last_seen.strftime('%d %b, %I:%M %p') if u.last_seen else 'never' }}</td>
 <td class="p-2"><div class="flex gap-2 flex-wrap">
 {% if u.suspended %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='unsuspend') }}"><button class="btn !py-1 !min-h-0 text-xs">Un-suspend</button></form>

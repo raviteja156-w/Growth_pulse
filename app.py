@@ -1,13 +1,15 @@
 import os, io, threading, hashlib, secrets, json, re, uuid, hmac, base64, mimetypes, functools, time, requests, smtplib, difflib
+import datetime as dt
 from email.message import EmailMessage
 from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
 import psycopg2, psycopg2.extras, psycopg2.pool
 from markupsafe import Markup, escape
-from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, Response, g, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, Response, g, jsonify, has_request_context
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from pypdf import PdfReader
+import ai_gateway as gw
 load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "change-me")
@@ -107,6 +109,18 @@ SCHEMA = [
  "alter table courses add column if not exists concern text default ''",
  "alter table courses add column if not exists pyq text default ''",
  "alter table courses add column if not exists pyq_meta text default ''",
+ # ---- verified class codes: faculty can close a code; one person = one account = one class ----
+ "alter table classes add column if not exists active boolean default true",
+ "create index if not exists i_users_phone on users(phone)",
+ # ---- ₹79 monthly plan: access runs until paid_until; each approved payment adds a month ----
+ "alter table users add column if not exists paid_until timestamp",
+ "alter table payments add column if not exists amount integer default 50",
+ "alter table payments add column if not exists months integer default 1",
+ # students who paid the old one-time fee get one month from the switch-over, then renew monthly
+ "update users set paid_until = localtimestamp + interval '30 days' where access='paid' and pay_status='approved' and paid_until is null",
+ # ---- study activity heatmap on the dashboard (older rows stay without a date) ----
+ "alter table progress add column if not exists created timestamp",
+ "alter table progress alter column created set default current_timestamp",
 ]
 def init_db():
     p = pool(); c = p.getconn()
@@ -120,6 +134,17 @@ def init_db():
     finally: p.putconn(c)
 try: init_db()
 except Exception as _e: print("DB INIT ERROR:", _e)
+
+# ---------------- central AI gateway (model registry, fallback, limits, shared answer cache) ----------------
+gw.configure(q)
+try: gw.init()
+except Exception as _e: print("AI GATEWAY INIT ERROR:", _e)
+def _sync_models():
+    """Once at start-up: ask each configured provider which models exist (free metadata call, not an AI request)."""
+    for p_ in gw.PROVIDERS:
+        try: gw.sync_models(p_)
+        except Exception as e: print("model sync", p_, str(e)[:100])
+threading.Thread(target=_sync_models, daemon=True).start()
 
 # ---------------- accounts: student / faculty, 2-device limit ----------------
 MAX_DEVICES = int(os.getenv("MAX_DEVICES", "2"))
@@ -174,13 +199,15 @@ def home_for(u): return url_for("faculty_home") if is_faculty(u) else url_for("d
 
 def me():
     if "uid" not in session: return None
-    if "u" not in g: g.u = q("select * from users where id=?", (session["uid"],), one=True)
+    if "u" not in g:      # plan validity is worked out in the database, so server and database clocks never disagree
+        g.u = q("""select *, coalesce(paid_until > localtimestamp, false) as sub_ok,
+                   greatest(0, ceil(extract(epoch from (paid_until - localtimestamp)) / 86400))::int as days_left from users where id=?""", (session["uid"],), one=True)
     return g.u
 @app.context_processor
 def inj():
     u = me(); cls = None
     if u and not is_faculty(u) and u.get("class_id"): cls = class_of(u)
-    return dict(me=u, my_class=cls, faculty=is_faculty(u))
+    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE)
 
 def class_of(u):
     if not u or not u.get("class_id"): return None
@@ -230,7 +257,8 @@ def paid(f):
         if is_faculty(u):
             flash("Faculty accounts use the faculty dashboard.", "err"); return redirect(url_for("faculty_home"))
         if u["pay_status"] != "approved":
-            flash("Unlock all features with a one-time payment of ₹50.", "err"); return redirect(url_for("pay"))
+            flash(("Your monthly plan has ended. Renew for ₹%d to continue." if u["pay_status"] == "expired" else "Unlock all features for ₹%d a month.") % PRICE, "err")
+            return redirect(url_for("pay"))
         return f(*a, **k)
     return w
 
@@ -343,7 +371,8 @@ DEPTH_STYLE = """DEPTH RULE (very important): the student must understand the WH
 - If the student asks about ONE specific part, question or doubt: first give a short big-picture of the whole concept it belongs to (what the full concept is and where this part fits), then answer that specific thing in high-level depth (full reasoning, every step, why it is true, a worked example, and a second example from a different angle), then connect it back to the whole concept.
 - Never skip the basics, never stop at the definition, never say 'and so on'. Cover every important point; length should match the depth needed."""
 
-def tutor(question, ctx="", doc="", imgs=None, focus=""):
+def tutor(question, ctx="", doc="", imgs=None, focus="", link=True):
+    """link=False writes a general answer with no personal 'Link to your topic' line, so it can go into the shared answer cache."""
     return ai(f"""A student has a doubt. {('The doubt is about this part of their study material: ' + ctx) if ctx else ''}
 {focus}
 Student's doubt: {question or 'Please read my handwritten note and clarify my doubt.'}
@@ -355,8 +384,31 @@ Explain like a patient teacher to a beginner, with everyday examples.
 {NOTE_STYLE}
 {STYLE}
 {MATH_STYLE}
-{LINK_RULE if focus else ''}
+{LINK_RULE if (focus and link) else ''}
 {SHORT_RULE}""", 5500, imgs or None)
+
+def shared_ctx(u):
+    """(subject key, public study context) for the shared answer cache. Contains NO personal data: no mood, scores, weak topics or concern,
+    only the subject, the class course and the subject's verified notes (which come from public web pages)."""
+    cls = class_of(u); course = cls["course"] if cls else ""
+    cid = u.get("cur_cid") if u else None
+    c = q("select id,title,exam,topics,notes,notes_meta from courses where id=? and user_id=?", (cid, u["id"]), one=True) if cid else None
+    if not c: return gw.norm_subject(course or "general"), ""
+    try: names = [t.get("name", "") for t in json.loads(c["topics"] or "[]")][:6]
+    except Exception: names = []
+    ctx = f"CURRENT STUDY CONTEXT: the student studies '{c['title']}' ({c['exam']})" + (f" in {course}" if course else "") + ".\n" + notes_rule(c, names, 2500)
+    return gw.norm_subject(c["title"], course), ctx
+
+def cached_tutor(u, question, ctx=""):
+    """Typed doubts (no photo, no file): answer from the shared library when a classmate already asked the same thing,
+    otherwise ask the AI once and store the general answer for everyone. Returns (answer, served_from_cache)."""
+    subj, pctx = shared_ctx(u)
+    if ctx: subj += "|" + hashlib.sha1(ctx.encode()).hexdigest()[:16]      # 'Ask AI' under a specific passage: only the same passage matches
+    hit = gw.cache_get("doubt", subj, question)
+    if hit: return hit, True
+    a = tutor(question, ctx=ctx, focus=pctx, link=False)
+    gw.cache_put("doubt", subj, question, a)
+    return a, False
 
 def qctx(c):
     if (c.get("qmode") or "syllabus") != "questions": return ""
@@ -373,65 +425,43 @@ def qplan(items, days):
                      "tip": "Read the model answer, close the book, then write it in your own words."})
     return plan
 
-VISION = os.getenv("VISION_MODEL", "qwen/qwen3.8-27b")
-_VCACHE = {}
-def vision_models(k):
-    """Vision models to try: your VISION_MODEL, known current ones, then anything live on your Groq account that looks vision-capable."""
-    if "v" in _VCACHE: return _VCACHE["v"]
+def _ai_uid():
+    """The logged-in student, for the per-user daily AI limit (background jobs and the admin are not counted)."""
+    try: return session.get("uid") if has_request_context() and not session.get("admin") else None
+    except Exception: return None
+
+def ai(prompt, tokens=6000, images=None, clean_out=True, effort="low", task=None):
+    """Every text/vision AI call goes through the gateway: model choice by task, automatic fallback, limits and usage tracking.
+    task: simple | chat | summary | general (default) | notes | reasoning. Photos always use the vision models."""
+    content = prompt
+    if images: content = [{"type": "text", "text": prompt}] + [{"type": "image_url", "image_url": {"url": u}} for u in images]
+    r = gw.chat([{"role": "system", "content": "You are a warm, expert tutor and coach. When JSON is requested reply with valid JSON only, no markdown fences."},
+                 {"role": "user", "content": content}],
+                task="vision" if images else (task or "general"), max_tokens=tokens + 4000, temperature=0.3 if images else 0.4,
+                effort=effort, timeout=140, user_id=_ai_uid())
+    return clean(r["text"]) if clean_out else r["text"]
+def aj(prompt, tokens=6000, images=None, effort="low", task=None):
+    return deep_clean(json.loads(re.search(r"[\[{].*[\]}]", ai(prompt, tokens, images, clean_out=False, effort=effort, task=task), re.S).group(0), strict=False))
+
+def search_ai(prompt, max_tokens, timeout, accept=None, D=None, temperature=0.2):
+    """Web search through the gateway: search models first, then gpt-oss with Groq's browser tool. Returns the raw message or None."""
+    try:
+        r = gw.chat([{"role": "user", "content": prompt}], task="search", temperature=temperature, max_tokens=max_tokens, timeout=timeout,
+                    search_fallback=True, accept=accept)
+        if D is not None: D.append(f"{r['provider']}/{r['model']}: HTTP 200")
+        return r["message"]
+    except Exception as e:
+        if D is not None: D.append("search failed: " + str(e)[:160])
+        print("search error", str(e)[:120]); return None
+
+def search_hits(msg, limit=3000):
+    """Pages the search tool really opened (Groq returns them in `executed_tools`)."""
     out = []
-    for m in (os.getenv("VISION_MODEL"), "qwen/qwen3.8-27b", "qwen/qwen3.6-27b", "meta-llama/llama-4-maverick-17b-128e-instruct"):
-        if m and m not in out: out.append(m)
-    try:
-        r = requests.get("https://api.groq.com/openai/v1/models", headers={"Authorization": "Bearer " + k}, timeout=15)
-        live = [x["id"] for x in r.json().get("data", [])] if r.ok else []
-        if live:
-            out = [m for m in out if m in live] + [m for m in live if re.search(r"qwen3\.\d|llama-4|vision|vl", m) and m not in out and "scout" not in m]
-    except Exception as e: print("model list error", str(e)[:100])
-    _VCACHE["v"] = out or ["qwen/qwen3.8-27b"]; return _VCACHE["v"]
-
-AI_SEM = threading.BoundedSemaphore(int(os.getenv("AI_CONCURRENCY", "6")))
-AI_WAIT = int(os.getenv("AI_WAIT", "100"))
-class BusyError(RuntimeError): pass
-def groq_post(key, body, timeout=140):
-    """Every AI call goes through here: at most AI_CONCURRENCY run at once for the whole server (so 100 students queue politely instead of
-    flooding Groq), and a 'too many requests' answer from Groq is waited out and retried instead of failing."""
-    if not AI_SEM.acquire(timeout=AI_WAIT): raise BusyError("Many students are using the AI right now. Please try again in a minute.")
-    try:
-        for i in range(3):
-            r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}, json=body, timeout=timeout)
-            if r.status_code != 429 or i == 2: return r
-            try: wait = float(r.headers.get("retry-after", "") or 0)
-            except Exception: wait = 0
-            if wait > 20: return r
-            time.sleep(max(wait, 2 * (i + 1)))
-        return r
-    finally: AI_SEM.release()
-
-def ai(prompt, tokens=6000, images=None, clean_out=True, effort="low"):
-    k = os.getenv("GROQ_API_KEY")
-    if not k: raise RuntimeError("GROQ_API_KEY not set")
-    if images:   # handwritten photos -> vision model
-        models = vision_models(k)
-        content = [{"type": "text", "text": prompt}] + [{"type": "image_url", "image_url": {"url": u}} for u in images]
-    else:
-        models = []; content = prompt
-        for m in (os.getenv("AI_MODEL"), "openai/gpt-oss-120b", "openai/gpt-oss-20b"):
-            if m and m not in models: models.append(m)
-    err = ""
-    for m in models:
-        body = {"model": m, "max_tokens": tokens + 4000, "temperature": 0.3 if images else 0.4,
-                "messages": [{"role": "system", "content": "You are a warm, expert tutor and coach. When JSON is requested reply with valid JSON only, no markdown fences."},
-                             {"role": "user", "content": content}]}
-        if "gpt-oss" in m: body["reasoning_effort"] = effort
-        r = groq_post(k, body, 140)
-        if r.ok:
-            o = re.sub(r"<think>.*?</think>", "", r.json()["choices"][0]["message"]["content"] or "", flags=re.S).strip()
-            return clean(o) if clean_out else o
-        err = f"{m}: {r.status_code} {r.text[:200]}"
-        if r.status_code not in (400, 404, 429, 503): break
-    raise RuntimeError(err)
-def aj(prompt, tokens=6000, images=None, effort="low"):
-    return deep_clean(json.loads(re.search(r"[\[{].*[\]}]", ai(prompt, tokens, images, clean_out=False, effort=effort), re.S).group(0), strict=False))
+    for ex_ in ((msg or {}).get("executed_tools") or []):
+        for x in ((ex_.get("search_results") or {}).get("results") or []):
+            if isinstance(x, dict) and x.get("url"):
+                out.append(dict(title=clean(str(x.get("title") or x["url"]))[:140], url=x["url"], notes=clean(str(x.get("content") or ""))[:limit]))
+    return out
 
 def research(subject, exam="", note=""):
     """Search the web (Groq built-in search, same API key) for important topics + frequently asked questions.
@@ -444,18 +474,9 @@ Find and write, from what you find online:
 2) FREQUENTLY ASKED QUESTIONS: 8 to 12 real questions or problem types that commonly appear in university exams, competitive exams or job interviews on this subject.
 3) REAL-WORLD USE: 2 or 3 real examples of how this is used in industry or daily life today.
 Plain text only, short lines, no tables, no markdown, under 450 words. End with one line 'Sources:' followed by up to 5 website names."""
-    tries = [(os.getenv("SEARCH_MODEL", "groq/compound"), False), ("groq/compound-mini", False), ("openai/gpt-oss-120b", True)]
-    for m, browser in tries:
-        body = {"model": m, "temperature": 0.3, "messages": [{"role": "user", "content": prompt}]}
-        if browser: body.update(tools=[{"type": "browser_search"}], tool_choice="required", reasoning_effort="low", max_tokens=3000)
-        try:
-            r = groq_post(k, body, 55)
-            if r.ok:
-                t = clean(r.json()["choices"][0]["message"]["content"] or "")
-                if len(t) > 80: return t[:5000]
-        except Exception as e:
-            print("research error", m, str(e)[:120])
-    return ""
+    msg = search_ai(prompt, 3000, 55, accept=lambda m_: len(clean(m_.get("content") or "")) > 80, temperature=0.3)
+    t = clean((msg or {}).get("content") or "")
+    return t[:5000] if len(t) > 80 else ""
 
 # ---------------- professor notes: search the web -> verify with Groq -> final handwritten notes ----------------
 import ipaddress, socket
@@ -512,7 +533,7 @@ def find_notes(subject, course_name, exam, topic_names, concern="", dbg=None, us
     prompt = f"""Use web search. Find the best and most trusted LECTURE NOTES / STUDY NOTES for the subject '{subject}' ({course_name or 'college course'}, {exam}) that were written or posted by PROFESSORS or lecturers: university course pages and PDFs (.edu, .ac.in, .ac.uk), NPTEL, MIT OpenCourseWare, IIT / NIT / university departments and similar. Prefer notes that are highly rated, widely recommended or widely used by students and teachers.
 Topics the student needs: {', '.join(topic_names)[:1200] or subject}.
 {('The student says: ' + concern[:300]) if concern else ''}
-Give 4 or 5 different sources (at least 3 if they exist), from different universities or professors so they can be compared. Each exactly in this format:
+Give 6 different sources (at least 3 if they exist), from different universities or professors so they can be compared. Each exactly in this format:
 SOURCE: title of the notes
 URL: the full real web address you found
 POSTED BY: professor or university
@@ -520,22 +541,10 @@ WHY TRUSTED: one short line (official course page, widely recommended, ...)
 NOTES: the important definitions, formulas, steps and examples from that source, 10 to 25 short lines
 ---
 Only list pages you really found; never guess a link. If you found no professor notes write only NONE. Plain text, no markdown."""
-    tries = [(os.getenv("SEARCH_MODEL", "groq/compound"), False), ("groq/compound-mini", False), ("openai/gpt-oss-120b", True)]
-    srcs = []; hits = []
-    for m, browser in tries:
-        body = {"model": m, "temperature": 0.2, "messages": [{"role": "user", "content": prompt}]}
-        if browser: body.update(tools=[{"type": "browser_search"}], tool_choice="required", reasoning_effort="low", max_tokens=4000)
-        try:
-            r = groq_post(k, body, 60)
-            if not r.ok: D.append(f"{m}: HTTP {r.status_code} {r.text[:160]}"); continue
-            msg = r.json()["choices"][0]["message"]
-            srcs = parse_sources(msg.get("content") or "")
-            for ex_ in (msg.get("executed_tools") or []):       # pages the search tool really opened
-                for x in ((ex_.get("search_results") or {}).get("results") or []):
-                    if isinstance(x, dict) and x.get("url"): hits.append(dict(title=clean(str(x.get("title") or x["url"]))[:140], url=x["url"], by="", why="found by web search", notes=clean(str(x.get("content") or ""))[:2200]))
-            D.append(f"{m}: HTTP 200, {len(srcs)} sources in the answer, {len(hits)} pages opened by the search tool")
-            if srcs or hits: break
-        except Exception as e: D.append(f"{m}: error {str(e)[:140]}")
+    msg = search_ai(prompt, 4000, 60, accept=lambda m_: bool(parse_sources(m_.get("content") or "") or search_hits(m_)), D=D)
+    srcs = parse_sources((msg or {}).get("content") or "")
+    hits = [dict(h, by="", why="found by web search", notes=h["notes"][:2200]) for h in search_hits(msg)]     # pages the search tool really opened
+    D.append(f"{len(srcs)} sources in the answer, {len(hits)} pages opened by the search tool")
     known = {s["url"] for s in srcs}
     cand = srcs + [h for h in hits if h["url"] not in known][:4 if srcs else 6]
     if not cand: D.append("no candidate pages at all"); return [], ""
@@ -543,7 +552,7 @@ Only list pages you really found; never guess a link. If you found no professor 
     for s_, ok_ in zip(cand, alive): D.append(("LIVE  " if ok_ else "DEAD  (dropped) ") + s_["url"])
     cand = [dict(s, trust=trust_of(s["url"])) for s, ok in zip(cand, alive) if ok]
     order = {"university": 0, "open course": 1, "web": 2}
-    cand = sorted(cand, key=lambda s: order[s["trust"]])[:5]     # professor / university pages first
+    cand = sorted(cand, key=lambda s: order[s["trust"]])[:6]     # six sources at most, professor / university pages first
     raw = "\n---\n".join(f"SOURCE {i}: {s['title']} ({s['by'] or s['trust']}) {s['url']}\n{s['notes']}" for i, s in enumerate(cand, 1) if s["notes"])[:11000]
     out = [{k_: s[k_] for k_ in ("title", "url", "by", "why", "trust")} for s in cand]
     if out and use_cache:
@@ -582,22 +591,11 @@ TYPE: university or portal or study site or other
 QUESTIONS: the real questions copied from that page, one per line, up to 20
 ---
 Only pages you really opened; never invent a question, year or link. If you found nothing write only NONE. Plain text, no markdown."""
-    tries = [(os.getenv("SEARCH_MODEL", "groq/compound"), False), ("groq/compound-mini", False), ("openai/gpt-oss-120b", True)]
-    srcs = []; hits = []
-    for m, browser in tries:
-        body = {"model": m, "temperature": 0.2, "messages": [{"role": "user", "content": prompt}]}
-        if browser: body.update(tools=[{"type": "browser_search"}], tool_choice="required", reasoning_effort="low", max_tokens=4500)
-        try:
-            r = groq_post(k, body, 60)
-            if not r.ok: D.append(f"{m}: HTTP {r.status_code} {r.text[:160]}"); continue
-            msg = r.json()["choices"][0]["message"]
-            srcs = parse_pyq_sources(msg.get("content") or "")
-            for ex_ in (msg.get("executed_tools") or []):
-                for x in ((ex_.get("search_results") or {}).get("results") or []):
-                    if isinstance(x, dict) and x.get("url"): hits.append(dict(title=clean(str(x.get("title") or x["url"]))[:140], url=x["url"], year="", kind="", notes=clean(str(x.get("content") or ""))[:3000]))
-            D.append(f"{m}: HTTP 200, {len(srcs)} websites in the answer, {len(hits)} pages opened by the search tool")
-            if len(srcs) >= 3 or (srcs or hits) and m != tries[0][0]: break
-        except Exception as e: D.append(f"{m}: error {str(e)[:140]}")
+    # a model that names fewer than 3 websites is not good enough: the gateway tries the next one and keeps the best answer if none is
+    msg = search_ai(prompt, 4500, 60, accept=lambda m_: len(parse_pyq_sources(m_.get("content") or "")) >= 3, D=D)
+    srcs = parse_pyq_sources((msg or {}).get("content") or "")
+    hits = [dict(h, year="", kind="") for h in search_hits(msg)]
+    D.append(f"{len(srcs)} websites in the answer, {len(hits)} pages opened by the search tool")
     known = {x["url"] for x in srcs}
     cand = srcs + [h for h in hits if h["url"] not in known][:6]
     if not cand: D.append("no candidate pages at all"); return [], ""
@@ -816,9 +814,11 @@ def mind(uid, cid=None):
         if w: s += " Weak topics: " + ", ".join(f"{t} ({p}%)" for t, p in w) + "."
     return s
 
-PRICE = int(os.getenv("PRICE", "50"))
-OPEN_EP = {"static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot"}
-_last_purge = [0.0]
+PRICE = int(os.getenv("PRICE", "79"))      # rupees per month for students
+PLAN_DAYS = 30
+OPEN_EP = {"static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
+           "admin_ai", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache"}
+_last_purge = [0.0, 0.0]
 
 def purge():
     """Keep the database small: doubts live 24h; payment screenshots are deleted 24h after the admin decides (7 days max if never decided)."""
@@ -826,6 +826,8 @@ def purge():
         q("delete from doubts where created < localtimestamp - interval '24 hours'")
         q("""update payments set img=null where img is not null and
              ((status<>'pending' and decided < localtimestamp - interval '24 hours') or created < localtimestamp - interval '7 days')""")
+        if time.time() - _last_purge[1] > 3600:      # AI cache / usage retention: once an hour is plenty
+            _last_purge[1] = time.time(); gw.cleanup()
     except Exception as e: print("purge error", str(e)[:150])
 
 @app.before_request
@@ -842,6 +844,9 @@ def gate():
             session.clear(); flash("Your account is suspended. Please contact the admin.", "err"); return redirect(url_for("login"))
         if is_faculty(u) and u.get("verified") is False:
             session.clear(); flash("Your faculty account is awaiting admin verification.", "err"); return redirect(url_for("flogin"))
+        if not is_faculty(u) and u.get("pay_status") == "approved" and u.get("access") == "paid" and not u.get("sub_ok"):
+            q("update users set pay_status='expired' where id=? and access='paid' and paid_until <= localtimestamp", (u["id"],))   # month is over: lock until renewed
+            g.u = dict(u, pay_status="expired")
         dv = q("select sess_token from devices where user_id=? and device_id=?", (u["id"], request.cookies.get("gp_dev", "")), one=True)
         if not dv:
             session.clear(); flash("This device is not registered for your account. Please log in again.", "err"); return redirect(url_for("login"))
@@ -859,7 +864,7 @@ def demo_done():
     r = jsonify(ok=True); r.set_cookie("gp_demo", "1", max_age=31536000, httponly=True, samesite="Lax", secure=request.is_secure); return r
 
 
-BOT_SYS = """You are the GrowthPulse assistant inside a study app for students in India. GrowthPulse: upload a syllabus or important questions, pick days, get a day-by-day plan with handwritten-style lessons, ask doubts (type or handwritten photo), take MCQ or descriptive tests, see mind-set analysis and retrain weak topics. Features unlock with a one-time Rs 50 payment approved by the admin. Answer ONLY what the student asked, plain text, no markdown, no tables. If the question is about using the app, answer in a few short lines (max 120 words). If the question is about a STUDY concept, teach it fully: start with a short big-picture of the whole concept from the beginning (what it is, why it matters), then go deep into the exact part asked (step by step, with worked examples and a common mistake), then a short summary. Use simple words, one idea per line, and never stop at a thin answer. Use the page content given to be specific. If you are not sure, say so and suggest the Doubts page. Never invent features, prices or links. If a CURRENT STUDY CONTEXT is given and the question is about a study concept, answer it fully, then end with one line starting 'Link to your topic:' that ties it to what the student is studying now or to a weak topic in their analysis (only if it truly relates; never invent scores)."""
+BOT_SYS = """You are the GrowthPulse assistant inside a study app for students in India. GrowthPulse: upload a syllabus or important questions, pick days, get a day-by-day plan with handwritten-style lessons, ask doubts (type or handwritten photo), take MCQ or descriptive tests, see mind-set analysis and retrain weak topics. Features unlock with a monthly plan (Rs 79 per month) approved by the admin after the student uploads the payment screenshot. Answer ONLY what the student asked, plain text, no markdown, no tables. If the question is about using the app, answer in a few short lines (max 120 words). If the question is about a STUDY concept, teach it fully: start with a short big-picture of the whole concept from the beginning (what it is, why it matters), then go deep into the exact part asked (step by step, with worked examples and a common mistake), then a short summary. Use simple words, one idea per line, and never stop at a thin answer. Use the page content given to be specific. If you are not sure, say so and suggest the Doubts page. Never invent features, prices or links. If a CURRENT STUDY CONTEXT is given and the question is about a study concept, answer it fully, then end with one line starting 'Link to your topic:' that ties it to what the student is studying now or to a weak topic in their analysis (only if it truly relates; never invent scores)."""
 _bot_hits = {}
 @app.route("/bot", methods=["POST"])
 def bot():
@@ -883,7 +888,7 @@ Chat so far:
 {hist or '(none)'}
 Student: {qn}
 Assistant:"""
-    try: a = ai(prompt, 2800)
+    try: a = ai(prompt, 2800, task="chat")      # quick help: a mid-size model is enough
     except Exception as e:
         print("bot error", str(e)[:150])
         a = "Sorry, I could not reach the AI just now. Please try again in a moment. For study doubts you can also use the Doubts page."
@@ -901,13 +906,19 @@ def register():
     if request.method == "POST":
         name = f.get("name", "").strip()[:80]; email = f.get("email", "").strip().lower(); phone = re.sub(r"[\s\-()+]", "", f.get("phone", ""))
         code = re.sub(r"\s", "", f.get("class_code", "")).upper(); pw = f.get("password", ""); pw2 = f.get("confirm", "")
-        cls = q("select * from classes where code=?", (code,), one=True) if code else None
+        cls = q("select c.* from classes c join users f on f.id=c.faculty_id where c.code=? and f.role='faculty' and f.verified is not false", (code,), one=True) if code else None
+        key = "reg|" + client_ip()
         err = ("Please fill in every field." if not (name and email and phone and code and pw) else
+               "Too many attempts from this network. Please wait and try again." if throttled(key, 10, 3600) else
                "Please enter a valid email." if not EMAIL_RE.match(email) else
                "Please enter a valid contact number (digits only)." if not re.fullmatch(r"\d{7,15}", phone) else
                "That class code was not found. Ask your faculty for the correct class code." if not cls else
+               "This class code is closed for new students. Ask your faculty." if cls.get("active") is False else
+               # one student = one account = one class: the same phone number cannot open a second account in another class
+               "This contact number already has a student account. Log in to it instead; a student can belong to one class only." if q("select 1 from users where phone=? and coalesce(role,'student')='student'", (phone,), one=True) else
                "Password must be at least 6 characters." if len(pw) < 6 else
                "The two passwords do not match." if pw != pw2 else None)
+        if err and "class code" in err: note_fail(key)      # slows down guessing of class codes
         if not err:
             try:
                 uid = q("insert into users(name,email,phone,pw,role,class_id) values(?,?,?,?,'student',?)", (name, email, phone, make_pw(pw), cls["id"]), rid=True)
@@ -940,6 +951,12 @@ def do_login(kind):
             flash("That is a student account. Please use Student login.", "err"); return redirect(url_for("login"))
         if kind == "student" and is_faculty(u):
             flash("That is a faculty account. Please use Faculty login.", "err"); return redirect(url_for("flogin"))
+        if kind == "student" and u.get("class_id"):      # a student can only sign in with the class code of their own class
+            mine = q("select code from classes where id=?", (u["class_id"],), one=True)
+            given = re.sub(r"\s", "", request.form.get("class_code", "")).upper()
+            if mine and given != mine["code"]:
+                note_fail(key)
+                flash("That class code does not match your account. Use the code of the class you registered in.", "err"); return render_template("auth.html", mode=mode)
         resp = login_user(u, home_for(u))
         if not resp:
             flash(LIMIT_MSG, "err"); return render_template("auth.html", mode=mode)
@@ -1024,6 +1041,7 @@ def join_class():
     if u.get("class_id"): flash("Your class is already set and cannot be changed.", "err"); return redirect(url_for("profile"))
     cls = q("select * from classes where code=?", (re.sub(r"\s", "", request.form.get("class_code", "")).upper(),), one=True)
     if not cls: flash("That class code was not found. Ask your faculty.", "err"); return redirect(url_for("profile"))
+    if cls.get("active") is False: flash("This class code is closed for new students. Ask your faculty.", "err"); return redirect(url_for("profile"))
     q("update users set class_id=? where id=? and class_id is null", (cls["id"], u["id"])); flash(f"You joined {cls['course']}. This cannot be changed later.", "ok")
     return redirect(url_for("dashboard"))
 
@@ -1071,6 +1089,16 @@ def faculty_class_new():
             flash("Class code created → " + "; ".join(codes) + ". Share it with your students.", "ok"); return redirect(url_for("faculty_home"))
     return render_template("faculty_class.html", blocks=blocks, edit=None)
 
+@app.route("/faculty/class/<int:cid>/joining", methods=["POST"])
+@faculty_only
+def faculty_class_joining(cid):
+    """Open or close the class code for NEW students (students already in the class are not affected)."""
+    u = me(); c = q("select * from classes where id=? and faculty_id=?", (cid, u["id"]), one=True)
+    if not c: abort(404)
+    q("update classes set active=not coalesce(active,true) where id=?", (cid,))
+    flash("Class code closed: no new students can join." if c.get("active") is not False else "Class code open again for new students.", "ok")
+    return redirect(url_for("faculty_home"))
+
 @app.route("/faculty/class/<int:cid>", methods=["GET", "POST"])
 @faculty_only
 def faculty_class_edit(cid):
@@ -1090,9 +1118,39 @@ def dashboard():
     u = me()
     if not u: return redirect(url_for("login"))
     if is_faculty(u): return redirect(url_for("faculty_home"))
-    cs = q("select * from courses where user_id=? order by id desc", (u["id"],))
+    cs = [dict(c) for c in q("select id,title,exam,track,days,plan from courses where user_id=? order by id desc", (u["id"],))]
     cls = class_of(u)
-    return render_template("dashboard.html", cs=cs, subs=subjects_of(cls) if cls else [])
+    done = {r["course_id"]: r["n"] for r in q("select p.course_id, count(*) n from progress p join courses c on c.id=p.course_id where c.user_id=? group by p.course_id", (u["id"],))}
+    for c in cs:
+        try: total = len(json.loads(c["plan"] or "[]")) or c["days"] or 1
+        except Exception: total = c["days"] or 1
+        c.update(done=done.get(c["id"], 0), total=total, pct=min(100, done.get(c["id"], 0) * 100 // total)); c.pop("plan", None)
+    sc = q("select coalesce(sum(r.correct),0) c, coalesce(sum(r.total),0) t from results r join courses c on c.id=r.course_id where c.user_id=?", (u["id"],), one=True)
+    hm = study_heatmap(u["id"])
+    return render_template("dashboard.html", cs=cs, subs=subjects_of(cls) if cls else [], hm=hm, days_done=sum(done.values()),
+                           score=(int(round(100 * float(sc["c"]) / float(sc["t"]))) if sc["t"] else None))
+
+def study_heatmap(uid, weeks=12):
+    """Study activity for the last `weeks` weeks (completed days + questions asked), as week columns of 7 levels each.
+    Worked out from data that already exists: nothing extra is stored."""
+    today = q("select current_date d", one=True)["d"]
+    start = today - dt.timedelta(days=today.weekday() + 7 * (weeks - 1))
+    rows = q("""select x.d::date as day, count(*) n from (
+                  select p.created d from progress p join courses c on c.id=p.course_id where c.user_id=? and p.created >= ?
+                  union all select ch.created from chats ch join courses c on c.id=ch.course_id where c.user_id=? and ch.role='user' and ch.created >= ?
+               ) x group by 1""", (uid, start, uid, start))
+    cnt = {r["day"]: r["n"] for r in rows}; cols = []; months = []; total = 0
+    for w in range(weeks):
+        col = []
+        for d in range(7):
+            day = start + dt.timedelta(days=7 * w + d); n = cnt.get(day, 0); total += n
+            col.append(dict(day=day, n=n, lv=-1 if day > today else (0 if n == 0 else 1 if n == 1 else 2 if n <= 3 else 3)))
+        cols.append(col)
+        first = start + dt.timedelta(days=7 * w)
+        months.append(first.strftime("%b") if (w == 0 or first.day <= 7) else "")
+    streak = 0; day = today if cnt.get(today) else today - dt.timedelta(days=1)
+    while cnt.get(day): streak += 1; day -= dt.timedelta(days=1)
+    return dict(cols=cols, months=months, total=total, streak=streak, active=sum(1 for v in cnt.values() if v))
 
 @app.route("/checkin", methods=["POST"])
 @paid
@@ -1134,11 +1192,15 @@ def pay():
         fs = request.files.get("shot")
         if not fs or not fs.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
             flash("Please upload a payment screenshot (PNG/JPG).", "err"); return redirect(url_for("pay"))
+        if q("select 1 from payments where user_id=? and status='pending'", (u["id"],), one=True):
+            flash("Your last screenshot is still waiting for approval. Please wait for the admin.", "err"); return redirect(url_for("pay"))
         data, mime = shot_bytes(fs)
-        q("insert into payments(user_id,img,mime) values(?,?,?)", (u["id"], psycopg2.Binary(data), mime))
-        q("update users set pay_status='pending' where id=?", (u["id"],))
-        flash("Screenshot received! Admin will verify and unlock your account soon.", "ok"); return redirect(url_for("pay"))
-    return render_template("pay.html", cfg=pay_cfg())
+        q("insert into payments(user_id,img,mime,amount,months) values(?,?,?,?,1)", (u["id"], psycopg2.Binary(data), mime, PRICE))
+        if u["pay_status"] != "approved":      # renewing early keeps the current month running; only locked accounts show 'pending'
+            q("update users set pay_status='pending' where id=?", (u["id"],))
+        flash("Screenshot received! The admin will verify it and add one month to your plan.", "ok"); return redirect(url_for("pay"))
+    pending = bool(q("select 1 from payments where user_id=? and status='pending'", (u["id"],), one=True))
+    return render_template("pay.html", cfg=pay_cfg(), price=PRICE, pending=pending)
 
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
@@ -1152,9 +1214,31 @@ def profile():
     devs = q("select id,label,last_seen,device_id from devices where user_id=? order by id", (u["id"],))
     return render_template("profile.html", devs=devs, cur=request.cookies.get("gp_dev"), maxdev=MAX_DEVICES)
 
+def reuse_notes(title, course_name, exam, topics):
+    """Verified notes are the same for every student of one class and subject: if a classmate built them in the last 30 days (with no personal
+    concern) and they cover at least 70% of these topics, reuse them instead of running the AI verification again."""
+    if not course_name: return None
+    names = [str(t.get("name", "")).lower().strip() for t in topics if isinstance(t, dict) and t.get("name")][:12]
+    if not names: return None
+    rows = q("""select c.notes,c.notes_meta,c.notes_src from courses c join users u on u.id=c.user_id join classes k on k.id=u.class_id
+                where lower(trim(c.title))=? and c.exam=? and lower(trim(k.course))=? and coalesce(c.notes,'')<>'' and coalesce(c.concern,'')=''
+                and c.created > localtimestamp - interval '30 days' order by c.id desc limit 3""", (title.lower().strip(), exam, course_name.lower().strip()))
+    for r in rows:
+        have = [i["name"].lower() for i in notes_list(r)]
+        got = sum(1 for n in names if n in have or any(n in h or h in n for h in have) or difflib.get_close_matches(n, have, 1, 0.6))
+        if got / len(names) >= 0.7:
+            meta = notes_meta(r); meta["reused"] = True
+            return r["notes"], json.dumps(meta), r["notes_src"] or ""
+    return None
+
 def build_notes(track, title, course_name, exam, topics, concern, state, found=None):
     """Professor notes -> Groq check -> handwritten notes. A problem here never stops the plan from being built."""
     if track != "college": return "", "", ""
+    if not concern:
+        try:
+            r = reuse_notes(title, course_name, exam, topics)
+            if r: return r
+        except Exception as e: print("notes reuse error", str(e)[:150])
     try: return make_notes(title, course_name, exam, topics, concern, state, found)
     except Exception as e:
         print("notes error", str(e)[:200]); return "", "", ""
@@ -1573,7 +1657,7 @@ def submit_desc(cid):
     coach = ""
     if agg:
         try: coach = ai(f"""Student scored {score}/{out_of} on a written test for '{c['title']}'. Per topic (marks, out of): {agg}. Examiner feedback: {[r['feedback'][:120] for r in review]}.
-{mind(session['uid'], cid)} Give a short analysis: strengths, weaknesses, and a clear what-to-do-next list. Plain text, max 150 words.""", 800)
+{mind(session['uid'], cid)} Give a short analysis: strengths, weaknesses, and a clear what-to-do-next list. Plain text, max 150 words.""", 800, task="summary")
         except Exception: coach = "Review the feedback below and practise your weakest topics again."
         q("update courses set coach=? where id=?", (coach, cid))
     return render_template("desc_result.html", c=c, review=review, score=score, out_of=out_of, coach=coach)
@@ -1590,7 +1674,7 @@ def submit(cid):
     score = sum(v[0] for v in agg.values())
     try:
         coach = ai(f"""Student scored {score}/{len(qs)} on '{c['title']}'. Per topic (correct,total): {agg}. Overall weak areas: {stats(cid)[:5]}.
-{mind(session['uid'])} Give a short analysis: strengths, weaknesses, mind-set advice, and a clear what-to-do-next list. Plain text, max 180 words.""", 800)
+{mind(session['uid'])} Give a short analysis: strengths, weaknesses, mind-set advice, and a clear what-to-do-next list. Plain text, max 180 words.""", 800, task="summary")
     except Exception: coach = "Review the wrong answers below and retrain on your weakest topics."
     q("update courses set coach=? where id=?", (coach, cid))
     flash(f"Test submitted. You scored {score}/{len(qs)}.", "ok")
@@ -1631,7 +1715,11 @@ def doubt():
         elif not question and not imgs: flash("Type your doubt or upload a photo of your handwritten note.", "err")
         else:
             try:
-                ans = tutor(question, doc=doc, imgs=imgs, focus=focus_ctx(u)) + src_footer(u)
+                if imgs or doc or len(question) < 6:      # photos / files can hold personal work: never shared, answered personally
+                    ans = tutor(question, doc=doc, imgs=imgs, focus=focus_ctx(u)) + src_footer(u)
+                else:
+                    base, hit = cached_tutor(u, question); ans = base + src_footer(u)
+                    if hit: flash("⚡ Answered instantly from the shared answer library (no AI wait).", "ok")
                 q("insert into doubts(user_id,question,answer) values(?,?,?)",
                   (u["id"], (question or "Handwritten note") + (" 📎" if imgs else ""), ans))
                 return redirect(url_for("doubt") + "#answers")
@@ -1650,7 +1738,11 @@ def ask_ai():
     if err: flash(err, "err"); return redirect(back)
     if not question and not imgs:
         flash("Type your question or upload a photo of your handwritten note.", "err"); return redirect(back)
-    try: ans = tutor(question, ctx=ctx, imgs=imgs, focus=focus_ctx(u)) + src_footer(u)
+    try:
+        if imgs or not question: ans = tutor(question, ctx=ctx, imgs=imgs, focus=focus_ctx(u)) + src_footer(u)
+        else:
+            base, hit = cached_tutor(u, question, ctx); ans = base + src_footer(u)
+            if hit: flash("⚡ Answered instantly from the shared answer library.", "ok")
     except Exception as e:
         flash(f"AI error ({str(e)[:150]}).", "err"); return redirect(back)
     tag = ("📌 " + ctx[:90].replace("\n", " ") + "… → ") if ctx else ""
@@ -1666,13 +1758,19 @@ def explain(cid):
     if not t: return redirect(url_for("course", cid=cid))
     touch(c)
     key = t.lower(); row = q("select body from topicx where course_id=? and key=?", (cid, key), one=True)
-    if row and not request.args.get("fresh"): body = row["body"]
+    fresh = bool(request.args.get("fresh"))
+    shareable = not (c.get("concern") or "").strip()      # a personal concern makes the explanation personal: keep it out of the shared library
+    cls = class_of(me()); subj = gw.norm_subject(c["title"], cls["course"] if cls else "", c["exam"])
+    shared = gw.cache_get("explain", subj, t) if (shareable and not row and not fresh) else None
+    if row and not fresh: body = row["body"]
+    elif shared:
+        body = shared; q("insert into topicx(course_id,key,body) values(?,?,?) on conflict(course_id,key) do update set body=excluded.body", (cid, key, body))
     else:
         try:
             body = ai(f"""Teach this to a student preparing for '{c['title']}' ({c['exam']}): "{t}".
 Source material from the student (may be empty): {(c['src'] or '')[:5000]}
 {notes_rule(c, [t], 4000)}
-{mind(c['user_id'], cid)}
+{'' if shareable else mind(c['user_id'], cid)}
 If it is a question, write the complete model answer the student can learn and write in the exam. If it is a topic, teach it from zero to full depth.
 {DEPTH_STYLE}
 {NOTE_STYLE}
@@ -1681,6 +1779,7 @@ If it is a question, write the complete model answer the student can learn and w
         except Exception as e:
             flash(f"Could not explain this right now ({str(e)[:120]}). Please try again.", "err"); return redirect(url_for("course", cid=cid))
         q("insert into topicx(course_id,key,body) values(?,?,?) on conflict(course_id,key) do update set body=excluded.body", (cid, key, body))
+        if shareable: gw.cache_put("explain", subj, t, body)
     return render_template("explain.html", c=c, t=t, body=body)
 
 # ---- hidden admin: no link anywhere in the app; open /adminlogin directly ----
@@ -1696,27 +1795,33 @@ def adminlogin():
 def admin():
     if not session.get("admin"): return redirect(url_for("adminlogin"))
     paid_n = q("select count(*) n from payments where status='approved'", one=True)["n"]
+    money = q("select coalesce(sum(amount),0) total, coalesce(sum(amount) filter (where decided >= date_trunc('month', localtimestamp)),0) this_month from payments where status='approved'", one=True)
+    subs = q("select count(*) filter (where access='paid' and paid_until > localtimestamp) active, count(*) filter (where pay_status='expired') expired from users where coalesce(role,'student')='student'", one=True)
     pend_n = q("select count(*) n from payments where status='pending'", one=True)["n"]
     st = q("""select count(*) total, count(*) filter (where pay_status='approved') active, count(*) filter (where access='free') free,
               count(*) filter (where suspended) susp, count(*) filter (where last_seen > localtimestamp - interval '10 minutes') online from users""", one=True)
     pending_fac = q("select id,name,email,phone from users where role='faculty' and verified=false order by id")
-    users = q("""select id,name,email,phone,pay_status,access,suspended,last_seen,role,verified,(select count(*) from devices d where d.user_id=users.id) as dev_count,
+    users = q("""select id,name,email,phone,pay_status,access,suspended,last_seen,role,verified,paid_until,(select count(*) from devices d where d.user_id=users.id) as dev_count,
                  (select c.course||' · '||c.code from classes c where c.id=users.class_id) as class_label,
                  coalesce(last_seen > localtimestamp - interval '10 minutes', false) as online from users order by last_seen desc nulls last, id desc""")
     ps = q("""select p.id,p.status,p.created,p.decided,(p.img is not null) as has_img,u.name,u.email,u.phone
               from payments p join users u on u.id=p.user_id order by p.id desc limit 100""")
     classes = q("""select c.id,c.course,c.code,c.subjects,f.name as fname,f.email as femail,(select count(*) from users s where s.class_id=c.id) as n
                    from classes c left join users f on f.id=c.faculty_id order by c.id desc""")
-    return render_template("admin.html", pending_fac=pending_fac, classes=classes, cfg=pay_cfg(), ps=ps, users=users, st=st, money=paid_n * PRICE, paid_n=paid_n, pend_n=pend_n, price=PRICE)
+    return render_template("admin.html", pending_fac=pending_fac, classes=classes, cfg=pay_cfg(), ps=ps, users=users, st=st, money=money["total"], money_month=money["this_month"], subs=subs, paid_n=paid_n, pend_n=pend_n, price=PRICE)
 
 @app.route("/admin/<int:pid>/<act>", methods=["POST"])
 def admin_act(pid, act):
     if not session.get("admin"): abort(403)
     p = q("select * from payments where id=?", (pid,), one=True)
-    if p and act in ("approve", "reject"):
+    if p and p["status"] == "pending" and act in ("approve", "reject"):
         q("update payments set status=?, decided=localtimestamp where id=?", (act + "d", pid))
-        if act == "approve": q("update users set pay_status='approved', access='paid' where id=?", (p["user_id"],))
-        else: q("update users set pay_status='rejected' where id=?", (p["user_id"],))
+        if act == "approve":      # adds the paid months after the current end date (or from today if the plan had ended)
+            q("""update users set pay_status='approved', access=case when access='free' then 'free' else 'paid' end,
+                 paid_until = greatest(coalesce(paid_until, localtimestamp), localtimestamp) + (? * interval '1 day') where id=?""",
+              (PLAN_DAYS * int(p.get("months") or 1), p["user_id"]))
+        else:
+            q("update users set pay_status=case when coalesce(paid_until > localtimestamp, false) then 'approved' when paid_until is not null then 'expired' else 'rejected' end where id=?", (p["user_id"],))
         flash(f"Payment {act}d.", "ok")
     return redirect(url_for("admin"))
 
@@ -1786,7 +1891,7 @@ def admin_testnotes():
     if not session.get("admin"): abort(403)
     subject = request.form.get("subject", "").strip()[:100] or "Data Structures"; course = request.form.get("course", "").strip()[:100]
     D = []; t0 = time.time(); srcs = []; raw = ""; groq_ok = ""
-    try: ai("Reply with the single word OK.", 50); groq_ok = "Groq text model answers: OK"
+    try: ai("Reply with the single word OK.", 50, task="simple"); groq_ok = "AI text model answers: OK"
     except Exception as e: groq_ok = "Groq text model FAILED: " + str(e)[:200]
     try: srcs, raw = find_notes(subject, course, "Semester Exam", [subject], "", dbg=D, use_cache=False)
     except Exception as e: D.append("find_notes crashed: " + str(e)[:200])
@@ -1819,6 +1924,69 @@ def admin_settings():
             flash("Could not read that QR image. Please upload a PNG or JPG.", "err"); return redirect(url_for("admin") + "#settings")
     flash("Payment settings saved. Users will see them on the payment page now.", "ok")
     return redirect(url_for("admin") + "#settings")
+
+# ---- admin: AI gateway monitoring and control ----
+def admin_required():
+    if not session.get("admin"): abort(403)
+
+@app.route("/admin/ai")
+def admin_ai():
+    if not session.get("admin"): return redirect(url_for("adminlogin"))
+    return render_template("admin_ai.html", o=gw.overview(), tiers=["large", "medium", "small", "search", "vision"], providers=list(gw.PROVIDERS))
+
+@app.route("/admin/ai/model/<int:mid>/<act>", methods=["POST"])
+def admin_ai_model(mid, act):
+    admin_required()
+    m = q("select * from ai_models where id=?", (mid,), one=True)
+    if not m: abort(404)
+    if act == "toggle": q("update ai_models set enabled=not enabled where id=?", (mid,))
+    elif act == "reset":
+        q("update ai_models set cooldown_until=null, available=true, last_error='' where id=?", (mid,)); gw._state.pop(mid, None)
+    elif act in ("up", "down"):      # swap places with the neighbour in the same tier
+        rows = q("select id,priority from ai_models where tier=? order by priority, id", (m["tier"],))
+        ids = [r["id"] for r in rows]; i = ids.index(mid); j = i - 1 if act == "up" else i + 1
+        if 0 <= j < len(ids):
+            ids[i], ids[j] = ids[j], ids[i]
+            for n, x in enumerate(ids): q("update ai_models set priority=? where id=?", ((n + 1) * 10, x))
+    elif act == "tier" and request.form.get("tier") in gw.ROUTES["general"] + ["search", "vision"]:
+        q("update ai_models set tier=? where id=?", (request.form["tier"], mid))
+    elif act == "delete": q("delete from ai_models where id=?", (mid,))
+    gw.registry(fresh=True); return redirect(url_for("admin_ai") + "#models")
+
+@app.route("/admin/ai/add", methods=["POST"])
+def admin_ai_add():
+    admin_required(); f = request.form
+    prov = f.get("provider", ""); model = f.get("model", "").strip()[:120]; tier = f.get("tier", "medium")
+    if prov in gw.PROVIDERS and model and tier in ("large", "medium", "small", "search", "vision"):
+        q("insert into ai_models(provider,model,tier,priority,enabled) values(?,?,?,?,true) on conflict(provider,model) do update set tier=excluded.tier, enabled=true",
+          (prov, model, tier, int(f.get("priority") or 50)))
+        gw.registry(fresh=True); flash(f"Model {model} added. It is used only if {gw.PROVIDERS[prov][1]} is set on the server.", "ok")
+    else: flash("Choose a provider, a tier and type the model id.", "err")
+    return redirect(url_for("admin_ai") + "#models")
+
+@app.route("/admin/ai/settings", methods=["POST"])
+def admin_ai_settings():
+    admin_required(); f = request.form
+    for k in ("ai_daily_tokens", "ai_user_daily", "ai_cache_days"):
+        v = re.sub(r"\D", "", f.get(k, ""))
+        if v: gw.save_setting(k, v)
+    gw.save_setting("ai_cache_fuzzy", "1" if f.get("ai_cache_fuzzy") else "0")
+    flash("AI limits saved.", "ok"); return redirect(url_for("admin_ai") + "#limits")
+
+@app.route("/admin/ai/sync", methods=["POST"])
+def admin_ai_sync():
+    admin_required(); out = []
+    for p_ in gw.PROVIDERS:
+        if not gw.key_for(p_): continue
+        try:
+            live = gw.sync_models(p_); out.append(f"{p_}: {len(live)} models live" if live else f"{p_}: could not read the model list")
+        except Exception as e: out.append(f"{p_}: error {str(e)[:80]}")
+    flash("Model check finished. " + ("; ".join(out) or "No provider key is set."), "ok"); return redirect(url_for("admin_ai") + "#models")
+
+@app.route("/admin/ai/cache", methods=["POST"])
+def admin_ai_cache():
+    admin_required(); gw.cache_outdate(request.form.get("scope") or None)
+    flash("Saved AI answers marked outdated. They will be written again the next time someone asks.", "ok"); return redirect(url_for("admin_ai") + "#cache")
 
 @app.route("/adminlogout")
 def adminlogout():

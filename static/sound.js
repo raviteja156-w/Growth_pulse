@@ -18,14 +18,14 @@ if(speechSynthesis.speaking){speechSynthesis.cancel();if(btn&&btn.dataset.sp==='
 var u=new SpeechSynthesisUtterance(String(text).replace(/\s+/g,' ').slice(0,3000));u.lang='en-IN';u.rate=.95;
 if(btn){document.querySelectorAll('.gp-listen').forEach(function(b){b.dataset.sp='0';b.textContent='🔊 Listen'});btn.dataset.sp='1';btn.textContent='⏹ Stop';u.onend=u.onerror=function(){btn.dataset.sp='0';btn.textContent='🔊 Listen'}}
 speechSynthesis.speak(u)}
-function paint(){var b=document.getElementById('gp-mute');if(b){b.textContent=on()?'🔊':'🔇';b.title=on()?'Sound on (tap to mute)':'Sound off (tap to unmute)'}}
+function paint(){var b=document.getElementById('gp-mute');if(b){b.style.opacity=on()?'1':'.35';b.setAttribute('aria-pressed',on()?'true':'false');b.title=on()?'Sound on (tap to mute)':'Sound off (tap to unmute)'}}
 function addListen(root){(root||document).querySelectorAll('.paper').forEach(function(p){
 if(p.dataset.gl||p.closest('.nodl'))return;p.dataset.gl='1';
 var b=document.createElement('button');b.type='button';b.className='gp-listen';b.textContent='🔊 Listen';b.dataset.sp='0';
 b.style.cssText='display:block;margin:.2rem 0 .3rem auto;font:600 .75rem system-ui,sans-serif;padding:.25rem .6rem;border-radius:999px;border:1px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;cursor:pointer';
 b.onclick=function(e){e.stopPropagation();if(!on())setOn(true);speak(p.innerText.replace('🔊 Listen','').replace('⏹ Stop',''),b)};
 p.insertBefore(b,p.firstChild)})}
-document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.btn,button,summary,.navlinks a,.hv');if(t&&!t.classList.contains('gp-listen')&&t.id!=='gp-mute')play('tap')},true);
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('.btn,.btn2,.chip,button,summary,.navlinks a,.bnav a,.toplinks a,.hv');if(t&&!t.classList.contains('gp-listen')&&t.id!=='gp-mute')play('tap')},true);
 document.addEventListener('DOMContentLoaded',function(){
 var m=document.getElementById('gp-mute');if(m)m.onclick=function(){var v=!on();setOn(v);if(v)play('ok')};paint();addListen();
 document.querySelectorAll('.toast').forEach(function(t){setTimeout(function(){play(t.className.indexOf('emerald')>-1?'ok':'err')},250)})});

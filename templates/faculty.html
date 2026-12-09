@@ -1,20 +1,29 @@
-{% extends "base.html" %}{% from "_acct.html" import pwform, devices %}{% block t %}Faculty dashboard – GrowthPulse{% endblock %}{% block c %}
-<div class="flex flex-wrap justify-between items-center gap-2 mt-4"><div><h2 class="text-2xl md:text-3xl font-bold glow">👩‍🏫 Hello {{ me.name.split()[0] }}</h2><p class="text-sm text-slate-300">Your courses, subjects and class codes.</p></div>
-<a class="btn" href="{{ url_for('faculty_class_new') }}">➕ Add course</a></div>
+{% extends "base.html" %}{% from "_acct.html" import pwform, devices %}{% from "_ui.html" import icon %}{% block t %}Faculty dashboard · GrowthPulse{% endblock %}{% block c %}
+{% set nstud = classes|sum(attribute='n') %}{% set nsub = classes|map(attribute='subs')|map('length')|sum %}
+<section class="flex items-start justify-between gap-3 mt-2 fade-up">
+<div><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ me.name.split()[0] }}</h1><p class="text-sm text-slate-300 mt-0.5">Your classes, subjects and class codes.</p></div>
+<a class="btn !min-h-0 !py-2.5 shrink-0" href="{{ url_for('faculty_class_new') }}">{{ icon('plus','w-4 h-4') }}<span class="hidden sm:inline">Add course</span></a></section>
+
+<section class="grid grid-cols-3 gap-3 mt-5">
+<div class="tile"><span class="ti">{{ icon('cap','w-4 h-4') }}</span><span class="tv">{{ classes|length }}</span><span class="tl">Classes</span></div>
+<div class="tile on"><span class="ti">{{ icon('users','w-4 h-4') }}</span><span class="tv">{{ nstud }}</span><span class="tl">Students</span></div>
+<div class="tile"><span class="ti">{{ icon('book','w-4 h-4') }}</span><span class="tv">{{ nsub }}</span><span class="tl">Subjects</span></div></section>
 
 <div class="grid md:grid-cols-2 gap-4 mt-5">
-{% for c in classes %}
-<section class="g p-4 md:p-5 border-cyan-300">
-<div class="mini text-cyan-300">Course</div><h3 class="text-xl font-bold">{{ c.course }}</h3>
-<div class="mt-3 rounded-xl bg-slate-900/60 p-3 text-center"><div class="mini text-slate-400">Class code · give this to your students</div>
-<div class="text-3xl font-extrabold tracking-[.3em] glow my-1" id="code{{ c.id }}">{{ c.code }}</div>
-<div class="flex gap-2 justify-center flex-wrap"><button type="button" class="g px-3 py-1 text-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ c.code }}');this.textContent='✅ Copied'">📋 Copy code</button>
-<button type="button" class="g px-3 py-1 text-sm" onclick="var u=location.origin+'{{ url_for('register', code=c.code) }}';navigator.clipboard&&navigator.clipboard.writeText(u);this.textContent='✅ Link copied'">🔗 Copy sign-up link</button></div></div>
-<div class="mt-3 text-sm text-slate-300">Subjects you teach</div>
-<div class="flex flex-wrap gap-2 mt-1">{% for s in c.subs %}<span class="g px-3 py-1 text-sm">{{ s }}</span>{% endfor %}</div>
-<div class="flex justify-between items-center mt-4"><span class="text-sm">👥 {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</span><a class="text-cyan-300 text-sm underline" href="{{ url_for('faculty_class_edit',cid=c.id) }}">✏️ Edit course / subjects</a></div>
-{% if c.students %}<details class="mt-2"><summary class="text-cyan-300 text-sm py-1">View students</summary>
-<div class="mt-1 space-y-1 text-sm">{% for s in c.students %}<div class="rounded-lg bg-slate-900/50 p-2"><b>{{ s.name }}</b><div class="text-xs text-slate-400">{{ s.email }} · {{ s.phone }}</div></div>{% endfor %}</div></details>
+{% for c in classes %}{% set open = c.active is not false %}
+<section class="g p-4 md:p-5">
+<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="mini text-slate-400">Course</div><h2 class="text-lg font-semibold truncate">{{ c.course }}</h2></div>
+<span class="chip {{ 'ol' if open }} !py-1 !px-2.5 text-[11px] shrink-0">{{ 'Open for joining' if open else 'Closed' }}</span></div>
+<div class="mt-3 rounded-2xl bg-slate-900 border border-slate-700 p-4 text-center"><div class="mini text-slate-400">Class code · give this to your students</div>
+<div class="text-3xl font-bold tracking-[.3em] my-2 {{ 'acc' if open else 'text-slate-500' }}" id="code{{ c.id }}">{{ c.code }}</div>
+<div class="flex gap-2 justify-center flex-wrap"><button type="button" class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ c.code }}');this.textContent='Copied'">Copy code</button>
+<button type="button" class="chip" onclick="var u=location.origin+'{{ url_for('register', code=c.code) }}';navigator.clipboard&&navigator.clipboard.writeText(u);this.textContent='Link copied'">Copy sign-up link</button>
+<form method="post" action="{{ url_for('faculty_class_joining',cid=c.id) }}" onsubmit="return confirm({{ ('Close this code? Students already in the class are not affected, but nobody new can join.' if open else 'Open this code again for new students?')|tojson|forceescape }})"><button class="chip">{{ 'Close joining' if open else 'Reopen joining' }}</button></form></div></div>
+<div class="mt-4 text-xs text-slate-400">Subjects you teach</div>
+<div class="chips mt-1.5 flex-wrap">{% for s in c.subs %}<span class="chip !cursor-default">{{ s }}</span>{% endfor %}</div>
+<div class="flex justify-between items-center mt-4"><span class="text-sm flex items-center gap-1.5">{{ icon('users','w-4 h-4') }} {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</span><a class="acc text-sm" href="{{ url_for('faculty_class_edit',cid=c.id) }}">Edit course</a></div>
+{% if c.students %}<details class="mt-2"><summary class="acc text-sm py-1">View students</summary>
+<div class="mt-1 space-y-1.5 text-sm">{% for s in c.students %}<div class="rounded-xl bg-slate-900 border border-slate-700 p-2.5"><b class="font-medium">{{ s.name }}</b><div class="text-xs text-slate-400">{{ s.email }} · {{ s.phone }}</div></div>{% endfor %}</div></details>
 {% else %}<p class="text-xs text-slate-400 mt-2">No student has joined with this code yet.</p>{% endif %}
 </section>
 {% endfor %}</div>

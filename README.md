@@ -18,7 +18,7 @@ Works on mobile and laptop.
 | 🤔 Doubts | Ask by typing or by uploading a photo of handwritten notes. Answers are saved |
 | 📝 Tests | 10-question MCQ test and 5-question written test. Handwritten answers can be uploaded and are checked by AI |
 | 📊 Analysis | Topic-wise strengths and weaknesses, mind-set advice, and "retrain plan" around weak topics |
-| 💳 Payment unlock | ₹50 one-time payment. User uploads a screenshot and admin approves it |
+| 💳 Monthly plan | ₹79 per month (env `PRICE`). Student uploads a screenshot, admin approves it and 30 days are added. Access locks when the month ends until renewed |
 | 🛠 Admin | Hidden page at `/adminlogin` to approve or reject payments |
 
 ---

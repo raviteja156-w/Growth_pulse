@@ -1,14 +1,76 @@
-{% extends "base.html" %}{% block c %}
-<h2 class="text-3xl font-bold glow">Hi {{ me.name.split()[0] }} 👋</h2>
-{% if me.pay_status!='approved' %}<a href="{{ url_for('pay') }}" class="g block p-4 mt-4 border-amber-400 hv">🔒 Features are locked. {% if me.pay_status=='pending' %}Payment is waiting for admin approval.{% elif me.pay_status=='rejected' %}Your payment was rejected, please upload a clear screenshot again.{% else %}Pay ₹50 once to unlock everything.{% endif %} <b class="text-cyan-300">Open payment page</b></a>{% endif %}
-{% if my_class %}<div class="g p-4 mt-4 border-violet-400"><div class="mini text-violet-300">🏫 My class</div><div class="font-bold">{{ my_class.course }}</div><div class="text-xs text-slate-400">Faculty: {{ my_class.faculty_name or '—' }}</div>
-{% if subs %}<div class="text-sm text-slate-300 mt-2">Tap a subject to build its plan:</div><div class="flex flex-wrap gap-2 mt-1">{% for s in subs %}<a class="g hv px-3 py-1 text-sm" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</div>
-{% elif me.role!='faculty' %}<a href="{{ url_for('profile') }}" class="g block p-4 mt-4 border-amber-400 hv">🏫 You are not in a class yet. <b class="text-cyan-300">Enter your class code</b></a>{% endif %}
-<div class="grid md:grid-cols-2 gap-5 mt-6">
-<a href="{{ url_for('new',track='college') }}" class="g hv p-7"><div class="text-6xl float">🎓</div><h3 class="text-2xl font-bold mt-2">Exams</h3><p class="text-slate-300">Internals, lab and semester exams from your syllabus.</p></a>
-<a href="{{ url_for('new',track='personal') }}" class="g hv p-7"><div class="text-6xl float" style="animation-delay:.6s">🚀</div><h3 class="text-2xl font-bold mt-2">Personal growth</h3><p class="text-slate-300">Train toward the person you want to become.</p></a></div>
-{% if me.pay_status=='approved' %}<form method="post" action="{{ url_for('checkin') }}" class="g p-5 mt-6"><b>How is your mind today?</b> <span class="text-sm text-slate-300">Your plans adapt to it.</span>
-<div class="flex gap-3 mt-3 flex-wrap">{% for m in ['😫 Stressed','😐 Okay','🙂 Good','🔥 Motivated'] %}<button name="mood" value="{{m}}" class="g hv px-4 py-2">{{m}}</button>{% endfor %}</div></form>{% endif %}
-<h3 class="text-xl font-bold mt-8 mb-3">Your programmes</h3>
-<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">{% for c in cs %}<a href="{{ url_for('course',cid=c.id) }}" class="g hv p-4"><div class="text-sm text-cyan-300">{{c.exam}}</div><div class="font-bold">{{c.title}}</div><div class="text-sm text-slate-400">{{c.days}} days</div></a>
-{% else %}<p class="text-slate-400">Nothing yet. Pick a category above to begin.</p>{% endfor %}</div>{% endblock %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Home · GrowthPulse{% endblock %}{% block c %}
+{% set first = me.name.split()[0] %}
+<section class="fade-up flex items-start justify-between gap-3 mt-2">
+<div><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
+<p class="text-sm text-slate-300 mt-0.5">Welcome back!{% if my_class %} · {{ my_class.course }}{% endif %}</p></div>
+<div class="flex gap-2 pt-1"><a class="ib" href="{{ url_for('doubt') }}" aria-label="Ask a doubt">{{ icon('search') }}</a><a class="ib" href="{{ url_for('new',track='college') }}" aria-label="New plan">{{ icon('plus') }}</a></div></section>
+
+{# ---------- plan status ---------- #}
+{% if me.pay_status!='approved' %}
+<a href="{{ url_for('pay') }}" class="g hv flex items-center gap-3 p-4 mt-5 border-rose-400">
+<span class="ib !w-10 !h-10 shrink-0">{{ icon('lock') }}</span>
+<span class="text-sm flex-1">{% if me.pay_status=='pending' %}<b>Payment received.</b> Waiting for admin approval.{% elif me.pay_status=='expired' %}<b>Your monthly plan has ended.</b> Renew for ₹{{ price }} to keep studying.{% elif me.pay_status=='rejected' %}<b>Payment was not approved.</b> Please upload a clear screenshot again.{% else %}<b>Unlock everything for ₹{{ price }} a month.</b> Plans, notes, tests and doubts.{% endif %}</span>
+<span class="acc">{{ icon('arrow') }}</span></a>
+{% elif me.access=='paid' and me.days_left is not none and me.days_left <= 5 %}
+<a href="{{ url_for('pay') }}" class="g hv flex items-center gap-3 p-4 mt-5 border-emerald-400">
+<span class="ib !w-10 !h-10 shrink-0 acc">{{ icon('calendar') }}</span>
+<span class="text-sm flex-1"><b>{{ me.days_left }} day{{ '' if me.days_left==1 else 's' }} left</b> in your plan. Renew now and the new month starts after this one.</span><span class="acc">{{ icon('arrow') }}</span></a>
+{% endif %}
+
+<div class="grid md:grid-cols-2 gap-4 mt-5">
+{# ---------- stat tiles (reference layout: dark / neon / neon / dark) ---------- #}
+<section class="grid grid-cols-2 gap-3 fade-up">
+<a href="#programmes" class="tile"><span class="ti">{{ icon('layers','w-4 h-4') }}</span><span class="tv">{{ cs|length }}</span><span class="tl">Programmes</span></a>
+<div class="tile on"><span class="ti">{{ icon('check','w-4 h-4') }}</span><span class="tv">{{ days_done }}</span><span class="tl">Days completed</span></div>
+<div class="tile on"><span class="ti">{{ icon('flame','w-4 h-4') }}</span><span class="tv">{{ hm.streak }}</span><span class="tl">Day streak</span></div>
+{% if score is not none %}<div class="tile"><span class="ti">{{ icon('chart','w-4 h-4') }}</span><span class="tv">{{ score }}%</span><span class="tl">Test score</span></div>
+{% else %}<a href="{{ url_for('pay') }}" class="tile"><span class="ti">{{ icon('wallet','w-4 h-4') }}</span><span class="tv">{{ me.days_left if (me.access=='paid' and me.sub_ok) else ('∞' if me.access=='free' else '—') }}</span><span class="tl">Plan days left</span></a>{% endif %}
+</section>
+
+{# ---------- study heatmap ---------- #}
+<section class="g p-4 md:p-5 fade-up">
+<div class="flex items-start justify-between gap-2"><div><h2 class="text-lg font-semibold leading-snug">Your study activity</h2>
+<p class="text-xs text-slate-300 mt-0.5">{{ hm.total }} study action{{ '' if hm.total==1 else 's' }} on {{ hm.active }} day{{ '' if hm.active==1 else 's' }} in the last 12 weeks</p></div>
+<span class="chip on !py-1 !px-3 text-xs">12 weeks</span></div>
+<div class="grid mt-4 gap-1 text-[10px] text-slate-400" style="grid-template-columns:repeat({{ hm.cols|length }},1fr)">{% for m in hm.months %}<span>{{ m }}</span>{% endfor %}</div>
+<div class="hm mt-1">{% for col in hm.cols %}{% for d in col %}<i class="{{ 'l%d'|format(d.lv) if d.lv>0 }}" {% if d.lv<0 %}style="visibility:hidden"{% endif %} title="{{ d.day.strftime('%d %b') }}: {{ d.n }}"></i>{% endfor %}{% endfor %}</div>
+<div class="flex justify-end items-center gap-1 mt-3 text-[11px] text-slate-400 lg">Less <i style="background:#262626"></i><i style="background:#4a4a4a"></i><i style="background:#e9e4e4"></i><i style="background:#39FF14"></i> More</div>
+<p class="text-[11px] text-slate-400 mt-2">Counts days you mark complete and doubts you ask in your lessons.</p></section>
+</div>
+
+{# ---------- class ---------- #}
+{% if my_class %}
+<section class="g p-4 md:p-5 mt-4 fade-up">
+<div class="flex items-center gap-3"><span class="ib shrink-0 acc">{{ icon('cap') }}</span><div class="min-w-0"><div class="mini text-slate-400">My class</div><div class="font-semibold truncate">{{ my_class.course }}</div>
+<div class="text-xs text-slate-400">Faculty: {{ my_class.faculty_name or '—' }}</div></div></div>
+{% if subs %}<p class="text-xs text-slate-300 mt-3">Tap a subject to build its study plan</p><div class="chips mt-2">{% for s in subs %}<a class="chip" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</section>
+{% else %}
+<a href="{{ url_for('profile') }}" class="g hv flex items-center gap-3 p-4 mt-4"><span class="ib shrink-0">{{ icon('cap') }}</span><span class="text-sm flex-1">You are not in a class yet. <b class="acc">Enter your class code</b></span></a>
+{% endif %}
+
+{# ---------- start something ---------- #}
+<section class="grid grid-cols-2 gap-3 mt-4">
+<a href="{{ url_for('new',track='college') }}" class="g hv p-4 md:p-6"><span class="ib acc">{{ icon('cap') }}</span><h3 class="font-semibold mt-3">Exam plan</h3><p class="text-xs md:text-sm text-slate-300 mt-1">Internals, lab and semester exams from your syllabus.</p></a>
+<a href="{{ url_for('new',track='personal') }}" class="g hv p-4 md:p-6"><span class="ib acc">{{ icon('rocket') }}</span><h3 class="font-semibold mt-3">Personal growth</h3><p class="text-xs md:text-sm text-slate-300 mt-1">Skills roadmap toward the job you want.</p></a></section>
+
+{# ---------- programmes ---------- #}
+<section id="programmes" class="mt-7 scroll-mt-20">
+<div class="flex items-center justify-between gap-2"><h2 class="text-xl font-semibold">Your programmes</h2><span class="text-xs text-slate-400">{{ cs|length }} total</span></div>
+{% if cs %}<div class="chips mt-3" id="pf"><button type="button" class="chip on" data-f="all">All</button><button type="button" class="chip" data-f="college">Exams</button><button type="button" class="chip" data-f="personal">Growth</button><button type="button" class="chip" data-f="active">In progress</button><button type="button" class="chip" data-f="done">Completed</button></div>{% endif %}
+<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3" id="pl">{% for c in cs %}
+<a href="{{ url_for('course',cid=c.id) }}" class="g hv p-4 block" data-track="{{ c.track }}" data-state="{{ 'done' if c.pct>=100 else 'active' }}">
+<div class="flex items-center justify-between gap-2"><span class="chip ol !py-0.5 !px-2.5 text-[11px]">{{ c.exam }}</span><span class="text-xs text-slate-400">{{ c.done }}/{{ c.total }} days</span></div>
+<div class="font-semibold mt-2 truncate">{{ c.title }}</div>
+<div class="bar mt-3"><i style="width:{{ c.pct }}%"></i></div>
+<div class="text-xs text-slate-400 mt-2">{{ 'Completed' if c.pct>=100 else ('Up next: Day %d'|format(c.done+1)) }}</div></a>
+{% else %}<div class="g p-6 text-center sm:col-span-2 md:col-span-3"><p class="text-slate-300 text-sm">Nothing yet. Pick a subject above or start an exam plan.</p><a class="btn mt-3" href="{{ url_for('new',track='college') }}">{{ icon('plus','w-4 h-4') }} New exam plan</a></div>{% endfor %}</div></section>
+
+{# ---------- mood ---------- #}
+{% if me.pay_status=='approved' %}<form method="post" action="{{ url_for('checkin') }}" class="g p-4 md:p-5 mt-6">
+<div class="font-semibold">How is your mind today?</div><div class="text-xs text-slate-300">Your plans adapt to it.</div>
+<div class="chips mt-3">{% for m in ['Stressed','Okay','Good','Motivated'] %}<button name="mood" value="{{m}}" class="chip">{{m}}</button>{% endfor %}</div></form>{% endif %}
+
+<script>(function(){var f=document.getElementById('pf');if(!f)return;f.onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;
+f.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===b)});var v=b.dataset.f;
+document.querySelectorAll('#pl [data-track]').forEach(function(a){a.style.display=(v==='all'||a.dataset.track===v||a.dataset.state===v)?'':'none'})}})();</script>
+{% endblock %}

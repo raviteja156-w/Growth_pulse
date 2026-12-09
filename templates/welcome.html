@@ -1,20 +1,21 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#060d24">
-<title>Watch the demo – GrowthPulse</title><script src="https://cdn.tailwindcss.com"></script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
+<title>Watch the demo · GrowthPulse</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:["Poppins","system-ui","sans-serif"]},colors:{slate:{100:"#FFFFFF",200:"#E6E6E6",300:"#A0A0A0",400:"#8C8C8C"},emerald:{300:"#39FF14"},amber:{300:"#F2F2F2"}}}}}</script>
 <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"></head>
 <body class="min-h-screen text-slate-100 overflow-x-hidden"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <main class="px-4 py-6 max-w-4xl mx-auto text-center">
-<div class="text-2xl md:text-3xl font-bold glow"><span class="spin">💗</span> GrowthPulse</div>
-<h1 class="text-2xl md:text-4xl font-extrabold glow mt-4">{{ 'Product demo' if seen else 'Watch this 1-minute demo to get started' }}</h1>
+<div class="text-xl md:text-2xl font-semibold">Growth<span class="acc">Pulse</span></div><div class="text-xs text-slate-400">Government Degree College, Khairatabad</div>
+<h1 class="text-2xl md:text-4xl font-semibold mt-5">{{ 'Product demo' if seen else 'Watch this 1-minute demo to get started' }}</h1>
 <p class="text-slate-300 mt-2 text-sm md:text-base">See how GrowthPulse plans your semester, teaches in handwritten notes, tests you and fixes your weak topics.</p>
 <div class="g p-2 md:p-3 mt-5"><video id="v" class="w-full rounded-xl bg-black" controls controlsList="nodownload noplaybackrate" disablePictureInPicture playsinline autoplay muted preload="auto" poster="{{ url_for('static',filename='demo-poster.jpg') }}"><source src="{{ url_for('static',filename='demo.mp4') }}" type="video/mp4">Your browser cannot play this video.</video></div>
-<button id="um" type="button" class="g px-4 py-2 text-sm mt-3">🔊 Tap to turn sound on</button>
+<button id="um" type="button" class="btn2 text-sm mt-3">Tap to turn sound on</button>
 <p id="msg" class="text-sm text-amber-300 mt-3">{{ 'You have already watched the demo, so you can skip it or replay it freely.' if seen else '▶ Please watch the whole video. The app opens when it ends.' }}</p>
 <div class="flex gap-3 justify-center flex-wrap mt-3"><a id="go" href="{{ url_for('home') }}" class="btn {{ '' if seen else 'opacity-40 pointer-events-none' }}">{{ 'Skip demo →' if seen else 'Continue to GrowthPulse →' }}</a></div>
 </main>
 <script src="{{ url_for('static',filename='sound.js') }}"></script>
 <script>
 var v=document.getElementById('v'),go=document.getElementById('go'),msg=document.getElementById('msg'),max=0,seen={{ 'true' if seen else 'false' }};
-var CUES=[[0.5,'Welcome to GrowthPulse, your smart exam and personal growth coach.'],[5.5,'Step one. Sign up, pay fifty rupees once, and get unlocked after admin approval.'],[15.5,'Step two. Choose exams or personal growth, and tell us how your mind feels today.'],[23.5,'Step three. Upload your syllabus or important questions. The A I plans every day for you.'],[33.5,'Step four. Learn from handwritten style notes, and tap Ask A I under anything you want to understand again.'],[43.5,'Step five. Test yourself. The A I finds your weak topics and retrains your plan.'],[51.5,'Step six. Ask doubts with handwritten photos, and download your notes.']],spoken=-1;
+var CUES=[[0.5,'Welcome to GrowthPulse, your smart exam and personal growth coach.'],[5.5,'Step one. Sign up, pay seventy-nine rupees a month, and get unlocked after admin approval.'],[15.5,'Step two. Choose exams or personal growth, and tell us how your mind feels today.'],[23.5,'Step three. Upload your syllabus or important questions. The A I plans every day for you.'],[33.5,'Step four. Learn from handwritten style notes, and tap Ask A I under anything you want to understand again.'],[43.5,'Step five. Test yourself. The A I finds your weak topics and retrains your plan.'],[51.5,'Step six. Ask doubts with handwritten photos, and download your notes.']],spoken=-1;
 function voice(i){if(!window.speechSynthesis||v.muted)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(CUES[i][1]);u.lang='en-IN';u.rate=.95;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 v.addEventListener('timeupdate',function(){if(v.paused||v.muted)return;for(var i=CUES.length-1;i>=0;i--){if(v.currentTime>=CUES[i][0]&&v.currentTime<CUES[i][0]+2.5){if(spoken!==i){spoken=i;voice(i)}break}}});
 v.addEventListener('pause',function(){if(window.speechSynthesis)speechSynthesis.cancel()});v.addEventListener('seeked',function(){spoken=-1});

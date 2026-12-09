@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% block t %}AI gateway – Admin{% endblock %}{% block c %}
+{% set cache_hits = o.cache|sum(attribute='hits') %}{% set cache_miss = o.cache|sum(attribute='misses') %}
+{% set ok_today = o.today|sum(attribute='ok') %}{% set fail_today = o.today|sum(attribute='fail') %}{% set fb_today = o.today|sum(attribute='fb') %}
+<div class="flex justify-between items-center mt-4 flex-wrap gap-2"><h2 class="text-2xl md:text-3xl font-bold glow">🤖 AI gateway</h2>
+<a class="g px-4 py-2 text-sm" href="{{ url_for('admin') }}">← Admin dashboard</a></div>
+<p class="text-sm text-slate-300 mt-1">Every AI feature goes through these models in order. If one is busy, out of quota or down, the next one is used automatically.</p>
+
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4">
+<div class="g p-4"><div class="mini text-cyan-300">Requests today</div><div class="text-3xl font-bold">{{ ok_today }}</div><div class="text-xs text-slate-400">{{ fail_today }} failed</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Fallbacks today</div><div class="text-3xl font-bold">{{ fb_today }}</div><div class="text-xs text-slate-400">answered by a backup model</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Tokens today</div><div class="text-3xl font-bold">{{ '{:,}'.format(o.used) }}</div><div class="text-xs text-slate-400">budget {{ '{:,}'.format(o.cap) if o.cap else 'none' }}</div>
+{% if o.cap %}<div class="h-2 rounded bg-slate-800 mt-2"><div class="h-2 rounded {{ 'bg-rose-400' if o.used >= o.cap else 'bg-emerald-400' }}" style="width:{{ [100, (o.used*100//o.cap)]|min }}%"></div></div>{% endif %}</div>
+<div class="g p-4"><div class="mini text-emerald-300">Cache hit rate (7 days)</div><div class="text-3xl font-bold">{{ (cache_hits*100//(cache_hits+cache_miss)) if (cache_hits+cache_miss) else 0 }}%</div><div class="text-xs text-slate-400">{{ cache_hits }} answers without AI</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Providers with a key</div><div class="text-sm mt-1">{% for p,ok in o.providers.items() %}<div>{{ '🟢' if ok else '⚪' }} {{ p }}</div>{% endfor %}</div></div></div>
+
+<h3 id="models" class="text-xl font-bold mt-8 mb-2">Models</h3>
+<p class="text-xs text-slate-400 mb-2">Tasks use tiers in this order. Simple: small → medium → large. Chat and summaries: medium first. Notes and reasoning: large → medium. Search and photos use their own tiers. Models of one provider usually share the same organisation limits, so a backup from another provider gives the most protection.</p>
+<form method="post" action="{{ url_for('admin_ai_sync') }}" class="mb-3"><button class="g px-4 py-2 text-sm">🔄 Check which models the providers offer now</button></form>
+{% for tier in tiers %}<div class="g p-3 mt-3"><div class="mini text-cyan-300 mb-2">{{ tier }} tier</div>
+{% for m in o.models if m.tier==tier %}<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/50 p-3 mt-2 {{ 'opacity-60' if not m.enabled }}">
+<div class="min-w-0"><b class="break-all">{{ m.model }}</b> <span class="text-xs text-slate-400">· {{ m.provider }}</span>
+<div class="text-xs mt-1">{% if not m.has_key %}<span class="text-slate-400">⚪ no API key on server</span>{% elif not m.enabled %}<span class="text-slate-400">⏸ switched off</span>{% elif not m.available %}<span class="text-rose-300">❌ not offered by the provider</span>{% elif m.cooling %}<span class="text-amber-300">⏳ cooling down{% if m.cooldown_until %} until {{ m.cooldown_until.strftime('%H:%M') }}{% endif %}</span>{% else %}<span class="text-emerald-300">🟢 ready</span>{% endif %}
+{% if m.last_ok %} · last success {{ m.last_ok.strftime('%d %b %H:%M') }}{% endif %}{% if m.quota %} · <span class="text-slate-400">{{ m.quota }}</span>{% endif %}</div>
+{% if m.last_error %}<div class="text-xs text-rose-300 mt-1 break-all">Last error{% if m.last_fail %} ({{ m.last_fail.strftime('%d %b %H:%M') }}){% endif %}: {{ m.last_error[:160] }}</div>{% endif %}</div>
+<div class="flex gap-1 flex-wrap">
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='up') }}"><button class="g px-2 py-1 text-xs" title="Higher priority">▲</button></form>
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='down') }}"><button class="g px-2 py-1 text-xs" title="Lower priority">▼</button></form>
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='tier') }}"><select name="tier" class="g px-2 py-1 text-xs bg-transparent" onchange="this.form.submit()" title="Move to another tier">{% for t in tiers %}<option value="{{ t }}" {{ 'selected' if t==m.tier }} class="text-slate-900">{{ t }}</option>{% endfor %}</select></form>
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='toggle') }}"><button class="g px-3 py-1 text-xs">{{ 'Switch off' if m.enabled else 'Switch on' }}</button></form>
+{% if m.cooling or not m.available or m.last_error %}<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='reset') }}"><button class="g px-3 py-1 text-xs">Reset</button></form>{% endif %}
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='delete') }}" onsubmit="return confirm('Remove {{ m.model }} from the list?')"><button class="g px-3 py-1 text-xs border-rose-400">✕</button></form></div></div>
+{% else %}<p class="text-xs text-slate-400">No model in this tier.</p>{% endfor %}</div>{% endfor %}
+
+<form method="post" action="{{ url_for('admin_ai_add') }}" class="g p-4 mt-4 grid md:grid-cols-5 gap-2 items-end">
+<div class="md:col-span-5 font-semibold">➕ Add a model</div>
+<select class="in" name="provider">{% for p in providers %}<option>{{ p }}</option>{% endfor %}</select>
+<input class="in md:col-span-2" name="model" placeholder="Model id, e.g. openai/gpt-oss-20b" required>
+<select class="in" name="tier">{% for t in tiers %}<option {{ 'selected' if t=='medium' }}>{{ t }}</option>{% endfor %}</select>
+<button class="btn">Add</button>
+<p class="md:col-span-5 text-xs text-slate-400">Use only free-tier models and check each provider's terms. A provider is called only when its API key (GROQ_API_KEY, OPENROUTER_API_KEY, CEREBRAS_API_KEY, GEMINI_API_KEY) is set on the server.</p></form>
+
+<h3 id="limits" class="text-xl font-bold mt-8 mb-2">Limits</h3>
+<form method="post" action="{{ url_for('admin_ai_settings') }}" class="g p-4 grid md:grid-cols-4 gap-3 items-end">
+<label class="text-sm">Daily token budget (whole site)<input class="in mt-1" name="ai_daily_tokens" inputmode="numeric" value="{{ o.cap }}"></label>
+<label class="text-sm">AI requests per student per day<input class="in mt-1" name="ai_user_daily" inputmode="numeric" value="{{ o.per_user }}"></label>
+<label class="text-sm">Keep shared answers (days)<input class="in mt-1" name="ai_cache_days" inputmode="numeric" value="{{ o.cache_days }}"></label>
+<label class="text-sm flex items-center gap-2"><input type="checkbox" name="ai_cache_fuzzy" value="1" {{ 'checked' if o.fuzzy }}> Match reworded questions</label>
+<button class="btn md:col-span-4 md:w-fit">Save limits</button>
+<p class="md:col-span-4 text-xs text-slate-400">When the budget is used up, AI features show a friendly message and everything else (saved answers, notes, quizzes) keeps working. Answers served from the library do not count.</p></form>
+
+<h3 id="usage" class="text-xl font-bold mt-8 mb-2">Usage</h3>
+<div class="grid md:grid-cols-2 gap-3">
+<div class="g p-4 overflow-x-auto"><div class="mini text-cyan-300 mb-2">Today by model</div>
+<table class="w-full text-sm"><tr class="text-slate-400 text-left"><th>Model</th><th>OK</th><th>Failed</th><th>Fallback</th><th>Tokens</th></tr>
+{% for r in o.today %}<tr><td class="break-all pr-2">{{ r.model }}</td><td>{{ r.ok }}</td><td>{{ r.fail }}</td><td>{{ r.fb }}</td><td>{{ '{:,}'.format(r.tin + r.tout) }}</td></tr>{% else %}<tr><td colspan="5" class="text-slate-400">No AI requests yet today.</td></tr>{% endfor %}</table></div>
+<div class="g p-4 overflow-x-auto"><div class="mini text-cyan-300 mb-2">Today by task</div>
+<table class="w-full text-sm"><tr class="text-slate-400 text-left"><th>Task</th><th>OK</th><th>Failed</th><th>Tokens</th></tr>
+{% for r in o.tasks %}<tr><td>{{ r.task }}</td><td>{{ r.ok }}</td><td>{{ r.fail }}</td><td>{{ '{:,}'.format(r.tok) }}</td></tr>{% else %}<tr><td colspan="4" class="text-slate-400">—</td></tr>{% endfor %}</table></div>
+<div class="g p-4 md:col-span-2 overflow-x-auto"><div class="mini text-cyan-300 mb-2">Last 14 days</div>
+{% set mx = (o.days|map(attribute='tok')|max) if o.days else 0 %}
+<div class="space-y-1">{% for d in o.days %}<div class="flex items-center gap-2 text-xs"><span class="w-16 text-slate-400">{{ d.day.strftime('%d %b') }}</span>
+<div class="flex-1 h-3 rounded bg-slate-800"><div class="h-3 rounded bg-emerald-400" style="width:{{ (d.tok*100//mx) if mx else 0 }}%"></div></div>
+<span class="w-40 text-right">{{ '{:,}'.format(d.tok) }} tok · {{ d.ok }} ok · {{ d.fail }} fail</span></div>{% else %}<p class="text-sm text-slate-400">No data yet.</p>{% endfor %}</div></div></div>
+
+<h3 id="cache" class="text-xl font-bold mt-8 mb-2">Shared answer library</h3>
+<div class="g p-4"><div class="grid md:grid-cols-2 gap-4 text-sm">
+<div><div class="mini text-cyan-300 mb-1">Hits in the last 7 days</div>{% for r in o.cache %}<div>{{ r.scope }}: {{ r.hits }} from library · {{ r.misses }} new</div>{% else %}<div class="text-slate-400">No questions yet.</div>{% endfor %}</div>
+<div><div class="mini text-cyan-300 mb-1">Stored answers</div>{% for r in o.size %}<div>{{ r.status }}: {{ r.n }} ({{ (r.bytes // 1024) }} KB)</div>{% else %}<div class="text-slate-400">Empty.</div>{% endfor %}</div></div>
+<p class="text-xs text-slate-400 mt-3">Only typed questions with no photo, file or personal data are stored. Answers are matched within the same subject only. Expired and outdated answers are removed automatically.</p>
+<form method="post" action="{{ url_for('admin_ai_cache') }}" class="mt-3" onsubmit="return confirm('Mark all saved answers as outdated?')"><button class="g px-4 py-2 text-sm border-rose-400">Mark all saved answers outdated</button></form></div>
+{% endblock %}
