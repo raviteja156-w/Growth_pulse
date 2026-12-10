@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Question papers · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('faculty_home') }}" class="acc text-sm">← Dashboard</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Question papers</h1>
+<p class="text-sm text-slate-300">AI writes a draft from the subject's units and your published material. You check and edit every question and approve it before printing. Papers are never shown to students.</p>
+{% if cls %}<form method="post" action="{{ url_for('faculty_paper_new') }}" class="g p-5 mt-4 space-y-3">
+<div class="grid sm:grid-cols-2 gap-2"><select class="in" name="class_id" id="pc" onchange="pSubs()">{% for c in cls %}<option value="{{ c.id }}">{{ c.course }}</option>{% endfor %}</select>
+<select class="in" name="subject_name" id="ps" required></select></div>
+<input class="in" name="title" maxlength="140" placeholder="Title (optional), e.g. Internal Exam 1 - Model Paper">
+<div class="grid grid-cols-3 gap-2">{% for k, lb, d in [('n2','2-mark',10),('n5','5-mark',4),('n10','10-mark',3)] %}<label class="text-xs text-slate-400">{{ lb }} questions<input class="in mt-1" type="number" name="{{ k }}" value="{{ d }}" min="0" max="20"></label>{% endfor %}</div>
+<div class="grid sm:grid-cols-2 gap-2"><input class="in" name="duration" maxlength="30" placeholder="Duration, e.g. 3 hours"><input class="in" name="instructions" maxlength="500" placeholder="Extra instructions (optional)"></div>
+<textarea class="in" name="topics" rows="2" maxlength="3000" placeholder="Topics (only needed if the subject has no units in the academic structure)"></textarea>
+<button class="btn w-full" onclick="this.textContent='Writing the paper…'" {{ 'disabled' if not left }}>{{ icon('book','w-4 h-4') }} Make a draft paper</button>
+<p class="text-xs text-slate-400">{{ left }} AI draft{{ '' if left==1 else 's' }} left today.</p></form>{% endif %}
+<h2 class="font-semibold mt-6">Your papers</h2>
+<div class="mt-2 space-y-2">{% for p in papers %}<a href="{{ url_for('faculty_paper', pid=p.id) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ p.title }}</span><span class="block text-xs text-slate-400">{{ p.subject_name }} · {{ p.total_marks }} marks · {{ p.updated.strftime('%d %b') }}</span></span>
+<span class="chip {{ 'ol' if p.status=='approved' }} !py-0 !px-2 text-[10px]">{{ 'Approved' if p.status=='approved' else 'Draft' }}</span></a>{% else %}<p class="text-sm text-slate-400">No papers yet.</p>{% endfor %}</div></div>
+<script>var PS={{ subs|tojson }};function pSubs(){var c=document.getElementById('pc');if(!c)return;document.getElementById('ps').innerHTML=(PS[c.value]||[]).map(function(s){s=s.replace(/[<&"]/g,'');return '<option>'+s+'</option>'}).join('')}pSubs()</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block t %}Fresh start · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('admin') }}" class="acc text-sm">← Admin</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Fresh start: delete all data</h1>
+<p class="text-sm text-rose-300 mt-1"><b>This cannot be undone.</b> Every student, faculty account, class, payment record, study plan, note, material, upload, notification and opportunity is deleted. Everyone has to register again.</p>
+<p class="text-sm text-slate-300 mt-2">Kept: the payment QR and settings, your two-factor setup, the AI model list, and the security log (which will record this reset).</p>
+<details class="g p-4 mt-4"><summary class="cursor-pointer text-sm">What will be deleted ({{ counts.values()|sum }} rows)</summary>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 mt-2 text-xs">{% for t, n in counts.items() %}<div class="flex justify-between gap-2"><span class="truncate">{{ t }}</span><span class="text-slate-400">{{ n }}</span></div>{% endfor %}</div></details>
+<form method="post" class="g p-4 mt-4 space-y-3" autocomplete="off">
+<label class="block text-xs text-slate-400">Type <b class="text-slate-100 select-all">{{ phrase }}</b> to confirm<input class="in mt-1" name="phrase" required autocomplete="off"></label>
+<label class="block text-xs text-slate-400">Current code from your authenticator app<input class="in mt-1 text-center tracking-[0.3em]" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" required></label>
+<button class="btn w-full !bg-rose-600 !text-white">Delete all data now</button></form>
+</div>{% endblock %}

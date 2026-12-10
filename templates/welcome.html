@@ -1,7 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>Watch the demo · GrowthPulse</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={theme:{extend:{fontFamily:{sans:["Poppins","system-ui","sans-serif"]},colors:{slate:{100:"#FFFFFF",200:"#E6E6E6",300:"#A0A0A0",400:"#8C8C8C"},emerald:{300:"#39FF14"},amber:{300:"#F2F2F2"}}}}}</script>
-<link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"></head>
+<title>Watch the demo · GrowthPulse</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='tw.css') }}">
+<meta name="csrf-token" content="{{ csrf_token() }}"><script>(function(){var t=document.querySelector('meta[name=csrf-token]').content,f=window.fetch;
+window.fetch=function(u,o){o=o||{};var m=(o.method||'GET').toUpperCase(),same=typeof u!=='string'||u.indexOf('//')<0||u.indexOf(location.origin)===0;
+if(m!=='GET'&&m!=='HEAD'&&same){o.headers=new Headers(o.headers||{});o.headers.set('X-CSRF-Token',t)}return f.call(this,u,o)};
+document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.method.toLowerCase()==='post'&&!x.querySelector('input[name=_csrf]')){var i=document.createElement('input');i.type='hidden';i.name='_csrf';i.value=t;x.appendChild(i)}},true)})();</script>
+</head>
 <body class="min-h-screen text-slate-100 overflow-x-hidden"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <main class="px-4 py-6 max-w-4xl mx-auto text-center">
 <div class="text-xl md:text-2xl font-semibold">Growth<span class="acc">Pulse</span></div><div class="text-xs text-slate-400">Government Degree College, Khairatabad</div>

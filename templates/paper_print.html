@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ p.title }}</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;color:#000;background:#fff;max-width:760px;margin:24px auto;padding:0 20px;line-height:1.5}
+h1{font-size:20px;text-align:center;margin:0}h2{font-size:16px;text-align:center;margin:4px 0 0;font-weight:normal}.meta{display:flex;justify-content:space-between;border-top:2px solid #000;border-bottom:1px solid #000;margin:14px 0;padding:6px 0;font-size:14px}
+pre{white-space:pre-wrap;font-family:inherit;font-size:15px;margin:0}.bar{text-align:center;margin-bottom:16px}.bar button{font-size:15px;padding:8px 18px}@media print{.bar{display:none}body{margin:0}}</style></head>
+<body><div class="bar"><button onclick="print()">Print / Save as PDF</button></div>
+<h1>Government Degree College, Khairatabad</h1><h2>{{ p.title }}</h2><h2>{{ p.subject_name }}{% if c %} · {{ c.course }}{% endif %}</h2>
+<div class="meta"><span>Time: {{ p.duration or '—' }}</span><span>Max. marks: {{ p.total_marks }}</span></div>
+<pre>{{ p.content }}</pre></body></html>

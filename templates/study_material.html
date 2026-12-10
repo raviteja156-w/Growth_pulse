@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ m.title }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('study') }}" class="acc text-sm">← Study centre</a>
+<h1 class="text-[1.6rem] font-semibold leading-tight mt-2">{{ m.title }}</h1>
+<p class="text-sm text-slate-300">{{ m.subject_name or 'General' }}{% if m.unit_no %} · Unit {{ m.unit_no }}{% endif %} · {{ kinds[m.kind] }} · {{ m.updated.strftime('%d %b %Y') }}</p>
+{% if m.description %}<p class="text-sm mt-2">{{ m.description }}</p>{% endif %}
+<div class="flex gap-2 flex-wrap mt-4"><a class="btn" href="{{ url_for('file_material', vid=m.vid) }}">{{ icon('download','w-4 h-4') }} Download ({{ (m.size/1024)|round|int }} KB)</a>
+{% if m.filename.lower().endswith(('.pdf','.png','.jpg','.jpeg')) %}<a class="btn2" target="_blank" href="{{ url_for('file_material', vid=m.vid, view=1) }}">Open</a>{% endif %}</div>
+
+{% if summary %}<section class="g p-4 md:p-5 mt-5"><h2 class="font-semibold text-lg acc">Summary</h2>{{ summary.content|ans }}<p class="text-[11px] text-slate-400 mt-2">Made with AI and checked by your teacher.</p></section>{% endif %}
+{% if questions %}<section class="g p-4 md:p-5 mt-4"><h2 class="font-semibold text-lg">Important questions</h2><ol class="list-decimal ml-5 mt-2 space-y-2 text-sm">{% for x in questions %}<li>{{ x.q }}{% if x.marks %} <span class="chip !cursor-default !py-0 !px-2 text-[10px] ml-1">{{ x.marks }} marks</span>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+{% if mcq %}<section class="g p-4 md:p-5 mt-4" id="quiz"><h2 class="font-semibold text-lg">Practice quiz</h2><p class="text-xs text-slate-400">Tap an answer. Nothing is recorded.</p>
+{% for x in mcq %}<div class="mt-4" data-a="{{ x.answer }}"><p class="text-sm font-medium">{{ loop.index }}. {{ x.q }}</p><div class="grid gap-1.5 mt-2">{% for o in x.options %}<button type="button" class="chip !justify-start text-left !rounded-xl" data-i="{{ loop.index0 }}" onclick="pick(this)">{{ 'ABCD'[loop.index0] }}) {{ o }}</button>{% endfor %}</div>
+{% if x.why %}<p class="why text-xs text-slate-300 mt-1.5" hidden>{{ x.why }}</p>{% endif %}</div>{% endfor %}
+<p class="text-sm font-medium mt-4" id="score"></p></section>
+<script>var got=0,done=0,tot={{ mcq|length }};function pick(b){var q=b.closest('[data-a]');if(q.dataset.done)return;q.dataset.done=1;var a=+q.dataset.a,i=+b.dataset.i;
+q.querySelectorAll('button').forEach(function(x){if(+x.dataset.i===a)x.classList.add('ol')});if(i===a)got++;else b.style.borderColor='#f87171';
+var w=q.querySelector('.why');if(w)w.hidden=false;if(++done===tot)document.getElementById('score').textContent='Score: '+got+' / '+tot}</script>{% endif %}
+</div>{% endblock %}

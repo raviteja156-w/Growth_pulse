@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block t %}My tracker · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<h1 class="text-[1.7rem] font-semibold leading-tight">Attendance &amp; marks tracker</h1>
+<p class="text-sm text-slate-300">Official records come from your teachers. Your own entries are just for you and are kept separate.</p>
+
+<h2 class="font-semibold mt-5">Official <span class="text-xs text-slate-400 font-normal">· entered by your teachers</span></h2>
+<section class="g p-4 mt-2">{% if official and official.n %}<div class="flex items-baseline gap-2"><span class="text-3xl font-semibold {{ 'text-amber-300' if oplan.pct < 75 else 'acc' }}">{{ oplan.pct }}%</span><span class="text-sm text-slate-300">attendance ({{ official.p }}/{{ official.n }})</span></div>
+<p class="text-xs mt-1 {{ 'text-amber-300' if oplan.need else 'text-slate-300' }}">{% if oplan.need %}Attend the next {{ oplan.need }} class{{ 'es' if oplan.need != 1 }} in a row to reach 75%.{% else %}You can miss {{ oplan.can_miss }} class{{ 'es' if oplan.can_miss != 1 }} and stay at 75% or above.{% endif %}</p>
+{% else %}<p class="text-sm text-slate-400">No official attendance yet.</p>{% endif %}
+{% if omarks %}<div class="mt-3 space-y-1">{% for m in omarks %}<div class="flex justify-between text-sm gap-2"><span class="truncate">{{ m.subject_name }} · {{ m.exam_name }}</span><span class="text-slate-300">{{ '%g'|format(m.marks) }}/{{ '%g'|format(m.max_marks) }}</span></div>{% endfor %}</div>{% endif %}</section>
+
+<h2 class="font-semibold mt-6">My own entries <span class="text-xs text-slate-400 font-normal">· only you see these</span></h2>
+<div class="mt-2 space-y-2">{% for r in att %}<div class="g p-3"><div class="flex items-center gap-2"><b class="text-sm flex-1 truncate">{{ r.subject }}</b><span class="text-sm {{ 'text-amber-300' if r.plan.pct < 75 else 'acc' }}">{{ r.plan.pct }}%</span>
+<form method="post"><input type="hidden" name="delete" value="{{ r.id }}"><button class="text-xs text-slate-400 px-1" aria-label="Remove">✕</button></form></div>
+<p class="text-xs text-slate-400">{{ '%g'|format(r.got) }} of {{ '%g'|format(r.total) }} classes · {% if r.plan.need %}<span class="text-amber-300">attend the next {{ r.plan.need }} in a row to reach 75%</span>{% else %}can miss {{ r.plan.can_miss }} and stay at 75%{% endif %}</p></div>{% endfor %}
+{% for r in marks %}<div class="g p-3 flex items-center gap-2"><span class="flex-1 min-w-0 text-sm truncate">{{ r.subject }}{% if r.label %} · {{ r.label }}{% endif %}</span><span class="text-sm text-slate-300">{{ '%g'|format(r.got) }}/{{ '%g'|format(r.total) }} ({{ (100*r.got/r.total)|round|int }}%)</span>
+<form method="post"><input type="hidden" name="delete" value="{{ r.id }}"><button class="text-xs text-slate-400 px-1" aria-label="Remove">✕</button></form></div>{% endfor %}
+{% if not att and not marks %}<p class="text-sm text-slate-400">Nothing yet. Add your own counts below.</p>{% endif %}</div>
+
+<form method="post" class="g p-4 mt-4 space-y-2"><b class="text-sm">Add an entry</b>
+<div class="grid grid-cols-2 gap-2"><select class="in" name="kind" onchange="var a=this.value=='attendance';document.getElementById('l1').placeholder=a?'Classes attended':'Marks got';document.getElementById('l2').placeholder=a?'Classes held':'Out of';document.getElementById('lb').hidden=a"><option value="attendance">Attendance</option><option value="marks">Marks</option></select>
+<input class="in" name="subject" list="sl" maxlength="100" placeholder="Subject" required><datalist id="sl">{% for s in subs %}<option value="{{ s }}">{% endfor %}</datalist>
+<input class="in" id="l1" name="got" inputmode="decimal" placeholder="Classes attended" required><input class="in" id="l2" name="total" inputmode="decimal" placeholder="Classes held" required></div>
+<input class="in" id="lb" name="label" maxlength="60" placeholder="Exam name, e.g. Slip test 2" hidden>
+<p class="text-xs text-slate-400">For attendance, enter your running totals; a new entry replaces the old one for that subject.</p><button class="btn2">Save</button></form>
+</div>{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Announcements · Admin{% endblock %}{% block c %}
+<div class="max-w-4xl mx-auto mt-2"><a href="{{ url_for('admin') }}" class="acc text-sm">← Back to admin</a>
+<h1 class="text-2xl font-semibold mt-2">Announcements</h1>
+<p class="text-sm text-slate-300">Stored once and shown to everyone it is meant for, so even an announcement to all 4,000 students is a single row.</p>
+
+<form method="post" class="g p-5 mt-4 space-y-3">
+<input class="in" name="title" maxlength="140" placeholder="Title, e.g. Semester exam timetable released" required>
+<textarea class="in" name="body" rows="3" maxlength="2000" placeholder="Message (optional)"></textarea>
+<div class="grid sm:grid-cols-2 gap-3">
+<label class="text-sm text-slate-300">Who should see it
+<select class="in mt-1" name="audience" id="aud" onchange="document.getElementById('crs').hidden=this.value!=='course';document.getElementById('cls').hidden=this.value!=='class';document.getElementById('seg').hidden=this.value!=='segment'">
+<option value="all">Everyone</option><option value="students">All students</option><option value="faculty">All faculty</option><option value="course">Students of one course</option><option value="class">One class (class code)</option>{% if progs %}<option value="segment">Students by department / programme / year / semester</option>{% endif %}</select></label>
+<label class="text-sm text-slate-300">Show for<select class="in mt-1" name="days">{% for d in [3,7,14,30,60,90] %}<option value="{{d}}" {{ 'selected' if d==30 }}>{{d}} days</option>{% endfor %}</select></label></div>
+<label id="crs" hidden class="block text-sm text-slate-300">Course<select class="in mt-1" name="course">{% for c in courses %}<option>{{ c }}</option>{% endfor %}</select></label>
+<div id="seg" hidden class="grid sm:grid-cols-4 gap-2"><p class="sm:col-span-4 text-xs text-slate-400">Leave a box on "Any" to include everyone in it. Only students in classes linked to a programme are matched.</p>
+<select class="in" name="department_id"><option value="">Any department</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<select class="in" name="program_id"><option value="">Any programme</option>{% for p in progs %}<option value="{{ p.id }}">{{ p.short or p.name }}</option>{% endfor %}</select>
+<select class="in" name="year"><option value="">Any year</option>{% for y in [1,2,3,4,5] %}<option value="{{y}}">Year {{y}}</option>{% endfor %}</select>
+<select class="in" name="semester"><option value="">Any semester</option>{% for s in range(1,11) %}<option value="{{s}}">Semester {{s}}</option>{% endfor %}</select></div>
+<label id="cls" hidden class="block text-sm text-slate-300">Class<select class="in mt-1" name="class_id">{% for c in classes %}<option value="{{ c.id }}">{{ c.course }} · {{ c.code }}</option>{% endfor %}</select></label>
+<input class="in" name="link" placeholder="Link inside the app (optional), e.g. /pay">
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="important" value="1" class="w-5 h-5 accent-[#39FF14]"> Important: shown first, and shown even to people who turned announcements off</label>
+<button class="btn">{{ icon('bell','w-4 h-4') }} Publish</button></form>
+{% if not progs %}<p class="text-xs text-slate-400 mt-2">To target a department, programme, year or semester, first set up the <a class="acc" href="{{ url_for('admin_academics') }}">academic structure</a> and link the classes.</p>{% endif %}
+
+<h2 class="text-lg font-semibold mt-6">Recent</h2>
+<div class="mt-2 space-y-2">{% for n in rows %}<div class="g p-4 flex gap-3 items-start">
+<div class="flex-1 min-w-0"><b>{{ n.title }}</b>{% if n.important %} <span class="chip ol !py-0 !px-2 text-[10px]">Important</span>{% endif %}
+{% if n.body %}<p class="text-sm text-slate-300 mt-1 whitespace-pre-line">{{ n.body }}</p>{% endif %}
+<p class="text-[11px] text-slate-400 mt-1.5">{{ {'all':'Everyone','students':'All students','faculty':'All faculty','course':'Course: %s'|format(n.course),'class':'Class: %s'|format(n.class_label),'segment':'Students · ' ~ ([n.dept_label, n.prog_label, ('Year %d'|format(n.year)) if n.year, ('Semester %d'|format(n.semester)) if n.semester]|select|join(' · ') or 'all')}.get(n.audience, n.audience) }}
+· by {{ n.created_by }} · {{ n.created.strftime('%d %b %H:%M') }} · {{ n.reads }} opened · {{ 'ends ' ~ n.expires.strftime('%d %b') if n.expires }}</p></div>
+<form method="post" action="{{ url_for('admin_notify_delete', nid=n.id) }}" onsubmit="return confirm('Remove this announcement for everyone?')"><button class="chip">Remove</button></form></div>
+{% else %}<p class="text-sm text-slate-400">No announcements yet.</p>{% endfor %}</div></div>{% endblock %}

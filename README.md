@@ -185,3 +185,7 @@ Not stored: the original uploaded syllabus files (only their text is kept) and h
 
 ## Previous-year questions
 When a plan is built the app searches at least 4 different kinds of websites (university exam pages, paper archives, question-paper portals, study sites), drops dead links, keeps one page per website, and Groq merges them into one list of real questions (never invented; year and sources kept). MCQ and written tests use these questions first (weak topics first) and show a "Previous year" tag with year and source links. Page: Plan -> Previous year questions. Check live in Admin -> Tools -> "Test previous-year papers search".
+
+## Running it for the whole college
+
+See [SCALING.md](SCALING.md): settings for 4,000 students, free-tier limits, automatic clean-up, rebuilding the CSS, and a pre-term checklist.

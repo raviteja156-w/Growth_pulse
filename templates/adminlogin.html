@@ -1,2 +1,27 @@
-{% extends "base.html" %}{% block c %}
-<form method="post" class="g p-6 max-w-sm mx-auto mt-10 space-y-3"><h2 class="text-xl font-bold">Admin</h2><input class="in" name="u" placeholder="Username" required><input class="in" type="password" name="p" placeholder="Password" required><button class="btn w-full">Enter</button></form>{% endblock %}
+{% extends "base.html" %}{% block t %}Sign in · GrowthPulse{% endblock %}{% block c %}
+<div class="w-full max-w-md mx-auto mt-6 sm:mt-12 px-1">
+{% if stage == 'password' %}
+<form method="post" class="g p-5 sm:p-6 space-y-3" autocomplete="off"><h1 class="text-xl font-bold">Admin sign in</h1>
+<p class="text-xs text-slate-400">Step 1 of 2: username and password.</p>
+<input class="in" name="u" placeholder="Username" autocomplete="username" required autofocus>
+<input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" required>
+<button class="btn w-full">Continue</button></form>
+
+{% elif stage == 'code' %}
+<form method="post" class="g p-5 sm:p-6 space-y-3" autocomplete="off"><h1 class="text-xl font-bold">Authenticator code</h1>
+<p class="text-xs text-slate-400">Step 2 of 2: open your authenticator app and type the 6-digit GrowthPulse code.</p>
+<input class="in text-center text-2xl tracking-[0.4em]" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="••••••" required autofocus>
+<button class="btn w-full">Sign in</button>
+<p class="text-[11px] text-slate-400">Lost your phone? On Render set ADMIN_2FA_RESET=1, sign in, scan the new code, then remove it.</p></form>
+
+{% else %}
+<form method="post" class="g p-5 sm:p-6 space-y-3" autocomplete="off"><h1 class="text-xl font-bold">Set up two-factor sign in</h1>
+<p class="text-sm text-slate-300">One time only. Install <b>Google Authenticator</b> or <b>Microsoft Authenticator</b> on your phone, tap <i>Add / +</i>, then scan this code.</p>
+{% if qr %}<img src="{{ qr }}" alt="QR code for the authenticator app" class="mx-auto rounded-xl bg-white p-2 w-52 h-52 sm:w-56 sm:h-56">{% endif %}
+<details class="text-xs text-slate-300"><summary class="cursor-pointer">Can't scan? Enter this key instead</summary>
+<p class="mt-2 font-mono break-all select-all bg-slate-900 rounded-lg p-2">{{ secret }}</p><a class="acc underline sm:hidden" href="{{ uri }}">Open in authenticator app</a></details>
+<label class="block text-xs text-slate-400">Type the 6-digit code the app shows to finish
+<input class="in mt-1 text-center text-2xl tracking-[0.4em]" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" placeholder="••••••" required></label>
+<button class="btn w-full">Turn on and sign in</button></form>
+{% endif %}
+</div>{% endblock %}

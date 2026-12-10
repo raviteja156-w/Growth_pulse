@@ -83,7 +83,7 @@ def csrf_fail():
     if request.is_json or request.headers.get("X-CSRF-Token") is not None or request.path in ("/bot", "/demo-done"):
         return jsonify(error="Your page has expired. Please refresh the page and try again.", answer="Your page has expired. Please refresh the page and try again."), 400
     flash("That page was open too long, so it was not sent. Please try again.", "err")
-    return redirect(safe_back(url_for("index")))
+    return redirect(safe_back(url_for("home")))
 
 def safe_back(default):
     """The page the user came from, but only if it is on this site (no open redirects)."""
@@ -109,7 +109,7 @@ def audit(action, target="", detail="", actor=None, role=None):
            (str(actor)[:120], str(role or "")[:20], str(action)[:80], str(target)[:200], str(detail or "")[:1000], (request.remote_addr or "")[:64]))
     except Exception as e: print("audit error", str(e)[:150])
 
-AUDIT_EP_PREFIX = ("admin", "faculty_class")
+AUDIT_EP_PREFIX = ("admin", "faculty_")
 AUDIT_EP = {"change_password", "device_remove", "join_class", "pay", "profile", "adminlogout"}
 
 def _auto_audit(resp):

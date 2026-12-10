@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Academic structure · Admin{% endblock %}{% block c %}
+<div class="max-w-5xl mx-auto mt-2"><a href="{{ url_for('admin') }}" class="acc text-sm">← Back to admin</a>
+<h1 class="text-2xl font-semibold mt-2">Academic structure</h1>
+<p class="text-sm text-slate-300">Department → Programme → Semester → Subject → Unit. Link each class code to its programme and semester: students then see their subjects and units, and announcements can target a department, programme, year or semester.</p>
+
+<div class="grid md:grid-cols-2 gap-4 mt-5">
+<section class="g p-5"><h2 class="font-semibold flex items-center gap-2">{{ icon('layers','w-4 h-4') }} Departments</h2>
+<div class="mt-3 space-y-1.5">{% for d in depts %}<div class="flex items-center gap-2 text-sm"><span class="flex-1 {{ 'text-slate-500 line-through' if not d.active }}">{{ d.name }}{% if d.code %} <span class="text-slate-400">· {{ d.code }}</span>{% endif %}</span>
+<form method="post" action="{{ url_for('admin_academics_toggle', what='dept', oid=d.id) }}"><button class="chip !py-0.5 !px-2 text-[11px]">{{ 'Turn off' if d.active else 'Turn on' }}</button></form>
+<form method="post" action="{{ url_for('admin_academics_delete', what='dept', oid=d.id) }}" onsubmit="return confirm('Delete this department?')"><button class="text-slate-400 hover:text-white" aria-label="Delete">{{ icon('x','w-4 h-4') }}</button></form></div>
+{% else %}<p class="text-sm text-slate-400">No departments yet. Add one, or use the bulk import below.</p>{% endfor %}</div>
+<form method="post" action="{{ url_for('admin_academics_add', what='dept') }}" class="flex gap-2 mt-3"><input class="in" name="name" placeholder="e.g. Commerce" required><input class="in !w-24" name="code" placeholder="Code"><button class="btn2 shrink-0">Add</button></form></section>
+
+<section class="g p-5"><h2 class="font-semibold flex items-center gap-2">{{ icon('cap','w-4 h-4') }} Programmes</h2>
+<div class="mt-3 space-y-1.5">{% for x in progs %}<a href="{{ url_for('admin_academics', p=x.id) }}" class="flex items-center gap-2 text-sm rounded-xl px-2 py-1.5 {{ 'bg-slate-900 border border-emerald-400' if p and p.id==x.id else 'hover:bg-slate-900' }}">
+<span class="flex-1 {{ 'text-slate-500 line-through' if not x.active }}">{{ x.name }} <span class="text-slate-400">· {{ x.dept }} · {{ x.years }} yrs</span></span><span class="text-xs text-slate-400">{{ x.n_subj }} subjects · {{ x.n_cls }} classes</span></a>
+{% else %}<p class="text-sm text-slate-400">No programmes yet.</p>{% endfor %}</div>
+{% if depts %}<form method="post" action="{{ url_for('admin_academics_add', what='program') }}" class="grid grid-cols-2 gap-2 mt-3">
+<select class="in col-span-2" name="department_id">{% for d in depts if d.active %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+<input class="in col-span-2" name="name" placeholder="e.g. B.Com (Computer Applications)" required><input class="in" name="short" placeholder="Short name, e.g. B.Com CA">
+<select class="in" name="years">{% for y in [1,2,3,4,5] %}<option value="{{y}}" {{ 'selected' if y==3 }}>{{y}} year{{ 's' if y>1 }}</option>{% endfor %}</select>
+<button class="btn2 col-span-2">Add programme</button></form>{% endif %}</section></div>
+
+{% if p %}
+<section class="g p-5 mt-4"><div class="flex items-start justify-between gap-2 flex-wrap"><div><div class="mini text-slate-400">{{ p.dept }}</div><h2 class="text-xl font-semibold">{{ p.name }}</h2></div>
+<div class="flex gap-2"><form method="post" action="{{ url_for('admin_academics_toggle', what='program', oid=p.id) }}"><button class="chip">{{ 'Turn off' if p.active else 'Turn on' }}</button></form>
+<form method="post" action="{{ url_for('admin_academics_delete', what='program', oid=p.id) }}" onsubmit="return confirm('Delete this programme and all its subjects and units?')"><button class="chip">Delete</button></form></div></div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">{% for sem in sems %}{% set ss = subs|selectattr('semester','equalto',sem)|list %}
+<div class="rounded-2xl bg-slate-900 border border-slate-700 p-3"><div class="flex justify-between text-sm"><b>Semester {{ sem }}</b><span class="text-slate-400 text-xs">Year {{ (sem+1)//2 }}</span></div>
+<div class="mt-2 space-y-1">{% for s in ss %}<div class="flex items-center gap-1.5 text-sm"><a href="{{ url_for('admin_subject', sid=s.id) }}" class="flex-1 min-w-0 truncate hover:text-white {{ 'text-slate-500 line-through' if not s.active else 'text-slate-200' }}">{{ s.name }}</a>
+<span class="text-[11px] {{ 'text-slate-400' if s.n_units else 'text-rose-300' }} shrink-0">{{ s.n_units }} unit{{ '' if s.n_units==1 else 's' }}{% if s.kind!='core' %} · {{ s.kind }}{% endif %}</span></div>{% else %}<p class="text-xs text-slate-400">No subjects.</p>{% endfor %}</div></div>{% endfor %}</div>
+<form method="post" action="{{ url_for('admin_academics_add', what='subject') }}" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-4"><input type="hidden" name="program_id" value="{{ p.id }}">
+<input class="in col-span-2" name="name" placeholder="Subject name" required><input class="in" name="code" placeholder="Code">
+<select class="in" name="semester">{% for sem in sems %}<option value="{{ sem }}">Semester {{ sem }}</option>{% endfor %}</select>
+<select class="in" name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select><button class="btn2 col-span-2 sm:col-span-5">Add subject</button></form>
+<p class="text-xs text-slate-400 mt-2">Open a subject to add its units. Subjects with 0 units are shown in red.</p></section>
+{% endif %}
+
+<section id="classes" class="g p-5 mt-4 scroll-mt-20"><h2 class="font-semibold flex items-center gap-2">{{ icon('users','w-4 h-4') }} Link class codes</h2>
+<p class="text-xs text-slate-400">Faculty can also do this themselves when they edit their course.</p>
+<div class="mt-3 space-y-2">{% for c in classes %}<form method="post" action="{{ url_for('admin_class_link', cid=c.id) }}" class="flex flex-wrap items-center gap-2 text-sm border-b border-slate-700/60 pb-2">
+<span class="flex-1 min-w-[12rem]"><b>{{ c.course }}</b> <span class="text-slate-400">· {{ c.code }} · {{ c.fname or '—' }} · {{ c.n }} students</span></span>
+<select class="in !w-auto" name="program_id"><option value="">Not linked</option>{% for x in progs %}<option value="{{ x.id }}" {{ 'selected' if c.program_id==x.id }}>{{ x.short or x.name }}</option>{% endfor %}</select>
+<select class="in !w-auto" name="semester">{% for sem in range(1,11) %}<option value="{{ sem }}" {{ 'selected' if c.semester==sem }}>Sem {{ sem }}</option>{% endfor %}</select><button class="chip">Save</button></form>
+{% else %}<p class="text-sm text-slate-400">No classes yet.</p>{% endfor %}</div></section>
+
+<section class="g p-5 mt-4"><h2 class="font-semibold">Bulk import subjects</h2>
+<p class="text-xs text-slate-400 mt-1">One subject per line: <code>Department, Programme, Semester, Subject, Code, Kind</code> (code and kind are optional; kind is core, elective, lab, skill or language). Missing departments and programmes are created. Existing subjects are skipped, so you can paste the same list again safely.</p>
+<form method="post" action="{{ url_for('admin_academics_add', what='import') }}"><input type="hidden" name="program_id" value="{{ p.id if p }}">
+<textarea class="in mt-3 font-mono text-xs" name="csv" rows="6" placeholder="Commerce, B.Com (Computer Applications), 1, Financial Accounting I, BC101, core&#10;Commerce, B.Com (Computer Applications), 1, Fundamentals of Computers, BC102, core"></textarea>
+<button class="btn mt-3">Import</button></form></section></div>{% endblock %}

@@ -1,17 +1,25 @@
-{% extends "base.html" %}{% block t %}{{ 'Edit course' if edit else 'Add course' }} – GrowthPulse{% endblock %}{% block c %}
-<form method="post" class="max-w-2xl mx-auto mt-4 space-y-4" id="cf">
-<div><h2 class="text-2xl font-bold glow">{{ '✏️ Edit course' if edit else '📚 Courses & subjects you teach' }}</h2>
-<p class="text-sm text-slate-300">{% if edit %}Class code <b class="tracking-widest text-cyan-300">{{ edit.code }}</b> stays the same.{% else %}Type each course you teach and its subjects. A class code is created for every course. Students use it to join.{% endif %}</p></div>
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ 'Edit course' if edit else 'Add course' }} · GrowthPulse{% endblock %}{% block c %}
+<form method="post" class="max-w-2xl mx-auto mt-2 space-y-4" id="cf">
+<div><h1 class="text-2xl font-semibold">{{ 'Edit course' if edit else 'Courses and subjects you teach' }}</h1>
+<p class="text-sm text-slate-300">{% if edit %}Class code <b class="tracking-widest acc">{{ edit.code }}</b> stays the same.{% else %}Pick the programme and semester, then the subjects you teach. A class code is created for every course. Students use it to join.{% endif %}</p></div>
 <div id="blocks" class="space-y-4"></div>
-{% if not edit %}<button type="button" class="g px-4 py-2" onclick="addCourse()">➕ Add another course</button>{% endif %}
-<div><button class="btn w-full md:w-auto">{{ 'Save changes' if edit else '✅ Create class code' }}</button> <a class="g px-4 py-3 inline-block ml-1" href="{{ url_for('faculty_home') }}">Cancel</a></div></form>
+{% if not edit %}<button type="button" class="btn2" onclick="addCourse()">{{ icon('plus','w-4 h-4') }} Add another course</button>{% endif %}
+<div class="flex gap-2"><button class="btn">{{ 'Save changes' if edit else 'Create class code' }}</button><a class="btn2" href="{{ url_for('faculty_home') }}">Cancel</a></div></form>
 <script>
-var DATA={{ blocks|tojson }},EDIT={{ 'true' if edit else 'false' }},n=0,root=document.getElementById('blocks');
+var DATA={{ blocks|tojson }},EDIT={{ 'true' if edit else 'false' }},PROGS={{ progs|tojson }},CAT={{ cat|tojson }},n=0,root=document.getElementById('blocks');
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
-function subRow(i,v){var d=document.createElement('div');d.className='flex gap-2 mt-2';d.innerHTML='<input class="in" name="subjects_'+i+'" placeholder="Subject name (e.g. Data Structures)" value="'+esc(v)+'"><button type="button" class="g px-3" aria-label="Remove subject" onclick="var p=this.parentNode;if(p.parentNode.children.length>1)p.remove();else p.querySelector(\'input\').value=\'\'">✕</button>';return d}
-function addCourse(b){b=b||{course:'',subjects:['']};var i=n++,w=document.createElement('section');w.className='g p-4 md:p-5';
-w.innerHTML='<label class="text-sm text-slate-300">Course you teach</label><input class="in mt-1" name="course_'+i+'" placeholder="e.g. B.Tech CSE – 2nd year" value="'+esc(b.course)+'" required><div class="text-sm text-slate-300 mt-3">Subjects you teach in this course</div><div class="subs"></div><button type="button" class="text-cyan-300 text-sm mt-2 underline">➕ Add subject</button>';
+function subRow(i,v){var d=document.createElement('div');d.className='flex gap-2 mt-2';d.innerHTML='<input class="in" name="subjects_'+i+'" placeholder="Subject name" value="'+esc(v)+'"><button type="button" class="ib shrink-0" aria-label="Remove subject" onclick="var p=this.parentNode;if(p.parentNode.children.length>1)p.remove();else p.querySelector(\'input\').value=\'\'">✕</button>';return d}
+function addCourse(b){b=b||{course:'',subjects:[''],program_id:null,semester:null};var i=n++,w=document.createElement('section');w.className='g p-4 md:p-5';
+var opts='<option value="">Not in the list / other</option>'+PROGS.map(function(p){return '<option value="'+p.id+'"'+(p.id==b.program_id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
+w.innerHTML=(PROGS.length?'<div class="grid grid-cols-3 gap-2"><label class="col-span-2 text-sm text-slate-300">Programme<select class="in mt-1" name="program_'+i+'">'+opts+'</select></label><label class="text-sm text-slate-300">Semester<select class="in mt-1" name="sem_'+i+'"></select></label></div><button type="button" class="fill chip mt-2" hidden></button>':'')+
+'<label class="block text-sm text-slate-300 mt-3">Course name students see<input class="in mt-1" name="course_'+i+'" placeholder="e.g. B.Com CA · Semester 3 (filled in for you when you pick a programme)" value="'+esc(b.course)+'"></label><div class="text-sm text-slate-300 mt-3">Subjects you teach in this course</div><div class="subs"></div><button type="button" class="add acc text-sm mt-2">+ Add subject</button>';
 var subs=w.querySelector('.subs');(b.subjects.length?b.subjects:['']).forEach(function(s){subs.appendChild(subRow(i,s))});
-w.querySelector('button.underline').onclick=function(){var r=subRow(i,'');subs.appendChild(r);r.querySelector('input').focus()};root.appendChild(w)}
+w.querySelector('.add').onclick=function(){var r=subRow(i,'');subs.appendChild(r);r.querySelector('input').focus()};
+var ps=w.querySelector('select[name=program_'+i+']'),ss=w.querySelector('select[name=sem_'+i+']'),fill=w.querySelector('.fill');
+function sems(){if(!ps)return;var p=PROGS.find(function(x){return x.id==ps.value}),cur=ss.value||b.semester;ss.innerHTML='';ss.disabled=!p;if(!p){fill.hidden=true;return}
+for(var s=1;s<=p.years*2;s++)ss.insertAdjacentHTML('beforeend','<option value="'+s+'"'+(s==cur?' selected':'')+'>Sem '+s+' · Year '+Math.ceil(s/2)+'</option>');hint()}
+function hint(){var l=((CAT[ps.value]||{})[ss.value])||[];fill.hidden=!l.length;fill.textContent='Use the '+l.length+' subject'+(l.length==1?'':'s')+' of this semester (remove the ones you do not teach)'}
+if(ps){ps.onchange=sems;ss.onchange=hint;fill.onclick=function(){var l=CAT[ps.value][ss.value];subs.innerHTML='';l.forEach(function(s){subs.appendChild(subRow(i,s))})};sems()}
+root.appendChild(w)}
 DATA.forEach(addCourse);
 </script>{% endblock %}

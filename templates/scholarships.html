@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Scholarship checker · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('opportunities', kind='scholarship') }}" class="acc text-sm">← Scholarships</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Scholarship eligibility checker</h1>
+<p class="text-sm text-slate-300">Answer what you know. It is checked against the rules the college entered for {{ rows|length }} open scholarship{{ '' if rows|length==1 else 's' }}. <b>Your answers are not saved.</b></p>
+<form method="post" class="g p-4 mt-4 grid sm:grid-cols-2 gap-3" autocomplete="off">
+<label class="text-xs text-slate-400">Family income per year (₹)<input class="in mt-1" name="income" inputmode="numeric" value="{{ a.income }}" placeholder="e.g. 150000"></label>
+<label class="text-xs text-slate-400">Category<select class="in mt-1" name="category"><option value="">Prefer not to say</option>{% for c in cats %}<option {{ 'selected' if a.category==c }}>{{ c }}</option>{% endfor %}</select></label>
+<label class="text-xs text-slate-400">Gender<select class="in mt-1" name="gender"><option value="">Prefer not to say</option><option value="female" {{ 'selected' if a.gender=='female' }}>Female</option><option value="male" {{ 'selected' if a.gender=='male' }}>Male</option></select></label>
+<label class="text-xs text-slate-400">Marks in last exam (%)<input class="in mt-1" name="marks" inputmode="decimal" value="{{ a.marks }}" placeholder="e.g. 72"></label>
+<label class="text-xs text-slate-400">Year of study<select class="in mt-1" name="year"><option value="">—</option>{% for y in [1,2,3,4,5] %}<option {{ 'selected' if (a.year or year)|string==y|string }}>{{ y }}</option>{% endfor %}</select></label>
+<label class="text-xs text-slate-400">State of domicile<input class="in mt-1" name="domicile" value="{{ a.domicile if a else 'Telangana' }}" maxlength="40"></label>
+<label class="text-xs text-slate-400 sm:col-span-2">Disability<select class="in mt-1" name="disability"><option value="">Prefer not to say</option><option value="yes" {{ 'selected' if a.disability=='yes' }}>Yes</option><option value="no" {{ 'selected' if a.disability=='no' }}>No</option></select></label>
+<button class="btn sm:col-span-2">Check</button></form>
+
+{% if results is not none %}<div class="mt-5 space-y-2">{% for r in results %}
+<a href="{{ url_for('opportunity', oid=r.o.id) }}" class="g hv p-3 block {{ 'border-[#39FF14]' if r.v=='eligible' }}"><div class="flex items-center gap-2"><b class="text-sm flex-1">{{ r.o.title }}</b>
+<span class="chip {{ 'ol' if r.v=='eligible' }} !py-0 !px-2 text-[10px] shrink-0">{{ {'eligible':'Looks eligible','maybe':'Maybe: check details','no':'Not eligible'}[r.v] }}</span></div>
+<p class="text-xs text-slate-400 mt-1">{{ r.o.org }}{% if r.o.deadline %} · apply by {{ r.o.deadline.strftime('%d %b') }}{% endif %}</p>
+{% if r.why.no %}<p class="text-xs text-rose-300 mt-1">{{ r.why.no|join(' · ') }}</p>{% endif %}{% if r.why.unknown %}<p class="text-xs text-amber-300 mt-1">Not answered: {{ r.why.unknown|join(' · ') }}</p>{% endif %}</a>
+{% else %}<p class="text-sm text-slate-400">No open scholarships have been added yet.</p>{% endfor %}</div>
+<p class="text-xs text-slate-400 mt-3">This is a quick guide only. The official website decides who is eligible, so always read its rules before applying.</p>{% endif %}
+</div>{% endblock %}

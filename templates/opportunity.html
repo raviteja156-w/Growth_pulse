@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ o.title }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('opportunities') }}" class="acc text-sm">← Opportunities</a>
+<div class="chips mt-3"><span class="chip ol !py-0.5 !px-2.5 text-[11px]">{{ kinds[o.kind] }}</span>{% if o.mode %}<span class="chip !cursor-default !py-0.5 !px-2.5 text-[11px]">{{ o.mode|capitalize }}</span>{% endif %}</div>
+<h1 class="text-[1.6rem] font-semibold leading-tight mt-2">{{ o.title }}</h1>
+<p class="text-sm text-slate-300">{{ o.org }}{% if o.location %} · {{ o.location }}{% endif %}</p>
+<div class="grid grid-cols-2 gap-2 mt-4"><div class="tile !min-h-0"><span class="tl">Apply by</span><span class="font-semibold {{ 'text-amber-300' if o.deadline and (o.deadline - today).days <= 7 }}">{{ o.deadline.strftime('%d %b %Y') if o.deadline else 'Not given' }}</span></div>
+<div class="tile !min-h-0"><span class="tl">{{ 'Starts' if o.starts else 'Checked by college' }}</span><span class="font-semibold">{{ o.starts.strftime('%d %b %Y') if o.starts else (o.last_verified.strftime('%d %b %Y') if o.last_verified else '—') }}</span></div></div>
+{% if o.description %}<section class="g p-4 mt-3"><h2 class="font-semibold text-sm">About</h2><p class="text-sm mt-1 whitespace-pre-line">{{ o.description }}</p></section>{% endif %}
+{% if o.eligibility or rules %}<section class="g p-4 mt-3"><h2 class="font-semibold text-sm">Who can apply</h2>{% if o.eligibility %}<p class="text-sm mt-1 whitespace-pre-line">{{ o.eligibility }}</p>{% endif %}
+{% if rules %}<ul class="text-sm mt-2 list-disc ml-5 text-slate-300">{% if rules.max_income %}<li>Family income up to ₹{{ '{:,}'.format(rules.max_income) }} a year</li>{% endif %}{% if rules.categories %}<li>{{ rules.categories|join(', ') }}</li>{% endif %}{% if rules.gender %}<li>{{ rules.gender|capitalize }} students</li>{% endif %}{% if rules.min_marks %}<li>At least {{ '%g'|format(rules.min_marks) }}% marks</li>{% endif %}{% if rules.years %}<li>Year {{ rules.years|join(', ') }}</li>{% endif %}{% if rules.domicile %}<li>Domicile: {{ rules.domicile }}</li>{% endif %}{% if rules.disability %}<li>Students with a disability</li>{% endif %}</ul>
+<a class="acc text-sm inline-block mt-2" href="{{ url_for('scholarship_check') }}">Check your eligibility →</a>{% endif %}</section>{% endif %}
+<a class="btn w-full mt-4" href="{{ o.link }}" target="_blank" rel="noopener noreferrer nofollow">Open official website ({{ host(o.link) }}) {{ icon('arrow','w-4 h-4') }}</a>
+<p class="text-xs text-amber-300 mt-2">Never pay money to anyone to get a job or scholarship, and only enter your details on the official website.</p>
+<div class="flex gap-2 flex-wrap mt-4"><form method="post" action="{{ url_for('opportunity_save', oid=o.id) }}">{% if saved %}<input type="hidden" name="off" value="1"><button class="btn2">{{ icon('check','w-4 h-4') }} Saved</button>{% else %}<button class="btn2">{{ icon('plus','w-4 h-4') }} Save &amp; remind me</button>{% endif %}</form></div>
+{% if reported %}<p class="text-xs text-slate-400 mt-4">You reported this entry. The college will check it.</p>{% else %}<details class="mt-4"><summary class="text-xs text-slate-400 cursor-pointer">Report a wrong, expired or fake entry</summary>
+<form method="post" action="{{ url_for('opportunity_report', oid=o.id) }}" class="flex gap-2 mt-2"><input class="in flex-1" name="reason" maxlength="300" placeholder="What is wrong?"><button class="btn2 !min-h-0">Report</button></form></details>{% endif %}
+</div>{% endblock %}

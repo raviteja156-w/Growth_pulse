@@ -17,6 +17,15 @@
 <span class="text-sm flex-1"><b>{{ me.days_left }} day{{ '' if me.days_left==1 else 's' }} left</b> in your plan. Renew now and the new month starts after this one.</span><span class="acc">{{ icon('arrow') }}</span></a>
 {% endif %}
 
+<nav class="grid grid-cols-4 gap-2 mt-5">{% for ep_, ic, lb in [('study','cap','Study centre'),('opportunities','rocket','Jobs'),('practice','check','Daily challenge'),('tracker','calendar','Tracker')] %}<a href="{{ url_for(ep_) }}" class="tile hv !min-h-0 !p-2.5 items-center text-center"><span class="ti !mx-auto">{{ icon(ic,'w-4 h-4') }}</span><span class="text-[11px] mt-1 leading-tight">{{ lb }}</span></a>{% endfor %}</nav>
+{% if due or exams %}<section class="g p-4 mt-5"><div class="flex items-center justify-between"><h2 class="font-semibold">Coming up</h2><a class="acc text-sm" href="{{ url_for('study') }}">Study centre →</a></div>
+<div class="mt-2 space-y-2">{% for a in due %}<a href="{{ url_for('study_assignment', aid=a.id) }}" class="flex items-center gap-3 rounded-xl bg-slate-900 border border-slate-700 p-2.5"><span class="ti shrink-0">{{ icon('calendar','w-4 h-4') }}</span><span class="flex-1 min-w-0"><span class="block truncate text-sm">{{ a.title }}</span><span class="block text-xs text-amber-300">Assignment due {{ a.due.strftime('%a %d %b, %I:%M %p') }}</span></span></a>{% endfor %}
+{% for e in exams %}<div class="flex items-center gap-3 rounded-xl bg-slate-900 border border-slate-700 p-2.5"><span class="ti shrink-0">{{ icon('cap','w-4 h-4') }}</span><span class="flex-1 min-w-0"><span class="block truncate text-sm">{{ e.title }}{% if e.subject_name %} · {{ e.subject_name }}{% endif %}</span><span class="block text-xs text-slate-400">Exam on {{ e.on_date.strftime('%a %d %b') }}</span></span></div>{% endfor %}</div></section>{% endif %}
+{% if notices %}<section class="mt-5 space-y-2">{% for n in notices %}
+<form method="post" action="{{ url_for('notification_open', nid=n.id) }}"><button class="g hv w-full text-left p-4 flex gap-3 items-center {{ 'border-emerald-400' if n.important }}">
+<span class="ib shrink-0 acc">{{ icon('bell') }}</span><span class="flex-1 min-w-0"><b class="block truncate">{{ n.title }}</b>{% if n.body %}<span class="block text-xs text-slate-300 truncate">{{ n.body }}</span>{% endif %}</span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></button></form>{% endfor %}
+{% if notif_n > notices|length %}<a href="{{ url_for('notifications') }}" class="acc text-sm block text-right">All {{ notif_n }} notifications →</a>{% endif %}</section>{% endif %}
+
 <div class="grid md:grid-cols-2 gap-4 mt-5">
 {# ---------- stat tiles (reference layout: dark / neon / neon / dark) ---------- #}
 <section class="grid grid-cols-2 gap-3 fade-up">
@@ -42,8 +51,11 @@
 {% if my_class %}
 <section class="g p-4 md:p-5 mt-4 fade-up">
 <div class="flex items-center gap-3"><span class="ib shrink-0 acc">{{ icon('cap') }}</span><div class="min-w-0"><div class="mini text-slate-400">My class</div><div class="font-semibold truncate">{{ my_class.course }}</div>
-<div class="text-xs text-slate-400">Faculty: {{ my_class.faculty_name or '—' }}</div></div></div>
-{% if subs %}<p class="text-xs text-slate-300 mt-3">Tap a subject to build its study plan</p><div class="chips mt-2">{% for s in subs %}<a class="chip" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</section>
+<div class="text-xs text-slate-400">{% if ainfo %}{{ ainfo.dept }} · Year {{ ainfo.year }} · Semester {{ ainfo.semester }} · {% endif %}Faculty: {{ my_class.faculty_name or '—' }}</div></div></div>
+{% if asubs %}<p class="text-xs text-slate-300 mt-3">Your Semester {{ ainfo.semester }} subjects: tap one to see its units</p>
+<div class="grid sm:grid-cols-2 gap-2 mt-2">{% for s in asubs %}<a href="{{ url_for('subject_page', sid=s.id) }}" class="rounded-2xl bg-slate-900 border border-slate-700 hover:border-emerald-400 px-3 py-2.5 flex items-center gap-2">
+<span class="flex-1 min-w-0 truncate text-sm">{{ s.name }}</span><span class="text-[11px] text-slate-400 shrink-0">{{ s.n_units }} unit{{ '' if s.n_units==1 else 's' }}</span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% endfor %}</div>
+{% elif subs %}<p class="text-xs text-slate-300 mt-3">Tap a subject to build its study plan</p><div class="chips mt-2">{% for s in subs %}<a class="chip" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</section>
 {% else %}
 <a href="{{ url_for('profile') }}" class="g hv flex items-center gap-3 p-4 mt-4"><span class="ib shrink-0">{{ icon('cap') }}</span><span class="text-sm flex-1">You are not in a class yet. <b class="acc">Enter your class code</b></span></a>
 {% endif %}

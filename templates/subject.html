@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ s.name }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('dashboard') }}" class="acc text-sm">← Home</a>
+<div class="chips mt-3"><span class="chip ol !py-0.5 !px-2.5 text-[11px]">{{ s.short or s.program }}</span><span class="chip !py-0.5 !px-2.5 text-[11px] !cursor-default">Year {{ s.year }} · Semester {{ s.semester }}</span>{% if s.kind!='core' %}<span class="chip !py-0.5 !px-2.5 text-[11px] !cursor-default">{{ s.kind|capitalize }}</span>{% endif %}</div>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ s.name }}</h1>
+<p class="text-sm text-slate-300">{{ s.dept }}{% if s.code %} · {{ s.code }}{% endif %} · {{ s.units|length }} unit{{ '' if s.units|length==1 else 's' }}</p>
+
+{% if not faculty %}<a href="{{ url_for('new', track='college', sid=s.id) }}" class="btn w-full mt-4">{{ icon('calendar','w-4 h-4') }} Make a study plan for the whole subject</a>{% endif %}
+
+<div class="mt-5 space-y-3">{% for u in s.units %}
+<section class="g p-4"><div class="flex items-start gap-3"><span class="tile on !p-0 !min-h-0 w-10 h-10 !rounded-xl flex items-center justify-center font-semibold shrink-0">{{ u.no }}</span>
+<div class="flex-1 min-w-0"><h2 class="font-semibold leading-snug">{{ u.title }}</h2>
+{% if u.topics %}<div class="chips mt-2 flex-wrap">{% for t in u.topics.split(',') if t.strip() %}<span class="chip !cursor-default !py-1 !px-2.5 text-xs">{{ t.strip() }}</span>{% endfor %}</div>{% endif %}
+{% if not faculty %}<a href="{{ url_for('new', track='college', sid=s.id, unit=u.no) }}" class="acc text-sm inline-flex items-center gap-1 mt-3">Plan this unit {{ icon('arrow','w-4 h-4') }}</a> <a href="{{ url_for('notes_gen', sid=s.id, unit=u.no) }}" class="acc text-sm inline-flex items-center gap-1 mt-3 ml-4">Notes for this unit {{ icon('arrow','w-4 h-4') }}</a>{% endif %}</div></div></section>
+{% else %}<div class="g p-6 text-center text-sm text-slate-300">The units of this subject have not been added yet. You can still <a class="acc" href="{{ url_for('new', track='college', subject=s.name) }}">make a plan</a> by typing the topics.</div>{% endfor %}</div>
+
+{% if others %}<h2 class="font-semibold mt-7">Other subjects this semester</h2>
+<div class="grid sm:grid-cols-2 gap-2 mt-2">{% for o in others %}<a href="{{ url_for('subject_page', sid=o.id) }}" class="g hv p-3 flex items-center gap-2"><span class="flex-1 min-w-0 truncate text-sm">{{ o.name }}</span><span class="text-[11px] text-slate-400 shrink-0">{{ o.n_units }} units</span></a>{% endfor %}</div>{% endif %}
+<p class="text-xs text-slate-400 mt-6">Syllabus version {{ s.syllabus_version }}{% if s.updated %} · updated {{ s.updated.strftime('%d %b %Y') }}{% endif %}</p>
+</div>{% endblock %}
