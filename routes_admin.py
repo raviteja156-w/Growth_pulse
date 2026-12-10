@@ -181,6 +181,37 @@ def admin_viewas(uid):
     if not is_admin(): abort(404)
     u = q("select id,name,email,role from users where id=?", (uid,), one=True)
     if not u: abort(404)
+    return _view_as(u)
+
+TEST_FAC, TEST_STU = "test.faculty@growthpulse.test", "test.student@growthpulse.test"     # .test never receives mail
+def test_accounts():
+    """Built-in test teacher + test student (in a test class), made on first use and again after a fresh start.
+    Their passwords are random and never shown: they can only be opened from the admin dashboard."""
+    import json, secrets
+    fac = q("select id,name,email,role from users where email=?", (TEST_FAC,), one=True)
+    if not fac:
+        q("insert into users(name,email,phone,pw,role,pay_status,access,verified) values('Test Faculty',?,'',?,'faculty','approved','staff',true) on conflict(email) do nothing",
+          (TEST_FAC, make_pw(secrets.token_urlsafe(24))))
+        fac = q("select id,name,email,role from users where email=?", (TEST_FAC,), one=True)
+    cls = q("select id from classes where faculty_id=? order by id limit 1", (fac["id"],), one=True)
+    if not cls:
+        cid = q("insert into classes(faculty_id,course,subjects,code) values(?,?,?,?)", (fac["id"], "Test class", json.dumps(["Test subject"]), core.new_class_code()), rid=True)
+    else: cid = cls["id"]
+    stu = q("select id,name,email,role from users where email=?", (TEST_STU,), one=True)
+    if not stu:
+        q("insert into users(name,email,phone,pw,role,class_id,pay_status,access) values('Test Student',?,'',?,'student',?,'approved','free') on conflict(email) do nothing",
+          (TEST_STU, make_pw(secrets.token_urlsafe(24)), cid))
+        stu = q("select id,name,email,role from users where email=?", (TEST_STU,), one=True)
+    return fac, stu
+
+@app.route("/admin/viewas/test/<kind>", methods=["POST"])
+def admin_viewas_test(kind):
+    """One click: open the test student's or test teacher's dashboard (never a real person's)."""
+    if not is_admin() or kind not in ("student", "faculty"): abort(404)
+    fac, stu = test_accounts()
+    return _view_as(fac if kind == "faculty" else stu)
+
+def _view_as(u):
     for k in ("uid", "tok", "nc", "nr", "cls"): session.pop(k, None)
     session["uid"] = u["id"]; session["imp"] = True; session["imp_name"] = "%s (%s)" % (u["name"], "faculty" if u["role"] == "faculty" else "student")
     sec.audit("admin_view_as", detail="%s #%s %s" % (u["name"], u["id"], u["email"]), actor="admin", role="admin")
