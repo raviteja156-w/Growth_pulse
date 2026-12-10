@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ n.subject }} notes · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up" id="nt">
+<a href="{{ url_for('notes_gen') }}" class="acc text-sm nodl">← Notes generator</a>
+<div class="chips mt-3"><span class="chip ol !py-0.5 !px-2.5 text-[11px]">{{ levels[n.level] }}</span>{% if n.course_name %}<span class="chip !py-0.5 !px-2.5 text-[11px] !cursor-default">{{ n.course_name }}</span>{% endif %}</div>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ n.subject }}</h1>
+<p class="text-sm text-slate-300">{{ n.topic }}</p>
+
+{% if n.status=='outdated' %}<div class="g p-4 mt-4 border-amber-400 nodl"><b class="text-amber-300">The syllabus of this subject changed after these notes were made.</b>
+{% if newer %}<p class="text-sm mt-1"><a class="acc" href="{{ url_for('notes_view', lid=newer) }}">Open the notes for the new syllabus →</a></p>
+{% else %}<form method="post" action="{{ url_for('notes_refresh_lib', lid=n.id) }}" class="mt-2"><button class="btn2">Make notes for the new syllabus</button></form>{% endif %}</div>{% endif %}
+
+<div class="flex gap-2 flex-wrap mt-4 nodl">
+<form method="post" action="{{ url_for('notes_save', lid=n.id) }}">{% if saved %}<input type="hidden" name="off" value="1"><button class="btn2">{{ icon('check','w-4 h-4') }} Saved</button>{% else %}<button class="btn">{{ icon('plus','w-4 h-4') }} Save to My notes</button>{% endif %}</form>
+<button type="button" class="btn2" onclick="dlPage('#nt','{{ (n.subject ~ ' notes')|e }}')">{{ icon('download','w-4 h-4') }} Download PDF</button>
+{% if can_refresh %}<form method="post" action="{{ url_for('notes_refresh_lib', lid=n.id) }}"><button class="btn2">Check sources again</button></form>{% endif %}
+</div>
+
+<section class="g p-4 mt-4"><h2 class="font-semibold">How these notes were made</h2>
+<p class="text-sm text-slate-300 mt-1">{% if n.meta.sources %}{{ n.meta.sources|length }} professor and university source{{ '' if n.meta.sources|length==1 else 's' }} were compared with each other, and AI checked every definition and formula.{% else %}No professor page could be fetched, so AI wrote and checked these notes from expert knowledge. Confirm important points with your teacher.{% endif %}
+Made {{ n.created.strftime('%d %b %Y') }}{% if n.updated.date() != n.created.date() %}, checked again {{ n.updated.strftime('%d %b %Y') }}{% endif %} · opened {{ n.hits }} time{{ '' if n.hits==1 else 's' }}.</p>
+{% if n.meta.sources %}<ul class="text-sm mt-2 space-y-1">{% for s in n.meta.sources %}<li class="truncate"><a class="acc underline" target="_blank" rel="noopener noreferrer" href="{{ s.url }}">{{ s.title }}</a>{% if s.by %} <span class="text-slate-400">· {{ s.by }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if n.meta.corrections %}<details class="mt-2"><summary class="text-sm acc">{{ n.meta.corrections|length }} correction{{ '' if n.meta.corrections|length==1 else 's' }} made while checking</summary><ul class="text-sm text-slate-300 list-disc ml-5 mt-1">{% for x in n.meta.corrections %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endif %}
+{% if n.meta.unsure %}<details class="mt-2"><summary class="text-sm text-amber-300">{{ n.meta.unsure|length }} point{{ '' if n.meta.unsure|length==1 else 's' }} to confirm with your teacher</summary><ul class="text-sm text-slate-300 list-disc ml-5 mt-1">{% for x in n.meta.unsure %}<li>{{ x }}</li>{% endfor %}</ul></details>{% endif %}</section>
+
+{% for i in n.topics %}<section class="g p-4 md:p-5 mt-4"><div class="flex justify-between gap-2"><h2 class="font-semibold text-lg acc">{{ i.name }}</h2><span class="text-xs shrink-0 {{ 'acc' if i.confidence=='high' else 'text-amber-300' }}">{{ 'Verified' if i.confidence=='high' else 'Checked' if i.confidence=='medium' else 'Confirm with teacher' }}</span></div>
+{{ i.notes|ans }}{% if i.links %}<p class="text-xs text-slate-400 mt-2">Checked against: {% for l in i.links %}<a class="underline" target="_blank" rel="noopener noreferrer" href="{{ l.url }}">{{ l.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</section>{% endfor %}
+
+{% if n.qs %}<section class="g p-4 md:p-5 mt-4"><h2 class="font-semibold text-lg">Important exam questions</h2>
+<p class="text-xs text-slate-400">Practice questions written from these notes, not real previous-year papers.</p>
+<ol class="mt-3 space-y-3 list-decimal ml-5">{% for x in n.qs %}<li class="text-sm"><span>{{ x.q }}</span> <span class="chip !cursor-default !py-0 !px-2 text-[10px] ml-1">{{ x.marks }} marks</span>{% if x.hint %}<details class="mt-1"><summary class="text-xs acc">What to include</summary><p class="text-xs text-slate-300 mt-1">{{ x.hint }}</p></details>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+</div>{% endblock %}

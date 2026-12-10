@@ -8,7 +8,7 @@
 <label class="g p-3 cursor-pointer"><input type="radio" name="qmode" value="questions" onchange="sync()" class="mr-2">⭐ <b>Internal exam important questions</b><div class="text-xs text-slate-400 ml-6">Every question explained as handwritten answer</div></label></div>{% endif %}
 <label id="l1" class="block text-sm text-slate-300">{{ 'Upload your file (PDF or text from your computer)' if track=='college' else 'Upload notes or resources (optional)' }}</label>
 <input class="in" type="file" name="files" multiple accept=".pdf,.txt,.md">
-<label id="l2" class="block text-sm text-slate-300">{{ 'Or type specific topics (required for internal and lab exams)' if track=='college' else 'Skills you already know / extra notes' }}</label><textarea id="tp" class="in" name="topics" rows="4"></textarea>
+<label id="l2" class="block text-sm text-slate-300">{{ 'Or type specific topics (required for internal and lab exams)' if track=='college' else 'Skills you already know / extra notes' }}</label><textarea id="tp" class="in" name="topics" rows="{{ 8 if pre_topics else 4 }}">{{ pre_topics }}</textarea>
 {% if track=='college' %}<div id="pp"><label class="block text-sm text-slate-300">Previous question papers (optional, repeated topics get priority)</label><input class="in" type="file" name="papers" multiple accept=".pdf,.txt"></div>{% endif %}
 <label class="block text-sm text-slate-300">How many days do you want to train?</label><input class="in" type="number" name="days" min="1" max="120" value="15" required>
 <label class="block text-sm text-slate-300">🎯 Any specific question or topic you want explained first? (optional)</label><input class="in" name="firstq" placeholder="e.g. Explain Dijkstra's algorithm with an example">

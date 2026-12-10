@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Security · Admin{% endblock %}{% block c %}
+<div class="max-w-5xl mx-auto mt-2"><a href="{{ url_for('admin') }}" class="acc text-sm">← Back to admin</a>
+<h1 class="text-2xl font-semibold mt-2">Security and audit log</h1>
+
+<section class="grid sm:grid-cols-3 gap-3 mt-4">
+<div class="tile {{ 'on' if not rls.off and rls.total }}"><span class="ti">{{ icon('shield','w-4 h-4') }}</span><span class="tv text-xl">{{ 'Locked' if not rls.off and rls.total else 'Check' }}</span><span class="tl">Database: {{ rls.total - rls.off|length }}/{{ rls.total }} tables with Row Level Security</span></div>
+<div class="tile"><span class="ti">{{ icon('key','w-4 h-4') }}</span><span class="tv text-xl">{{ 'Strong' if key_ok else 'Weak' }}</span><span class="tl">Server secret key</span></div>
+<div class="tile"><span class="ti">{{ icon('lock','w-4 h-4') }}</span><span class="tv text-xl">{{ 'Strong' if admin_ok else 'Short' }}</span><span class="tl">Admin password (12+ characters)</span></div></section>
+{% if rls.off %}<div class="g p-4 mt-3 text-sm border-rose-400">These tables do not have Row Level Security yet: <b>{{ rls.off|join(', ') }}</b>. They were probably created outside the app. The server log line "DB LOCKDOWN" says why.</div>{% endif %}
+{% if rls.error %}<div class="g p-4 mt-3 text-sm border-rose-400">Could not read the database security state: {{ rls.error }}</div>{% endif %}
+
+<form class="flex gap-2 mt-5 flex-wrap" method="get"><input class="in !w-auto flex-1 min-w-[12rem]" name="s" value="{{ s }}" placeholder="Search action, person or target"><button class="btn2">Search</button></form>
+<div class="g mt-3 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-slate-400 text-xs"><th class="p-3">When</th><th class="p-3">Who</th><th class="p-3">Action</th><th class="p-3">Target</th><th class="p-3">Details</th><th class="p-3">IP</th></tr></thead>
+<tbody>{% for r in rows %}<tr class="border-t border-slate-700/60 align-top"><td class="p-3 whitespace-nowrap text-slate-300">{{ r.at.strftime('%d %b %H:%M') }}</td><td class="p-3">{{ r.actor }}<div class="text-xs text-slate-400">{{ r.role }}</div></td>
+<td class="p-3 {{ 'text-rose-300' if 'fail' in (r.action or '') else '' }}">{{ r.action }}</td><td class="p-3 text-slate-300">{{ r.target }}</td><td class="p-3 text-xs text-slate-400 break-all max-w-xs">{{ r.detail }}</td><td class="p-3 text-xs text-slate-400">{{ r.ip }}</td></tr>
+{% else %}<tr><td colspan="6" class="p-4 text-slate-400">No entries yet.</td></tr>{% endfor %}</tbody></table></div>
+<p class="text-xs text-slate-400 mt-2">Newest 200 shown. Entries are kept for {{ days }} days. Passwords and file contents are never written here.</p></div>{% endblock %}

@@ -17,7 +17,7 @@
 {% else %}<p class="text-sm text-slate-400">No faculty are waiting.</p>{% endfor %}</div>
 
 <h3 class="text-xl font-bold mt-8 mb-2">🧰 Tools</h3>
-<div class="g p-3 space-y-3"><a class="btn inline-block !py-2 !min-h-0 text-sm" href="{{ url_for('admin_ai') }}">🤖 AI models, usage &amp; limits</a> <a class="g inline-block px-4 py-2 text-sm border-rose-400" href="{{ url_for('admin_purge') }}">🧹 Remove unpaid students and unverified faculty</a>
+<div class="g p-3 space-y-3"><a class="btn inline-block !py-2 !min-h-0 text-sm" href="{{ url_for('admin_analytics') }}">📊 Analytics &amp; system health</a> <a class="g inline-block px-4 py-2 text-sm" href="{{ url_for('admin_ai') }}">🤖 AI models, usage &amp; limits</a> <a class="g inline-block px-4 py-2 text-sm" href="{{ url_for('admin_audit') }}">🛡 Security &amp; audit log</a> <a class="g inline-block px-4 py-2 text-sm" href="{{ url_for('admin_notify') }}">🔔 Announcements</a> <a class="g inline-block px-4 py-2 text-sm" href="{{ url_for('admin_academics') }}">🎓 Departments, programmes &amp; subjects</a> <a class="g inline-block px-4 py-2 text-sm" href="{{ url_for('admin_opps') }}">💼 Opportunities, scholarships &amp; practice</a> <a class="g inline-block px-4 py-2 text-sm border-rose-400" href="{{ url_for('admin_purge') }}">🧹 Remove unpaid students and unverified faculty</a>
 <form method="post" action="{{ url_for('admin_testnotes') }}" class="flex gap-2 flex-wrap"><input class="in flex-1 min-w-[160px]" name="subject" placeholder="Subject, e.g. Data Structures" value="Data Structures"><input class="in flex-1 min-w-[160px]" name="course" placeholder="Course, e.g. B.Tech CSE"><button class="btn" onclick="this.textContent='⏳ Testing (up to a minute)…'">Test professor-notes search</button></form>
 <form method="post" action="{{ url_for('admin_testpyq') }}" class="flex gap-2 flex-wrap mt-2"><input class="in flex-1 min-w-[160px]" name="subject" placeholder="Subject" value="Data Structures"><input class="in flex-1 min-w-[160px]" name="course" placeholder="Course"><button class="btn" onclick="this.textContent='⏳ Testing (up to a minute)…'">Test previous-year papers search</button></form></div>
 
@@ -36,8 +36,8 @@
 <div class="flex gap-2"><form method="post" action="{{ url_for('admin_act',pid=p.id,act='approve') }}"><button class="btn">✓ Approve</button></form><form method="post" action="{{ url_for('admin_act',pid=p.id,act='reject') }}"><button class="g px-4 py-2">✗ Reject</button></form></div></div>
 {% else %}<p class="text-slate-400">No pending payments.</p>{% endfor %}</div>
 
-<h3 id="users" class="text-xl font-bold mt-8 mb-2">All users</h3>
-<input class="in mb-2" placeholder="🔎 Search a user by name, email or phone…" oninput="var v=this.value.toLowerCase();document.querySelectorAll('#ut tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().includes(v)?'':'none'})">
+<h3 id="users" class="text-xl font-bold mt-8 mb-2">All users <span class="text-sm font-normal text-slate-400">({{ u_total }}{% if uq %} found{% endif %})</span></h3>
+<form method="get" action="{{ url_for('admin') }}#users" class="flex gap-2 mb-2"><input class="in flex-1" name="uq" value="{{ uq }}" placeholder="🔎 Search by name, email or phone…" aria-label="Search users"><button class="btn !py-2 !min-h-0 text-sm">Search</button>{% if uq %}<a class="chip self-center" href="{{ url_for('admin') }}#users">Clear</a>{% endif %}</form>
 <div class="g p-2 overflow-x-auto"><table id="ut" class="w-full text-sm min-w-[720px]"><thead class="text-slate-400 text-left"><tr><th class="p-2">Name</th><th class="p-2">Contact</th><th class="p-2">Status</th><th class="p-2">Last seen</th><th class="p-2">Control</th></tr></thead><tbody>
 {% for u in users %}<tr class="border-t border-slate-700/60 align-top"><td class="p-2"><span class="{{ 'text-emerald-400' if u.online else 'text-slate-600' }}">●</span> <b>{{ u.name }}</b> {% if u.role=='faculty' %}<span class="text-xs text-violet-300">👩‍🏫 faculty</span>{% if u.verified==false %} <span class="text-xs text-amber-300">⏳ awaiting approval</span>{% endif %}{% endif %}{% if u.class_label %}<div class="text-xs text-slate-400">{{ u.class_label }}</div>{% endif %}</td>
 <td class="p-2">{{ u.email }}<div class="text-xs text-slate-400">{{ u.phone }}</div></td>
@@ -52,7 +52,11 @@
 {% if u.dev_count %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='resetdevice') }}" onsubmit="return confirm('Remove all devices of this user? They can then log in again on up to 2 devices.')"><button class="g px-3 py-1 text-xs border-amber-400">📱 Reset devices ({{ u.dev_count }}/2)</button></form>{% endif %}
 {% if u.pay_status=='approved' %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='revoke') }}" onsubmit="return confirm('Remove access for {{ u.name|e }}?')"><button class="g px-3 py-1 text-xs">Remove access</button></form>
 {% else %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='grant') }}"><button class="g px-3 py-1 text-xs border-emerald-400">🎁 Give free access</button></form>{% endif %}</div></td></tr>
-{% else %}<tr><td class="p-3 text-slate-400" colspan="5">No users yet.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<tr><td class="p-3 text-slate-400" colspan="5">{{ 'No user matches “%s”.' % uq if uq else 'No users yet.' }}</td></tr>{% endfor %}</tbody></table></div>
+{% if u_pages > 1 %}<nav class="flex items-center justify-between gap-2 mt-2 text-sm" aria-label="User pages">
+{% if up > 1 %}<a class="chip" href="{{ url_for('admin', uq=uq or None, up=up-1) }}#users">← Newer</a>{% else %}<span></span>{% endif %}
+<span class="text-slate-400">Page {{ up }} of {{ u_pages }}</span>
+{% if up < u_pages %}<a class="chip" href="{{ url_for('admin', uq=uq or None, up=up+1) }}#users">Older →</a>{% else %}<span></span>{% endif %}</nav>{% endif %}
 <p class="text-xs text-slate-500 mt-2">🟢 online = active in the last 10 minutes. 📱 Reset devices = clears a user's devices so they can log in on up to 2 new phones/computers (every account works on 2 devices at most).</p>
 
 <h3 class="text-xl font-bold mt-8 mb-2">📧 Test email</h3>
@@ -65,4 +69,5 @@
 
 <h3 class="text-xl font-bold mt-8 mb-2">Payment history</h3>
 <div class="g p-3 space-y-1 text-sm">{% for p in ps if p.status!='pending' %}<div class="flex justify-between gap-2 flex-wrap border-b border-slate-700/50 py-1"><span>{{ p.name }} · {{ p.email }}</span><span>{{ '✅ Approved' if p.status=='approved' else '❌ Rejected' }} · {{ p.decided.strftime('%d %b %Y') if p.decided }} · {{ '📷 screenshot kept' if p.has_img else 'screenshot deleted' }}{% if p.has_img %} <a class="text-cyan-300" target="_blank" href="{{ url_for('shot',pid=p.id) }}">view</a>{% endif %}</span></div>{% else %}<p class="text-slate-400">Nothing yet.</p>{% endfor %}</div>
+<section class="g p-4 mt-8 border border-rose-900"><h2 class="font-semibold text-rose-300">Danger zone</h2><p class="text-xs text-slate-400 mt-1">Delete all students, faculty, classes and records and start again. Needs your authenticator code.</p><a class="btn2 mt-2 inline-flex" href="{{ url_for('admin_reset') }}">Fresh start…</a></section>
 {% endblock %}

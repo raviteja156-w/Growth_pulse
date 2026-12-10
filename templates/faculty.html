@@ -2,7 +2,7 @@
 {% set nstud = classes|sum(attribute='n') %}{% set nsub = classes|map(attribute='subs')|map('length')|sum %}
 <section class="flex items-start justify-between gap-3 mt-2 fade-up">
 <div><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ me.name.split()[0] }}</h1><p class="text-sm text-slate-300 mt-0.5">Your classes, subjects and class codes.</p></div>
-<a class="btn !min-h-0 !py-2.5 shrink-0" href="{{ url_for('faculty_class_new') }}">{{ icon('plus','w-4 h-4') }}<span class="hidden sm:inline">Add course</span></a></section>
+<div class="flex gap-2 shrink-0"><a class="btn2 !min-h-0 !py-2.5" href="{{ url_for('faculty_papers') }}">{{ icon('book','w-4 h-4') }}<span class="hidden sm:inline">Question papers</span></a><a class="btn !min-h-0 !py-2.5" href="{{ url_for('faculty_class_new') }}">{{ icon('plus','w-4 h-4') }}<span class="hidden sm:inline">Add course</span></a></div></section>
 
 <section class="grid grid-cols-3 gap-3 mt-5">
 <div class="tile"><span class="ti">{{ icon('cap','w-4 h-4') }}</span><span class="tv">{{ classes|length }}</span><span class="tl">Classes</span></div>
@@ -11,20 +11,34 @@
 
 <div class="grid md:grid-cols-2 gap-4 mt-5">
 {% for c in classes %}{% set open = c.active is not false %}
-<section class="g p-4 md:p-5">
-<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="mini text-slate-400">Course</div><h2 class="text-lg font-semibold truncate">{{ c.course }}</h2></div>
+<section class="g p-4 md:p-5 scroll-mt-20" id="c{{ c.id }}">
+<div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="mini text-slate-400">{{ c.info.dept if c.info else 'Course' }}</div><h2 class="text-lg font-semibold truncate">{{ c.course }}</h2>
+{% if c.info %}<div class="text-xs text-slate-300">{{ c.info.program }} · Year {{ c.info.year }} · Semester {{ c.info.semester }}</div>{% else %}<a class="text-xs acc" href="{{ url_for('faculty_class_edit',cid=c.id) }}">Link to a programme and semester</a>{% endif %}</div>
 <span class="chip {{ 'ol' if open }} !py-1 !px-2.5 text-[11px] shrink-0">{{ 'Open for joining' if open else 'Closed' }}</span></div>
 <div class="mt-3 rounded-2xl bg-slate-900 border border-slate-700 p-4 text-center"><div class="mini text-slate-400">Class code · give this to your students</div>
 <div class="text-3xl font-bold tracking-[.3em] my-2 {{ 'acc' if open else 'text-slate-500' }}" id="code{{ c.id }}">{{ c.code }}</div>
 <div class="flex gap-2 justify-center flex-wrap"><button type="button" class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ c.code }}');this.textContent='Copied'">Copy code</button>
 <button type="button" class="chip" onclick="var u=location.origin+'{{ url_for('register', code=c.code) }}';navigator.clipboard&&navigator.clipboard.writeText(u);this.textContent='Link copied'">Copy sign-up link</button>
 <form method="post" action="{{ url_for('faculty_class_joining',cid=c.id) }}" onsubmit="return confirm({{ ('Close this code? Students already in the class are not affected, but nobody new can join.' if open else 'Open this code again for new students?')|tojson|forceescape }})"><button class="chip">{{ 'Close joining' if open else 'Reopen joining' }}</button></form></div></div>
+<div class="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2 mt-3">{% for t, ic, lb in [('materials','book','Materials'),('assignments','calendar','Assignments'),('attendance','users','Attendance'),('marks','check','Marks')] %}
+<a href="{{ url_for('faculty_work', cid=c.id, tab=t) }}" class="tile hv !min-h-0 !p-2.5 items-center text-center"><span class="ti !mx-auto">{{ icon(ic,'w-4 h-4') }}</span><span class="text-[11px] mt-1">{{ lb }}</span></a>{% endfor %}</div>
+<a href="{{ url_for('faculty_work', cid=c.id, tab='doubts') }}" class="acc text-sm inline-block mt-2">Doubts, exams and class insights →</a>
 <div class="mt-4 text-xs text-slate-400">Subjects you teach</div>
 <div class="chips mt-1.5 flex-wrap">{% for s in c.subs %}<span class="chip !cursor-default">{{ s }}</span>{% endfor %}</div>
-<div class="flex justify-between items-center mt-4"><span class="text-sm flex items-center gap-1.5">{{ icon('users','w-4 h-4') }} {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</span><a class="acc text-sm" href="{{ url_for('faculty_class_edit',cid=c.id) }}">Edit course</a></div>
+<div class="flex justify-between items-center mt-4"><span class="text-sm flex items-center gap-1.5">{{ icon('users','w-4 h-4') }} {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</span><span class="flex gap-3 items-center">{% if c.info and c.info.semester < c.info.years*2 %}<form method="post" action="{{ url_for('faculty_class_semester',cid=c.id) }}" onsubmit="return confirm({{ ('Move the whole class to Semester %d? Students will then see the subjects of the new semester.'|format(c.info.semester+1))|tojson|forceescape }})"><button class="text-sm text-slate-300 hover:text-white">Next semester →</button></form>{% endif %}<a class="acc text-sm" href="{{ url_for('faculty_class_edit',cid=c.id) }}">Edit course</a></span></div>
 {% if c.students %}<details class="mt-2"><summary class="acc text-sm py-1">View students</summary>
 <div class="mt-1 space-y-1.5 text-sm">{% for s in c.students %}<div class="rounded-xl bg-slate-900 border border-slate-700 p-2.5"><b class="font-medium">{{ s.name }}</b><div class="text-xs text-slate-400">{{ s.email }} · {{ s.phone }}</div></div>{% endfor %}</div></details>
 {% else %}<p class="text-xs text-slate-400 mt-2">No student has joined with this code yet.</p>{% endif %}
+<details class="mt-3 rounded-2xl bg-slate-900 border border-slate-700 p-3"><summary class="text-sm font-medium flex items-center gap-2 cursor-pointer">{{ icon('bell','w-4 h-4') }} Send announcement to this class</summary>
+<form method="post" action="{{ url_for('faculty_announce', cid=c.id) }}" class="space-y-2 mt-3">
+<input class="in" name="title" maxlength="140" placeholder="e.g. Internal test on Monday, Unit 2" required>
+<textarea class="in" name="body" rows="3" maxlength="2000" placeholder="Details (optional)"></textarea>
+<div class="flex gap-2 flex-wrap items-center"><select class="in !w-auto" name="days">{% for d in [3,7,14,30] %}<option value="{{d}}" {{ 'selected' if d==14 }}>Show {{d}} days</option>{% endfor %}</select>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="important" value="1" class="w-5 h-5 accent-[#39FF14]"> Important</label>
+<button class="btn !min-h-0 !py-2.5 ml-auto">Send to {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</button></div></form></details>
+{% set cn = notes|selectattr('class_id','equalto',c.id)|list %}{% if cn %}<div class="mt-3 space-y-1.5">{% for n in cn[:5] %}
+<div class="flex items-center gap-2 text-sm"><span class="flex-1 min-w-0 truncate">{% if n.important %}<b class="acc">!</b> {% endif %}{{ n.title }}</span><span class="text-xs text-slate-400 shrink-0">{{ n.created.strftime('%d %b') }} · seen by {{ n.reads }}/{{ c.students|length }}</span>
+<form method="post" action="{{ url_for('faculty_notice_delete', nid=n.id) }}" onsubmit="return confirm('Remove this announcement?')"><button class="text-xs text-slate-400 hover:text-white px-1" aria-label="Remove">{{ icon('x','w-4 h-4') }}</button></form></div>{% endfor %}</div>{% endif %}
 </section>
 {% endfor %}</div>
 

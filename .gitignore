@@ -3,3 +3,6 @@ data/
 __pycache__/
 *.pyc
 venv/
+
+# CSS build tools (static/tw.css itself is committed)
+tailwind/node_modules/

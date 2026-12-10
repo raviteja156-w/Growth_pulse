@@ -1,0 +1,97 @@
+{% extends "base.html" %}{% block t %}Analytics – Admin{% endblock %}{% block c %}
+{% set u = a.users %}{% set m = a.mod %}{% set h = a.health %}
+<div class="flex justify-between items-center mt-4 flex-wrap gap-2"><h2 class="text-2xl md:text-3xl font-bold glow">📊 College analytics</h2>
+<a class="g px-4 py-2 text-sm" href="{{ url_for('admin') }}">← Admin dashboard</a></div>
+<p class="text-sm text-slate-300 mt-1">Totals only: no student names or contact details are shown here.</p>
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Users</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<div class="g p-4"><div class="mini text-cyan-300">Students</div><div class="text-3xl font-bold">{{ u.students }}</div><div class="text-xs text-slate-400">{{ u.paid }} paid · {{ u.free }} free</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Faculty</div><div class="text-3xl font-bold">{{ u.faculty }}</div><div class="text-xs text-slate-400">{{ u.faculty_waiting }} waiting for approval</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Active</div><div class="text-3xl font-bold">{{ u.td }}</div><div class="text-xs text-slate-400">today · {{ u.wk }} this week · {{ u.mon }} in 30 days</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Online now</div><div class="text-3xl font-bold">{{ u.online }}</div><div class="text-xs text-slate-400">active in the last 10 minutes</div></div>
+</div>
+{% if u.no_class or u.suspended %}<p class="text-xs text-amber-300 mt-2">{% if u.no_class %}{{ u.no_class }} student(s) are not in any class. {% endif %}{% if u.suspended %}{{ u.suspended }} account(s) suspended.{% endif %}</p>{% endif %}
+{% set mx = [1] + a.signups|map(attribute='n')|list %}{% set mx = mx|max %}
+<div class="g p-4 mt-3"><div class="flex justify-between text-sm"><span>New sign-ups, last 14 days</span><span class="text-slate-400">{{ a.signups|sum(attribute='n') }} total</span></div>
+<div class="flex items-end gap-1 h-24 mt-3" role="img" aria-label="New sign-ups per day for the last 14 days">{% for d in a.signups %}
+<div class="flex-1 min-w-0 flex flex-col items-center justify-end h-full" title="{{ d.day.strftime('%d %b') }}: {{ d.n }}"><span class="text-[10px] text-slate-400">{{ d.n if d.n }}</span><div class="w-full rounded-t bg-emerald-400" style="height:{{ (d.n * 100 // mx) if d.n else 2 }}%;{{ 'opacity:.25' if not d.n }}"></div></div>{% endfor %}</div>
+<div class="flex justify-between text-[10px] text-slate-500 mt-1"><span>{{ a.signups[0].day.strftime('%d %b') }}</span><span>today</span></div>
+<p class="text-[11px] text-slate-500 mt-1">Accounts made before this chart existed have no sign-up date and are not counted here.</p></div>
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Needs attention</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<a class="g p-4 block" href="{{ url_for('admin') }}"><div class="mini text-cyan-300">Faculty to approve</div><div class="text-2xl font-bold {{ 'text-amber-300' if m.faculty }}">{{ m.faculty }}</div></a>
+<a class="g p-4 block" href="{{ url_for('admin') }}"><div class="mini text-cyan-300">Payments to check</div><div class="text-2xl font-bold {{ 'text-amber-300' if m.payments }}">{{ m.payments }}</div></a>
+<a class="g p-4 block" href="{{ url_for('admin_opps') }}"><div class="mini text-cyan-300">Opportunities to review</div><div class="text-2xl font-bold {{ 'text-amber-300' if m.opps }}">{{ m.opps }}</div><div class="text-xs text-slate-400">{{ m.reported }} live post(s) reported</div></a>
+<div class="g p-4"><div class="mini text-cyan-300">Class doubts open</div><div class="text-2xl font-bold">{{ m.doubts }}</div><div class="text-xs text-slate-400">{% if m.doubts %}oldest {{ m.doubt_oldest_h }} h{% else %}all answered{% endif %}</div></div>
+</div>
+{% if m.builds_failed %}<p class="text-xs text-rose-300 mt-2">{{ m.builds_failed }} study-plan build(s) failed in the last 24 hours. Check “Outside services” below and the AI gateway.</p>{% endif %}
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Departments, programmes and semesters</h3>
+{% if a.depts %}<div class="g p-2 overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400 text-left"><tr><th class="p-2">Department</th><th class="p-2"><span class="sm:hidden" title="Programmes">Progs</span><span class="hidden sm:inline">Programmes</span></th><th class="p-2">Classes</th><th class="p-2">Students</th></tr></thead><tbody>
+{% for d in a.depts %}<tr class="border-t border-slate-700/60"><td class="p-2">{{ d.name }}{% if not d.active %} <span class="text-xs text-slate-500">(inactive)</span>{% endif %}</td><td class="p-2">{{ d.programs }}</td><td class="p-2">{{ d.classes }}</td><td class="p-2">{{ d.students }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="text-sm text-slate-400">No departments yet. Add them in <a class="acc" href="{{ url_for('admin_academics') }}">Academic structure</a>.</p>{% endif %}
+{% if a.sems %}<div class="g p-2 overflow-x-auto mt-3"><table class="w-full text-sm"><thead class="text-slate-400 text-left"><tr><th class="p-2">Programme</th><th class="p-2">Semester</th><th class="p-2">Classes</th><th class="p-2">Students</th></tr></thead><tbody>
+{% for s in a.sems %}<tr class="border-t border-slate-700/60"><td class="p-2">{{ s.program }}</td><td class="p-2">{{ s.semester or '—' }}</td><td class="p-2">{{ s.classes }}</td><td class="p-2">{{ s.students }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% if a.unlinked %}<p class="text-xs text-amber-300 mt-2">{{ a.unlinked }} class(es) are not linked to a programme yet, so they appear only under “Courses” below. Link them in <a class="acc" href="{{ url_for('admin_academics') }}">Academic structure</a>.</p>{% endif %}
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Courses</h3>
+{% if a.courses %}<div class="g p-2 overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400 text-left"><tr><th class="p-2">Course</th><th class="p-2">Classes</th><th class="p-2">Students</th><th class="p-2">Active this week</th></tr></thead><tbody>
+{% for c in a.courses %}<tr class="border-t border-slate-700/60"><td class="p-2">{{ c.course }}</td><td class="p-2">{{ c.classes }}</td><td class="p-2">{{ c.students }}</td><td class="p-2">{{ c.active_week }}{% if c.students %} <span class="text-xs text-slate-500">({{ c.active_week * 100 // c.students }}%)</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="text-sm text-slate-400">No classes yet.</p>{% endif %}
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Content</h3>
+{% set c = a.content %}
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+<div class="g p-4"><div class="mini text-cyan-300">Faculty materials</div><div class="text-2xl font-bold">{{ c.materials }}</div><div class="text-xs text-slate-400">{{ c.downloads }} downloads</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Shared notes</div><div class="text-2xl font-bold">{{ c.notes }}</div><div class="text-xs text-slate-400">reused {{ c.note_reuses }} times (no new AI cost)</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Assignments</div><div class="text-2xl font-bold">{{ c.assignments }}</div><div class="text-xs text-slate-400">{{ c.papers }} question papers</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Announcements</div><div class="text-2xl font-bold">{{ c.notices }}</div></div>
+</div>
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Storage</h3>
+<div class="grid md:grid-cols-2 gap-3">
+<div class="g p-4 text-sm min-w-0"><div class="mini text-cyan-300">Database</div><div class="text-2xl font-bold">{{ a.db_size|filesizeformat }}</div>
+<div class="text-xs text-slate-400">Supabase free plan: 500 MB</div>
+<div class="h-2 rounded bg-slate-800 mt-2"><div class="h-2 rounded {{ 'bg-rose-400' if a.db_size > 400*1024*1024 else 'bg-emerald-400' }}" style="width:{{ [100, a.db_size * 100 // (500*1024*1024)]|min }}%"></div></div>
+<div class="mt-3 space-y-1">{% for t in a.tables %}<div class="flex justify-between gap-2"><span class="truncate">{{ t.name }}</span><span class="text-slate-400 whitespace-nowrap">{{ t.bytes|filesizeformat }}</span></div>{% endfor %}</div></div>
+<div class="g p-4 text-sm min-w-0"><div class="mini text-cyan-300">Uploaded files</div><div class="text-2xl font-bold">{{ a.files.bytes|filesizeformat }}</div>
+<div class="text-xs text-slate-400">{{ a.files.n }} file(s) · kept in {{ 'Supabase Storage (free plan: 1 GB)' if cfg.storage == 'supabase' else 'the database' }}</div>
+{% if cfg.storage == 'supabase' %}<div class="h-2 rounded bg-slate-800 mt-2"><div class="h-2 rounded {{ 'bg-rose-400' if a.files.bytes > 800*1024*1024 else 'bg-emerald-400' }}" style="width:{{ [100, a.files.bytes * 100 // (1024*1024*1024)]|min }}%"></div></div>
+{% elif a.files.db_bytes %}<p class="text-xs text-amber-300 mt-2">Files are stored inside the database. Set SUPABASE_URL and SUPABASE_SERVICE_KEY to keep them in Storage instead.</p>{% endif %}
+<p class="text-xs text-slate-400 mt-2">Identical uploads are stored once. Old unused files are removed by the hourly clean-up.</p></div>
+</div>
+
+<h3 class="text-lg font-semibold mt-6 mb-2">System health</h3>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+<div class="g p-4"><div class="mini text-cyan-300">Database reply</div><div class="text-2xl font-bold {{ 'text-amber-300' if h.db_ms > 300 }}">{{ h.db_ms }} ms</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">DB connections in use</div><div class="text-2xl font-bold">{{ h.db_busy if h.db_busy is not none else '?' }} / {{ h.db_pool }}</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Running for</div><div class="text-2xl font-bold">{{ h.uptime_h }} h</div><div class="text-xs text-slate-400">{{ h.threads }} threads</div></div>
+<div class="g p-4"><div class="mini text-cyan-300">Last clean-up</div><div class="text-2xl font-bold">{{ ('%d min ago' % h.cleanup_min) if h.cleanup_min is not none else 'pending' }}</div><div class="text-xs text-slate-400">runs every hour</div></div>
+</div>
+<div class="g p-4 mt-3 text-sm grid sm:grid-cols-2 gap-x-6 gap-y-1">
+{% macro row(label, ok, note) %}<div class="flex justify-between gap-2"><span>{{ label }}</span><span class="{{ 'text-emerald-300' if ok else 'text-amber-300' }} text-right">{{ note }}</span></div>{% endmacro %}
+{{ row('Admin two-factor', cfg.twofa, 'on' if cfg.twofa else 'not set up') }}
+{{ row('Own admin link (ADMIN_PATH)', cfg.admin_path, 'set' if cfg.admin_path else 'using the generated link') }}
+{{ row('SECRET_KEY strength', cfg.secret_ok, 'strong' if cfg.secret_ok else 'too short') }}
+{{ row('AI providers with a key', cfg.ai_keys >= 2, cfg.ai_keys ~ (' (add a second one)' if cfg.ai_keys < 2 else '')) }}
+{{ row('AI models ready', a.ai_models.available, '%s of %s enabled%s' % (a.ai_models.available or 0, a.ai_models.enabled or 0, (', %s cooling down' % a.ai_models.cooling) if a.ai_models.cooling else '')) }}
+{{ row('Email (password resets)', cfg.email, 'configured' if cfg.email else 'not configured') }}
+{{ row('Live job postings', cfg.job_sources, cfg.job_sources|join(', ') if cfg.job_sources else 'no keys (site links only)') }}
+{{ row('File storage', cfg.storage == 'supabase', 'Supabase Storage' if cfg.storage == 'supabase' else 'database') }}
+</div>
+
+<h3 class="text-lg font-semibold mt-6 mb-2">Outside services, last 7 days</h3>
+<div class="g p-2 overflow-x-auto"><table class="w-full text-sm min-w-[520px]"><thead class="text-slate-400 text-left"><tr><th class="p-2">Service</th><th class="p-2">OK</th><th class="p-2">Failed</th><th class="p-2">Last problem</th></tr></thead><tbody>
+{% for r in a.ai_days %}<tr class="border-t border-slate-700/60 align-top"><td class="p-2">AI: {{ r.provider }}</td><td class="p-2">{{ r.ok }}</td><td class="p-2 {{ 'text-rose-300' if r.fail }}">{{ r.fail }}{% if r.fb %} <span class="text-xs text-slate-400">({{ r.fb }} answered by a backup)</span>{% endif %}</td><td class="p-2 text-xs text-slate-400">—</td></tr>{% endfor %}
+{% for r in a.api %}<tr class="border-t border-slate-700/60 align-top"><td class="p-2">{{ {'email':'Email','storage':'File storage','jobs:adzuna':'Jobs: Adzuna','jobs:jooble':'Jobs: Jooble'}.get(r.service, r.service) }}</td><td class="p-2">{{ r.ok }}</td><td class="p-2 {{ 'text-rose-300' if r.fail }}">{{ r.fail }}</td>
+<td class="p-2 text-xs text-slate-400 break-words">{% if r.fail %}{{ r.last_fail.strftime('%d %b %H:%M') if r.last_fail }} · {{ r.last_error }}{% else %}—{% endif %}</td></tr>{% endfor %}
+{% if not a.ai_days and not a.api %}<tr><td class="p-3 text-slate-400" colspan="4">No outside calls recorded yet.</td></tr>{% endif %}
+</tbody></table></div>
+{% if a.ai_errors %}<div class="g p-4 mt-3 text-sm"><div class="mini text-cyan-300 mb-1">Recent AI model errors</div>{% for e in a.ai_errors %}
+<div class="border-t border-slate-700/50 py-1 first:border-0 break-words"><b>{{ e.provider }}/{{ e.model }}</b> <span class="text-xs text-slate-400">{{ e.last_fail.strftime('%d %b %H:%M') }}</span><div class="text-xs text-slate-400">{{ e.last_error }}</div></div>{% endfor %}
+<a class="acc text-xs" href="{{ url_for('admin_ai') }}">Open the AI gateway →</a></div>{% endif %}
+<p class="text-xs text-slate-500 mt-2 mb-8">Keys, tokens and email addresses are hidden in error messages. Counts are kept for 90 days.</p>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ A.name }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('opportunities') }}" class="acc text-sm">← Opportunities</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ A.name }}</h1>
+<p class="text-sm text-slate-300">{{ A.blurb }}</p>
+<nav class="chips mt-3">{% for a, lb in [('govt','Govt exams'),('placement','Placement'),('skills','Skills')] %}<a class="chip {{ 'ol' if a==area }}" href="{{ url_for('hub', area=a) }}">{{ lb }}</a>{% endfor %}</nav>
+
+<h2 class="font-semibold mt-6">Open now</h2>
+<div class="mt-2 space-y-2">{% for o in opps %}<a href="{{ url_for('opportunity', oid=o.id) }}" class="g hv p-3 block"><span class="block text-[11px] text-slate-400">{{ kinds[o.kind] }}{% if o.org %} · {{ o.org }}{% endif %}</span><span class="block text-sm font-medium">{{ o.title }}</span>
+<span class="block text-xs text-slate-400">{{ 'Apply by ' ~ o.deadline.strftime('%d %b %Y') if o.deadline else 'No deadline given' }} · {{ host(o.link) }}</span></a>{% else %}<p class="text-sm text-slate-400">Nothing open right now.</p>{% endfor %}</div>
+
+<h2 class="font-semibold mt-6">Practice</h2>
+<div class="grid grid-cols-2 gap-2 mt-2">{% for c in A.cats %}{% if counts.get(c) %}<a href="{{ url_for('practice_cat', cat=c) }}" class="g hv p-3"><b class="text-sm block">{{ qcats[c] }}</b><span class="text-xs text-slate-400">{{ counts[c] }} questions</span></a>{% endif %}{% endfor %}
+<a href="{{ url_for('practice_daily') }}" class="g hv p-3 border-[#39FF14]"><b class="text-sm block acc">Daily challenge</b><span class="text-xs text-slate-400">10 mixed questions</span></a></div>
+
+<h2 class="font-semibold mt-6">Useful links</h2>
+<div class="mt-2 space-y-2">{% for r in res %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer nofollow" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block text-sm font-medium">{{ r.title }}</span><span class="block text-xs text-slate-400 truncate">{{ r.description ~ ' · ' if r.description }}{{ host(r.url) }}</span></span>{{ icon('arrow','w-4 h-4') }}</a>
+{% else %}<p class="text-sm text-slate-400">The college has not added links here yet.</p>{% endfor %}</div>
+</div>{% endblock %}

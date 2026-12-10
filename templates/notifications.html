@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Notifications · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<div class="flex items-end justify-between gap-3"><div><h1 class="text-[1.7rem] font-semibold leading-tight">Notifications</h1>
+<p class="text-sm text-slate-300">{{ notif_n }} unread</p></div>
+{% if notif_n %}<form method="post" action="{{ url_for('notifications_read_all') }}"><button class="btn2 text-sm">{{ icon('check','w-4 h-4') }} Mark all read</button></form>{% endif %}</div>
+
+<div class="chips mt-4">{% for k,l in filters %}<a class="chip {{ 'on' if f==k }}" href="{{ url_for('notifications', f=k) }}">{{ l }}</a>{% endfor %}</div>
+
+<div class="mt-4 space-y-2">{% for n in rows %}
+<form method="post" action="{{ url_for('notification_open', nid=n.id) }}">
+<button class="g hv w-full text-left p-4 flex gap-3 items-start {{ 'border-emerald-400' if not n.is_read }}">
+<span class="ib shrink-0 {{ 'acc' if not n.is_read }}">{{ icon({'payment':'wallet','plan':'calendar','class':'users','joins':'user','account':'shield'}.get(n.kind,'bell')) }}</span>
+<span class="flex-1 min-w-0"><span class="flex items-center gap-2 flex-wrap"><b class="font-semibold {{ 'text-slate-300' if n.is_read }}">{{ n.title }}</b>
+{% if n.important %}<span class="chip ol !py-0 !px-2 text-[10px]">Important</span>{% endif %}{% if not n.is_read %}<span class="w-2 h-2 rounded-full" style="background:#39FF14" aria-label="unread"></span>{% endif %}</span>
+{% if n.body %}<span class="block text-sm text-slate-300 mt-1 whitespace-pre-line">{{ n.body }}</span>{% endif %}
+<span class="block text-[11px] text-slate-400 mt-1.5">{{ n.created.strftime('%d %b, %I:%M %p') }}{% if n.kind=='class' %} · from your faculty{% elif n.kind=='announcement' %} · college{% endif %}</span></span>
+{% if n.link %}<span class="acc mt-1">{{ icon('arrow','w-4 h-4') }}</span>{% endif %}</button></form>
+{% else %}<div class="g p-8 text-center"><span class="ib mx-auto">{{ icon('bell') }}</span><p class="text-slate-300 text-sm mt-3">{{ 'No unread notifications.' if f=='unread' else 'Nothing here yet.' }}</p></div>{% endfor %}</div>
+
+{% if kinds %}<form id="prefs" method="post" action="{{ url_for('notifications_prefs') }}" class="g p-5 mt-6 scroll-mt-20">
+<h2 class="font-semibold">What to show me</h2><p class="text-xs text-slate-400 mt-0.5">Payment, account and important notices always reach you.</p>
+<div class="mt-3 space-y-2">{% for k,l,off in kinds %}<label class="flex items-center justify-between gap-3 py-2 border-b border-slate-700/60 last:border-0"><span class="text-sm">{{ l }}</span>
+<input type="checkbox" name="on" value="{{ k }}" class="w-5 h-5 accent-[#39FF14]" {{ '' if off else 'checked' }}></label>{% endfor %}</div>
+<button class="btn mt-4 w-full sm:w-auto">Save</button></form>{% endif %}
+<p class="text-xs text-slate-400 mt-4">Notifications disappear on their own after they expire (usually 2–4 weeks).</p>
+</div>{% endblock %}

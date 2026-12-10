@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Jobs &amp; opportunities · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-5xl mx-auto mt-2 fade-up">
+<h1 class="text-[1.7rem] md:text-3xl font-semibold leading-tight">Jobs for you</h1>
+<p class="text-sm text-slate-300">Roles that match your course, with direct links to apply. Always apply on the job site itself, and never pay anyone for a job.</p>
+
+<form method="get" class="g p-4 mt-4" id="jobs">
+<div class="chips overflow-x-auto flex-nowrap pb-1 md:flex-wrap">{% for r in roles %}<a class="chip shrink-0 {{ 'ol' if r==role }}" href="{{ url_for('opportunities', role=r, city=city, type='intern' if intern else none) }}#jobs">{{ r }}</a>{% endfor %}</div>
+<div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto_auto] gap-2 mt-3">
+<input class="in" name="role" value="{{ role }}" maxlength="60" placeholder="Any role, e.g. Python Developer" aria-label="Job role">
+<select class="in sm:w-44" name="city" aria-label="City">{% for c in cities %}<option {{ 'selected' if c==city }}>{{ c }}</option>{% endfor %}</select>
+<select class="in sm:w-40" name="type" aria-label="Job or internship"><option value="job">Fresher jobs</option><option value="intern" {{ 'selected' if intern }}>Internships</option></select>
+<button class="btn !min-h-0">{{ icon('search','w-4 h-4') }} Find</button></div></form>
+
+{% if jstatus != 'off' %}
+<h2 class="font-semibold mt-5">{{ role }} {{ 'internships' if intern else 'jobs' }} · {{ city }}</h2>
+{% if jstatus == 'busy' %}<p class="text-xs text-amber-300 mt-1">You searched many new roles this hour. Showing saved results; use the site links below for more.</p>
+{% elif jstatus == 'error' and not found %}<p class="text-xs text-amber-300 mt-1">Live listings could not be loaded right now. Use the site links below.</p>{% endif %}
+<div class="mt-2 grid gap-2 md:grid-cols-2">{% for j in found %}
+<a href="{{ j.url }}" target="_blank" rel="noopener noreferrer nofollow" class="g hv p-3 flex items-start gap-3 min-w-0">
+<span class="flex-1 min-w-0 break-words"><span class="block text-sm font-medium leading-snug">{{ j.title }}</span>
+<span class="block text-xs text-slate-300 truncate">{{ j.company or 'Company not shown' }}{% if j.location %} · {{ j.location }}{% endif %}</span>
+<span class="block text-[11px] text-slate-400">{% if j.posted %}Posted {{ j.posted }}{% endif %}{% if j.salary %} · ₹{{ '{:,}'.format(j.salary) }}+ a year{% endif %} · via {{ j.via }} · {{ jhost(j.url) }}</span></span>
+<span class="shrink-0 text-xs acc mt-0.5 flex items-center gap-1">Apply {{ icon('arrow','w-3.5 h-3.5') }}</span></a>
+{% else %}{% if jstatus == 'ok' %}<p class="text-sm text-slate-400">No recent listings found for this role here. Try another city or the site links below.</p>{% endif %}{% endfor %}</div>
+{% endif %}
+
+<h2 class="font-semibold mt-5">{{ 'See this role on' if jstatus != 'off' else 'Open ' ~ role ~ (' internships' if intern else ' jobs') ~ ' · ' ~ city ~ ' on' }}</h2>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">{% for name, url in links %}
+<a href="{{ url }}" target="_blank" rel="noopener noreferrer nofollow" class="g hv px-3 py-2.5 text-sm text-center flex items-center justify-center gap-1 whitespace-nowrap">{{ name }} {{ icon('arrow','w-3.5 h-3.5') }}</a>{% endfor %}</div>
+<p class="text-[11px] text-slate-400 mt-2">Each link opens that site's own search for this role, with its latest listings.</p>
+
+<h2 class="text-xl font-semibold mt-8">From your college</h2>
+<div class="grid grid-cols-3 gap-2 mt-3">{% for a, lb, ic in [('govt','Govt exams','cap'),('placement','Placement','rocket'),('skills','Skills','book')] %}<a href="{{ url_for('hub', area=a) }}" class="tile hv !min-h-0 !p-3 items-center text-center"><span class="ti !mx-auto">{{ icon(ic,'w-4 h-4') }}</span><span class="text-xs mt-1">{{ lb }}</span></a>{% endfor %}</div>
+<a href="{{ url_for('scholarship_check') }}" class="g hv p-3 mt-2 flex items-center gap-3"><span class="ti">{{ icon('wallet','w-4 h-4') }}</span><span class="flex-1 text-sm"><b>Scholarship eligibility checker</b><span class="block text-xs text-slate-400">See which scholarships fit you. Your answers are not saved.</span></span>{{ icon('arrow','w-4 h-4') }}</a>
+
+<form class="flex gap-2 mt-4" method="get"><input class="in flex-1" name="s" value="{{ s }}" placeholder="Search college posts" maxlength="60"><input type="hidden" name="kind" value="{{ kind }}"><button class="btn2 !min-h-0" aria-label="Search">{{ icon('search','w-4 h-4') }}</button></form>
+<nav class="chips mt-3 overflow-x-auto flex-nowrap pb-1 md:flex-wrap"><a class="chip shrink-0 {{ 'ol' if not kind and not saved }}" href="{{ url_for('opportunities') }}">All</a><a class="chip shrink-0 {{ 'ol' if saved }}" href="{{ url_for('opportunities', saved=1) }}">Saved</a>
+{% for k, v in kinds.items() %}<a class="chip shrink-0 {{ 'ol' if kind==k }}" href="{{ url_for('opportunities', kind=k) }}">{{ v }}</a>{% endfor %}</nav>
+
+<div class="mt-3 grid gap-2 md:grid-cols-2">{% for o in rows %}{% set left = (o.deadline - today).days if o.deadline else none %}
+<a href="{{ url_for('opportunity', oid=o.id) }}" class="g hv p-3 flex items-start gap-3 min-w-0"><span class="flex-1 min-w-0 break-words"><span class="block text-[11px] text-slate-400">{{ kinds[o.kind] }}{% if o.org %} · {{ o.org }}{% endif %}{% if o.location %} · {{ o.location }}{% endif %}</span>
+<span class="block font-medium text-sm leading-snug">{{ o.title }}</span><span class="block text-xs mt-0.5 {{ 'text-amber-300' if left is not none and left <= 7 else 'text-slate-400' }}">{% if o.deadline %}{{ 'Last day today' if left==0 else 'Apply by ' ~ o.deadline.strftime('%d %b %Y') }}{% else %}No deadline given{% endif %} · {{ host(o.link) }}</span></span>
+{% if o.saved %}<span class="chip ol !py-0 !px-2 text-[10px] shrink-0">Saved</span>{% endif %}</a>
+{% else %}<p class="text-sm text-slate-400 py-2">No college posts here yet. {% if saved %}Save college posts to get deadline reminders.{% endif %}</p>{% endfor %}</div>
+
+<details class="g p-4 mt-6"><summary class="font-semibold cursor-pointer">Found an opportunity? Suggest it</summary>
+<form method="post" action="{{ url_for('opportunity_suggest') }}" class="space-y-2 mt-3"><p class="text-xs text-slate-400">The college checks every suggestion before other students see it.</p>
+<div class="grid grid-cols-2 gap-2"><select class="in" name="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select><input class="in" type="date" name="deadline" aria-label="Deadline"></div>
+<input class="in" name="title" maxlength="160" placeholder="Title" required><input class="in" name="org" maxlength="120" placeholder="Organisation">
+<input class="in" name="link" maxlength="500" placeholder="Official link (https://…)" required><textarea class="in" name="description" rows="2" maxlength="3000" placeholder="Details"></textarea>
+<button class="btn2">Send suggestion</button></form></details>
+</div>{% endblock %}

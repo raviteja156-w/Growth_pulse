@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Notes generator · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<h1 class="text-[1.7rem] font-semibold leading-tight">Notes generator</h1>
+<p class="text-sm text-slate-300">Exam notes from up to six professor and university sources, compared and checked by AI. Notes another student already made open instantly.</p>
+
+<form method="post" class="g p-5 mt-4 space-y-3" id="nf">
+{% if mine %}
+<label class="block text-sm text-slate-300">Subject
+<select class="in mt-1" name="sid" id="sid" onchange="fillUnits()">{% for s in mine %}<option value="{{ s.id }}" {{ 'selected' if s.id==pre_sid }}>{{ s.name }}</option>{% endfor %}<option value="">Another subject (type it)</option></select></label>
+<label class="block text-sm text-slate-300" id="unitL">Unit<select class="in mt-1" name="unit" id="unit"></select></label>
+{% endif %}
+<div id="free" {{ 'hidden' if mine }} class="space-y-3">
+<input class="in" name="subject" maxlength="100" placeholder="Subject, e.g. Financial Accounting">
+</div>
+<textarea class="in" name="topics" id="topics" rows="2" maxlength="1500" placeholder="Only certain topics? Type them, one per line (optional)"></textarea>
+<div class="grid grid-cols-2 gap-2">{% for k, v in levels.items() %}
+<label class="tile !min-h-0 !p-3 cursor-pointer flex items-start gap-2"><input type="radio" name="level" value="{{ k }}" {{ 'checked' if k=='detailed' }} class="mt-1 accent-[#39FF14]"><span><b class="text-sm">{{ v }}</b><span class="block text-xs text-slate-400">{{ 'Must-know points in easy words' if k=='simple' else 'Exam-ready depth with solved examples' }}</span></span></label>{% endfor %}</div>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="with_q" value="1" checked class="w-5 h-5 accent-[#39FF14]"> Add important exam questions (2, 5 and 10 marks)</label>
+<button class="btn w-full" onclick="this.textContent='Working…'">{{ icon('book','w-4 h-4') }} Get notes</button>
+<p class="text-xs text-slate-400">{{ left }} of {{ per_day }} new sets left today. Opening notes that already exist is free and unlimited.</p>
+</form>
+
+{% if saved %}<h2 class="font-semibold mt-7">My notes</h2>
+<div class="mt-2 space-y-2">{% for n in saved %}<a href="{{ url_for('notes_view', lid=n.id) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ n.subject }}</span><span class="block truncate text-xs text-slate-400">{{ n.topic }} · {{ levels[n.level] }}</span></span>{% if n.status=='outdated' %}<span class="chip ol !py-0 !px-2 text-[10px]">Syllabus changed</span>{% endif %}{{ icon('arrow','w-4 h-4') }}</a>{% endfor %}</div>{% endif %}
+
+{% if popular %}<h2 class="font-semibold mt-7">Popular in your semester</h2>
+<div class="mt-2 space-y-2">{% for n in popular %}<a href="{{ url_for('notes_view', lid=n.id) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ n.subject }}</span><span class="block truncate text-xs text-slate-400">{{ n.topic }} · {{ levels[n.level] }}</span></span><span class="text-[11px] text-slate-400 shrink-0">{{ n.hits }} opened</span></a>{% endfor %}</div>{% endif %}
+</div>
+<script>
+var UNITS={{ units|tojson }},PRE={{ (pre_unit or '')|tojson }};
+function fillUnits(){var s=document.getElementById('sid');if(!s)return;var u=document.getElementById('unit'),list=UNITS[s.value]||[];
+ document.getElementById('free').hidden=!!s.value;document.getElementById('unitL').hidden=!s.value;
+ u.innerHTML='<option value="">Whole subject</option>'+list.map(function(x){return '<option value="'+x.no+'"'+(String(x.no)===String(PRE)?' selected':'')+'>Unit '+x.no+': '+x.title.replace(/[<&"]/g,'')+'</option>'}).join('');PRE='';}
+fillUnits();
+</script>{% endblock %}

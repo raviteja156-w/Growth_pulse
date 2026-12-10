@@ -1,0 +1,7 @@
+{
+  "name": "growthpulse-css",
+  "private": true,
+  "description": "Builds static/tw.css (replaces the Tailwind CDN). Run: npm install && npm run build",
+  "scripts": { "build": "tailwindcss -c tailwind.config.js -i input.css -o ../static/tw.css && node minify.js" },
+  "devDependencies": { "tailwindcss": "3.4.17" }
+}

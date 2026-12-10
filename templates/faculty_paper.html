@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block t %}{{ p.title }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up">
+<a href="{{ url_for('faculty_papers') }}" class="acc text-sm">← Question papers</a>
+<div class="flex items-center gap-2 mt-2"><h1 class="text-[1.5rem] font-semibold leading-tight flex-1">{{ p.title }}</h1><span class="chip {{ 'ol' if p.status=='approved' }} !py-1 !px-2.5 text-[11px]">{{ 'Approved' if p.status=='approved' else 'Draft: check before use' }}</span></div>
+<p class="text-sm text-slate-300">{{ p.subject_name }}. Only you can see this paper.</p>
+{% if p.status=='approved' %}<a class="btn mt-3" href="{{ url_for('faculty_paper_print', pid=p.id) }}" target="_blank">Print / save as PDF</a>{% endif %}
+<form method="post" class="g p-4 mt-4 space-y-3">
+<input class="in" name="title" value="{{ p.title }}" maxlength="140">
+<div class="grid grid-cols-2 gap-2"><label class="text-xs text-slate-400">Duration<input class="in mt-1" name="duration" value="{{ p.duration }}" maxlength="30"></label><label class="text-xs text-slate-400">Total marks<input class="in mt-1" type="number" name="total_marks" value="{{ p.total_marks }}" min="0" max="1000"></label></div>
+<textarea class="in font-mono text-sm" name="content" rows="22">{{ p.content }}</textarea>
+<p class="text-xs text-slate-400">AI can make mistakes. Read every question; editing after approval turns it back into a draft until you approve again.</p>
+<div class="flex gap-2 flex-wrap"><button class="btn" name="act" value="approve">Save and approve</button><button class="btn2" name="act" value="save">Save draft</button>
+<button class="btn2 ml-auto" name="act" value="delete" onclick="return confirm('Delete this paper?')">Delete</button></div></form></div>{% endblock %}

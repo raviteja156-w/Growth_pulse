@@ -3,14 +3,13 @@
 <title>{% block t %}GrowthPulse · GDC Khairatabad{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>/* the old colour names used across the pages are remapped to the black + neon-green palette */
-tailwind.config={theme:{extend:{fontFamily:{sans:['Poppins','system-ui','sans-serif']},colors:{
- slate:{100:'#FFFFFF',200:'#E6E6E6',300:'#A0A0A0',400:'#8C8C8C',500:'#6E6E6E',600:'#4A4A4A',700:'#303030',800:'#222222',900:'#101010'},
- cyan:{300:'#39FF14',400:'#39FF14',500:'#20E83A'},emerald:{300:'#39FF14',400:'#20E83A'},
- violet:{300:'#D9D9D9',400:'#3A3A3A',500:'#3A3A3A'},amber:{300:'#F2F2F2',400:'#5C5C5C',500:'#5C5C5C'},
- rose:{300:'#FF6B6B',400:'#FF4D4D',600:'#E03131'}}}}}</script>
-<link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='tw.css') }}"><!-- prebuilt Tailwind (tailwind/ folder); after app.css like the old CDN -->
+<meta name="csrf-token" content="{{ csrf_token() }}"><script>(function(){var t=document.querySelector('meta[name=csrf-token]').content,f=window.fetch;
+window.fetch=function(u,o){o=o||{};var m=(o.method||'GET').toUpperCase(),same=typeof u!=='string'||u.indexOf('//')<0||u.indexOf(location.origin)===0;
+if(m!=='GET'&&m!=='HEAD'&&same){o.headers=new Headers(o.headers||{});o.headers.set('X-CSRF-Token',t)}return f.call(this,u,o)};
+document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.method.toLowerCase()==='post'&&!x.querySelector('input[name=_csrf]')){var i=document.createElement('input');i.type='hidden';i.name='_csrf';i.value=t;x.appendChild(i)}},true)})();</script>
+</head>
 {% set student = me and not faculty %}
 <body class="min-h-screen text-slate-100 overflow-x-hidden {{ 'has-bnav' if me }}">
 
@@ -25,7 +24,8 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Poppins','system-ui','sans-se
 {% elif session.get('admin') %}<a class="{{ 'on' if ep=='admin' }}" href="{{ url_for('admin') }}">Admin</a><a class="{{ 'on' if ep=='admin_ai' }}" href="{{ url_for('admin_ai') }}">AI gateway</a>
 {% else %}<a href="{{ url_for('login') }}">Student login</a><a href="{{ url_for('flogin') }}">Faculty</a>{% endif %}</nav>
 <div class="flex items-center gap-2">
-<button id="gp-mute" type="button" class="ib" aria-label="Toggle sound">{{ icon('sound') }}</button>
+<button id="gp-mute" type="button" class="ib hidden sm:inline-flex" aria-label="Toggle sound">{{ icon('sound') }}</button>
+{% if me %}<a href="{{ url_for('notifications') }}" class="ib relative {{ 'acc' if ep=='notifications' }}" aria-label="Notifications{{ ', %d unread'|format(notif_n) if notif_n }}">{{ icon('bell') }}{% if notif_n %}<span class="nbadge">{{ '9+' if notif_n > 9 else notif_n }}</span>{% endif %}</a>{% endif %}
 {% if me %}<a href="{{ url_for('faculty_home') ~ '#password' if faculty else url_for('profile') }}" class="upill" title="My account"><span class="hidden sm:inline max-w-[9rem] truncate">{{ me.name.split()[0] }}</span><span class="av">{{ me.name[:1]|upper }}</span></a>
 {% elif not session.get('admin') %}<a class="btn !py-2 !min-h-0 text-sm" href="{{ url_for('register') }}">Get started</a>{% endif %}</div>
 </div></header>
@@ -36,6 +36,9 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Poppins','system-ui','sans-se
 {% if faculty %}
 <a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">{{ icon('home') }} Dashboard</a>
 <a class="{{ 'on' if ep=='faculty_class_new' }}" href="{{ url_for('faculty_class_new') }}">{{ icon('plus') }} Add course</a>
+<a class="{{ 'on' if ep in ('faculty_papers','faculty_paper') }}" href="{{ url_for('faculty_papers') }}">{{ icon('book') }} Question papers</a>
+<a class="{{ 'on' if ep=='faculty_opps' }}" href="{{ url_for('faculty_opps') }}">{{ icon('rocket') }} Opportunities &amp; practice</a>
+<a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
 <a href="{{ url_for('faculty_home') }}#password">{{ icon('key') }} Change password</a>
 <a href="{{ url_for('faculty_home') }}#devices">{{ icon('phone') }} My devices</a>
 <a href="{{ url_for('logout') }}">{{ icon('logout') }} Log out</a>
@@ -43,12 +46,18 @@ tailwind.config={theme:{extend:{fontFamily:{sans:['Poppins','system-ui','sans-se
 <a class="{{ 'on' if ep=='dashboard' }}" href="{{ url_for('dashboard') }}">{{ icon('home') }} Home</a>
 <a href="{{ url_for('new',track='college') }}">{{ icon('cap') }} New exam plan</a>
 <a href="{{ url_for('new',track='personal') }}">{{ icon('rocket') }} Personal growth</a>
+<a class="{{ 'on' if ep in ('study','study_material','study_assignment') }}" href="{{ url_for('study') }}">{{ icon('cap') }} Study centre</a>
+<a class="{{ 'on' if ep in ('notes_gen','notes_view') }}" href="{{ url_for('notes_gen') }}">{{ icon('book') }} Notes generator</a>
+<a class="{{ 'on' if ep in ('opportunities','opportunity','hub','scholarship_check') }}" href="{{ url_for('opportunities') }}">{{ icon('rocket') }} Jobs &amp; opportunities</a>
+<a class="{{ 'on' if ep in ('practice','practice_daily','practice_cat') }}" href="{{ url_for('practice') }}">{{ icon('check') }} Practice &amp; daily challenge</a>
+<a class="{{ 'on' if ep=='tracker' }}" href="{{ url_for('tracker') }}">{{ icon('calendar') }} Attendance tracker</a>
 <a class="{{ 'on' if ep=='doubt' }}" href="{{ url_for('doubt') }}">{{ icon('chat') }} Doubts</a>
 <a class="{{ 'on' if ep=='pay' }}" href="{{ url_for('pay') }}">{{ icon('wallet') }} My plan</a>
+<a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
 <a class="{{ 'on' if ep=='profile' }}" href="{{ url_for('profile') }}">{{ icon('user') }} Profile &amp; devices</a>
 <a href="{{ url_for('logout') }}">{{ icon('logout') }} Log out</a>
 {% elif session.get('admin') %}
-<a href="{{ url_for('admin') }}">{{ icon('shield') }} Admin dashboard</a><a href="{{ url_for('admin_ai') }}">{{ icon('cpu') }} AI gateway</a><a href="{{ url_for('adminlogout') }}">{{ icon('logout') }} Log out admin</a>
+<a href="{{ url_for('admin') }}">{{ icon('shield') }} Admin dashboard</a><a href="{{ url_for('admin_analytics') }}">{{ icon('chart') }} Analytics &amp; health</a><a href="{{ url_for('admin_notify') }}">{{ icon('bell') }} Announcements</a><a href="{{ url_for('admin_academics') }}">{{ icon('cap') }} Academic structure</a><a href="{{ url_for('admin_audit') }}">{{ icon('lock') }} Security &amp; audit</a><a href="{{ url_for('admin_ai') }}">{{ icon('cpu') }} AI gateway</a><a href="{{ url_for('adminlogout') }}">{{ icon('logout') }} Log out admin</a>
 {% else %}
 <a href="/">{{ icon('home') }} Home</a><a href="{{ url_for('login') }}">{{ icon('cap') }} Student login</a><a href="{{ url_for('register') }}">{{ icon('plus') }} Student sign-up</a><a href="{{ url_for('flogin') }}">{{ icon('users') }} Faculty login</a>
 {% endif %}</nav></div>

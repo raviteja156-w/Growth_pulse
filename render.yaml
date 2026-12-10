@@ -10,6 +10,10 @@ services:
       - {key: DATABASE_URL, sync: false}
       - {key: ADMIN_USER, sync: false}
       - {key: ADMIN_PASS, sync: false}
+      - {key: ADMIN_PATH, sync: false}       # secret admin login link: https://<site>/<ADMIN_PATH>
+      - {key: ADZUNA_APP_ID, sync: false}    # optional: live job postings (free key)
+      - {key: ADZUNA_APP_KEY, sync: false}
+      - {key: JOOBLE_API_KEY, sync: false}   # optional: more live job postings (free key)
       - {key: GROQ_API_KEY, sync: false}
       - {key: AI_MODEL, value: openai/gpt-oss-120b}
       - {key: BREVO_API_KEY, sync: false}   # sends faculty passwords by email (Render free plan blocks SMTP)
