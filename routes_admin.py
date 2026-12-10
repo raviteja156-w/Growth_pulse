@@ -332,6 +332,20 @@ def admin_academics_delete(what, oid):
     else: abort(404)
     flash("Removed.", "ok"); return redirect(back)
 
+@app.route("/admin/academics/<what>/<int:oid>/edit", methods=["POST"])
+def admin_academics_edit(what, oid):
+    """Edit a department or programme in place. Subjects have their own page (admin_subject)."""
+    if not is_admin(): abort(404)
+    f = request.form
+    if what == "dept":
+        if not q("select 1 from departments where id=?", (oid,), one=True): abort(404)
+        err = ac.edit_department(oid, f.get("name"), f.get("code")); back = url_for("admin_academics")
+    elif what == "program":
+        if not q("select 1 from programs where id=?", (oid,), one=True): abort(404)
+        err = ac.edit_program(oid, f.get("department_id", type=int), f.get("name"), f.get("short"), f.get("years", type=int)); back = url_for("admin_academics", p=oid)
+    else: abort(404)
+    flash(err or "Saved.", "err" if err else "ok"); return redirect(back)
+
 @app.route("/admin/academics/<what>/<int:oid>/toggle", methods=["POST"])
 def admin_academics_toggle(what, oid):
     if not is_admin(): abort(404)

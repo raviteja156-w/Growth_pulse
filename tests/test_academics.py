@@ -131,5 +131,40 @@ adm.post(f"/admin/academics/subject/{used}/delete")
 check("a subject used by a class is turned off, not deleted", one("select active from subjects where id=?", (used,))["active"] is False)
 check("students cannot open the structure admin", anil.get("/admin/academics").status_code == 404 and anil.post("/admin/academics/add/dept", data=dict(name="Hack")).status_code == 404)
 check("faculty cannot open the structure admin", rao.get("/admin/academics").status_code == 404 and one("select 1 from departments where name='Hack'") is None)
+# ---------- editing departments and programmes ----------
+def flashes(r):
+    with r_client.session_transaction() as ss: return " ".join(m for _, m in ss.get("_flashes", []))
+d0 = one("select * from departments order by id limit 1"); d1 = A.q("insert into departments(name) values ('Science Dept') returning id", one=True)["id"]
+pg = one("select p.*, (select max(semester) from subjects s where s.program_id=p.id) maxsem from programs p where exists (select 1 from subjects s where s.program_id=p.id) order by id limit 1")
+before_subj = one("select count(*) n from subjects where program_id=?", (pg["id"],))["n"]
+r_client = adm
+r = adm.post(f"/admin/academics/dept/{d0['id']}/edit", data=dict(name="  Commerce   & Management ", code="CM"))
+check("admin renames a department (spaces tidied) and changes its code", one("select name, code from departments where id=?", (d0["id"],)) == {"name": "Commerce & Management", "code": "CM"})
+r = adm.post(f"/admin/academics/dept/{d0['id']}/edit", data=dict(name="science dept"))
+check("renaming to another department's name (any case) is refused", "already exists" in flashes(r) and one("select name from departments where id=?", (d0["id"],))["name"] == "Commerce & Management")
+r = adm.post(f"/admin/academics/dept/{d0['id']}/edit", data=dict(name="   "))
+check("an empty department name is refused", "Fill in" in flashes(r) and one("select name from departments where id=?", (d0["id"],))["name"] == "Commerce & Management")
+r = adm.post(f"/admin/academics/program/{pg['id']}/edit", data=dict(name="B.Com (Computer Applications) Hons", short="B.Com CA H", years=str(pg["years"]), department_id=str(d1)))
+np_ = one("select * from programs where id=?", (pg["id"],))
+check("admin renames a programme, its short name, and moves it to another department", np_["name"] == "B.Com (Computer Applications) Hons" and np_["short"] == "B.Com CA H" and np_["department_id"] == d1)
+check("subjects and units stay with the renamed programme", one("select count(*) n from subjects where program_id=?", (pg["id"],))["n"] == before_subj)
+too_short = max(1, (pg["maxsem"] + 1) // 2 - 1)
+if (pg["maxsem"] or 0) > 2:
+    r = adm.post(f"/admin/academics/program/{pg['id']}/edit", data=dict(name=np_["name"], years=str(too_short), department_id=str(d1)))
+    check(f"cannot shorten a programme below the semesters it uses (sem {pg['maxsem']})", "needs at least" in flashes(r) and one("select years from programs where id=?", (pg["id"],))["years"] == np_["years"])
+r = adm.post(f"/admin/academics/program/{pg['id']}/edit", data=dict(name=np_["name"], years="4", department_id="999999"))
+check("a programme cannot be moved to a department that does not exist", "Pick the department" in flashes(r) and one("select department_id from programs where id=?", (pg["id"],))["department_id"] == d1)
+other = A.q("insert into programs(department_id, name) values (?, 'B.Sc MPCs') returning id", (d1,), one=True)["id"]
+r = adm.post(f"/admin/academics/program/{other}/edit", data=dict(name="b.com (computer applications) hons", years="3", department_id=str(d1)))
+check("renaming to another programme's name is refused", "already exists" in flashes(r) and one("select name from programs where id=?", (other,))["name"] == "B.Sc MPCs")
+t = adm.get(f"/admin/academics?p={pg['id']}").get_data(as_text=True)
+check("the page shows Edit buttons and the edit form with current values", 'id="editprog"' in t and 'value="B.Com (Computer Applications) Hons"' in t and "/edit" in t)
+check("an unknown department or programme id is a 404", adm.post("/admin/academics/dept/999999/edit", data=dict(name="X")).status_code == 404
+      and adm.post("/admin/academics/subject/1/edit", data=dict(name="X")).status_code == 404)
+check("students and faculty cannot edit (404) and nothing changes",
+      anil.post(f"/admin/academics/dept/{d0['id']}/edit", data=dict(name="Hacked")).status_code == 404
+      and rao.post(f"/admin/academics/program/{pg['id']}/edit", data=dict(name="Hacked", department_id=str(d1))).status_code == 404
+      and one("select 1 from departments where name='Hacked'") is None and one("select 1 from programs where name='Hacked'") is None)
+check("edits are in the audit log", one("select 1 from audit_log where action like ? limit 1", ("%academics_edit%",)) is not None)
 check("RLS on the new tables", all(r["relrowsecurity"] for r in A.q("select relrowsecurity from pg_class where relname in ('departments','programs','subjects','units','class_subjects')")))
 print(f"\nALL {passed} CHECKS PASSED")
