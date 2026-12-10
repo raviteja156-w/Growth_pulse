@@ -175,6 +175,27 @@ def admin_user(uid, act):
         flash({"suspend": "User suspended.", "unsuspend": "User un-suspended.", "grant": "Free access given.", "revoke": "Access removed.", "resetdevice": "All devices removed. The user can log in again on up to 2 devices."}[act], "ok")
     return redirect(url_for("admin") + "#users")
 
+@app.route("/admin/viewas/<int:uid>", methods=["POST"])
+def admin_viewas(uid):
+    """Admin opens any student's or faculty member's dashboard without their password. Recorded in the audit log."""
+    if not is_admin(): abort(404)
+    u = q("select id,name,email,role from users where id=?", (uid,), one=True)
+    if not u: abort(404)
+    for k in ("uid", "tok", "nc", "nr", "cls"): session.pop(k, None)
+    session["uid"] = u["id"]; session["imp"] = True; session["imp_name"] = "%s (%s)" % (u["name"], "faculty" if u["role"] == "faculty" else "student")
+    sec.audit("admin_view_as", detail="%s #%s %s" % (u["name"], u["id"], u["email"]), actor="admin", role="admin")
+    resp = redirect(url_for("faculty_home") if u["role"] == "faculty" else url_for("dashboard"))
+    resp.set_cookie("gp_demo", "1", max_age=365*24*3600, samesite="Lax", secure=request.is_secure)
+    return resp
+
+@app.route("/admin/viewas/stop", methods=["POST", "GET"])
+def admin_viewas_stop():
+    if session.get("imp"):
+        sec.audit("admin_view_as_end", detail=session.get("imp_name", ""), actor="admin", role="admin")
+        for k in ("uid", "imp", "imp_name", "nc", "nr"): session.pop(k, None)
+    if not is_admin(): return redirect("/")
+    return redirect(url_for("admin") + "#users")
+
 @app.route("/admin/testmail", methods=["POST"])
 def admin_testmail():
     """Sends a test email and shows the real result, so email problems can be found."""
@@ -465,6 +486,8 @@ def admin_ai_cache():
 
 @app.route("/adminlogout")
 def adminlogout():
+    if session.get("imp"):
+        for k in ("uid", "imp", "imp_name", "nc", "nr"): session.pop(k, None)
     session.pop("admin", None); session.pop("admin_at", None); return redirect("/")
 
 @app.route("/admin/file/<int:pid>")

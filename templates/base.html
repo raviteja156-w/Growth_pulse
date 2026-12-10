@@ -62,6 +62,7 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 <a href="/">{{ icon('home') }} Home</a><a href="{{ url_for('login') }}">{{ icon('cap') }} Student login</a><a href="{{ url_for('register') }}">{{ icon('plus') }} Student sign-up</a><a href="{{ url_for('flogin') }}">{{ icon('users') }} Faculty login</a>
 {% endif %}</nav></div>
 
+{% if viewing_as %}<div class="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-50 g px-4 py-2 text-sm border-amber-400 flex gap-3 items-center shadow-lg" style="background:#1a1405"><span>👁 Admin viewing as <b>{{ viewing_as }}</b></span><a class="btn !py-1 !min-h-0 text-xs" href="{{ url_for('admin_viewas_stop') }}">Back to admin</a></div>{% endif %}
 <div class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2">
 {% for c,m in get_flashed_messages(with_categories=true) %}<div class="toast g px-4 py-3 text-sm flex gap-2 items-start {{ 'keep' if ('New password for' in m or 'FAILED' in m or 'accepted by' in m) }} {{ 'border-emerald-400' if c=='ok' else 'border-rose-400' }}" onclick="this.remove()"><span class="{{ 'acc' if c=='ok' else 'text-rose-300' }} mt-0.5">{{ icon('check' if c=='ok' else 'x', 'w-4 h-4') }}</span><span>{{ m }}</span></div>{% endfor %}</div>
 

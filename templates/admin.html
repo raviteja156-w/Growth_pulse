@@ -44,6 +44,7 @@
 <td class="p-2">{% if u.suspended %}🚫 Suspended{% elif u.pay_status=='approved' and u.access=='free' %}🎁 Free access{% elif u.pay_status=='approved' %}✅ Paid{% if u.paid_until %}<div class="text-xs text-slate-400">until {{ u.paid_until.strftime('%d %b %Y') }}</div>{% endif %}{% elif u.pay_status=='expired' %}⌛ Expired{% if u.paid_until %}<div class="text-xs text-slate-400">on {{ u.paid_until.strftime('%d %b %Y') }}</div>{% endif %}{% elif u.pay_status=='pending' %}⏳ Pending{% elif u.pay_status=='rejected' %}❌ Rejected{% else %}🔒 Locked{% endif %}</td>
 <td class="p-2 text-xs">{{ u.last_seen.strftime('%d %b, %I:%M %p') if u.last_seen else 'never' }}</td>
 <td class="p-2"><div class="flex gap-2 flex-wrap">
+<form method="post" action="{{ url_for('admin_viewas',uid=u.id) }}"><button class="btn !py-1 !min-h-0 text-xs">👁 Open {{ 'faculty' if u.role=='faculty' else 'student' }} dashboard</button></form>
 {% if u.suspended %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='unsuspend') }}"><button class="btn !py-1 !min-h-0 text-xs">Un-suspend</button></form>
 {% else %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='suspend') }}" onsubmit="return confirm('Suspend {{ u.name|e }}?')"><button class="g px-3 py-1 text-xs border-rose-400">Suspend</button></form>{% endif %}
 {% if u.role=='faculty' and u.verified==false %}<form method="post" action="{{ url_for('admin_user',uid=u.id,act='approvefac') }}"><button class="g px-3 py-1 text-xs border-emerald-400">✅ Approve faculty</button></form>{% endif %}
