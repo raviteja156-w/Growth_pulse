@@ -273,7 +273,7 @@ def me():
 def inj():
     u = me(); cls = None
     if u and not is_faculty(u) and u.get("class_id"): cls = class_of(u)
-    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u))
+    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None)
 
 def notif_count(u):
     """Unread notifications for the bell. Cached for a minute in the session so each page view costs no extra query."""
@@ -366,7 +366,7 @@ def text_from(fs):
 PRICE = int(os.getenv("PRICE", "79"))      # rupees per month for students
 PLAN_DAYS = 30
 OPEN_EP = {"admin_reset", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
-           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps"}
+           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop"}
 _last_purge = [0.0, 0.0]
 
 def purge():
@@ -406,7 +406,11 @@ def gate():
         note_fail(key)
     now = time.time()
     if now - _last_purge[0] > 600: _last_purge[0] = now; purge()
+    if session.get("imp") and not is_admin():          # admin session ended: the "view as" ends with it
+        for k in ("uid", "imp", "imp_name", "nc"): session.pop(k, None)
+        g.pop("u", None)
     if ep in OPEN_EP: return
+    if session.get("imp"): return                      # admin viewing as a user: no device check, no last-seen / reminder changes
     if not request.cookies.get("gp_demo"): return redirect(url_for("welcome"))   # watch the demo video first
     u = me()
     if u:

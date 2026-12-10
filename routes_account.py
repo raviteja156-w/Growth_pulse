@@ -207,6 +207,7 @@ def join_class():
 
 @app.route("/logout")
 def logout():
+    if session.get("imp"): return redirect(url_for("admin_viewas_stop"))
     if session.get("uid") and session.get("tok"):
         q("update devices set sess_token='' where user_id=? and device_id=? and sess_token=?", (session["uid"], request.cookies.get("gp_dev", ""), session["tok"]))
     to = url_for("flogin") if session.get("uid") and (me() or {}).get("role") == "faculty" else url_for("home")

@@ -122,6 +122,27 @@ def add_program(dept_id, name, short="", years=3):
     r = _q("insert into programs(department_id, name, short, years) values(?,?,?,?) on conflict do nothing returning id", (dept_id, name, clean(short, 30), years), one=True)
     return r["id"] if r else (_q("select id from programs where lower(name)=lower(?)", (name,), one=True) or {}).get("id")
 
+def edit_department(did, name, code=""):
+    """Rename a department. Returns an error message, or None when saved."""
+    name = clean(name, 80)
+    if not name: return "Fill in the department name."
+    if _q("select 1 from departments where lower(name)=lower(?) and id<>?", (name, did), one=True): return f"A department called {name} already exists."
+    _q("update departments set name=?, code=? where id=?", (name, clean(code, 20), did)); return None
+
+def edit_program(pid, dept_id, name, short="", years=3):
+    """Change a programme's name, short name, department or length. Returns an error message, or None when saved.
+    It cannot be made shorter than the semesters its subjects or linked classes already use."""
+    name = clean(name, 100)
+    if not name: return "Fill in the programme name."
+    if not _q("select 1 from departments where id=?", (dept_id,), one=True): return "Pick the department it belongs to."
+    try: years = max(1, min(int(years or 3), 5))
+    except (TypeError, ValueError): years = 3
+    if _q("select 1 from programs where lower(name)=lower(?) and id<>?", (name, pid), one=True): return f"A programme called {name} already exists."
+    used = _q("""select greatest(coalesce((select max(semester) from subjects where program_id=?),0),
+                 coalesce((select max(semester) from classes where program_id=?),0)) m""", (pid, pid), one=True)["m"] or 0
+    if used > years * 2: return f"It has subjects or classes up to semester {used}, so it needs at least {(used + 1) // 2} years."
+    _q("update programs set department_id=?, name=?, short=?, years=? where id=?", (dept_id, name, clean(short, 30), years, pid)); return None
+
 def add_subject(pid, sem, name, code="", kind="core"):
     name = clean(name, 100)
     try: sem = int(sem)

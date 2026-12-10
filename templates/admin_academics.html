@@ -5,9 +5,12 @@
 
 <div class="grid md:grid-cols-2 gap-4 mt-5">
 <section class="g p-5"><h2 class="font-semibold flex items-center gap-2">{{ icon('layers','w-4 h-4') }} Departments</h2>
-<div class="mt-3 space-y-1.5">{% for d in depts %}<div class="flex items-center gap-2 text-sm"><span class="flex-1 {{ 'text-slate-500 line-through' if not d.active }}">{{ d.name }}{% if d.code %} <span class="text-slate-400">· {{ d.code }}</span>{% endif %}</span>
+<div class="mt-3 space-y-1.5">{% for d in depts %}<details class="group"><summary class="list-none flex items-center gap-2 text-sm"><span class="flex-1 min-w-0 break-words {{ 'text-slate-500 line-through' if not d.active }}">{{ d.name }}{% if d.code %} <span class="text-slate-400">· {{ d.code }}</span>{% endif %}</span>
+<span class="chip !py-0.5 !px-2 text-[11px] cursor-pointer" role="button" aria-label="Edit {{ d.name }}">Edit</span>
 <form method="post" action="{{ url_for('admin_academics_toggle', what='dept', oid=d.id) }}"><button class="chip !py-0.5 !px-2 text-[11px]">{{ 'Turn off' if d.active else 'Turn on' }}</button></form>
-<form method="post" action="{{ url_for('admin_academics_delete', what='dept', oid=d.id) }}" onsubmit="return confirm('Delete this department?')"><button class="text-slate-400 hover:text-white" aria-label="Delete">{{ icon('x','w-4 h-4') }}</button></form></div>
+<form method="post" action="{{ url_for('admin_academics_delete', what='dept', oid=d.id) }}" onsubmit="return confirm('Delete this department?')"><button class="text-slate-400 hover:text-white" aria-label="Delete">{{ icon('x','w-4 h-4') }}</button></form></summary>
+<form method="post" action="{{ url_for('admin_academics_edit', what='dept', oid=d.id) }}" class="flex flex-wrap sm:flex-nowrap gap-2 mt-2 mb-3 p-3 rounded-xl bg-slate-900 border border-slate-700">
+<input class="in flex-1 min-w-0" name="name" value="{{ d.name }}" required maxlength="80" aria-label="Department name"><input class="in sm:!w-24" name="code" value="{{ d.code or '' }}" placeholder="Code" maxlength="20" aria-label="Code"><button class="btn2 shrink-0 w-full sm:w-auto">Save</button></form></details>
 {% else %}<p class="text-sm text-slate-400">No departments yet. Add one, or use the bulk import below.</p>{% endfor %}</div>
 <form method="post" action="{{ url_for('admin_academics_add', what='dept') }}" class="flex gap-2 mt-3"><input class="in" name="name" placeholder="e.g. Commerce" required><input class="in !w-24" name="code" placeholder="Code"><button class="btn2 shrink-0">Add</button></form></section>
 
@@ -23,8 +26,15 @@
 
 {% if p %}
 <section class="g p-5 mt-4"><div class="flex items-start justify-between gap-2 flex-wrap"><div><div class="mini text-slate-400">{{ p.dept }}</div><h2 class="text-xl font-semibold">{{ p.name }}</h2></div>
-<div class="flex gap-2"><form method="post" action="{{ url_for('admin_academics_toggle', what='program', oid=p.id) }}"><button class="chip">{{ 'Turn off' if p.active else 'Turn on' }}</button></form>
+<div class="flex gap-2"><button type="button" class="chip" onclick="var e=document.getElementById('editprog');e.classList.toggle('hidden');if(!e.classList.contains('hidden'))e.querySelector('input').focus()" aria-controls="editprog">Edit</button><form method="post" action="{{ url_for('admin_academics_toggle', what='program', oid=p.id) }}"><button class="chip">{{ 'Turn off' if p.active else 'Turn on' }}</button></form>
 <form method="post" action="{{ url_for('admin_academics_delete', what='program', oid=p.id) }}" onsubmit="return confirm('Delete this programme and all its subjects and units?')"><button class="chip">Delete</button></form></div></div>
+<form id="editprog" method="post" action="{{ url_for('admin_academics_edit', what='program', oid=p.id) }}" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 p-3 rounded-xl bg-slate-900 border border-slate-700">
+<label class="col-span-2 text-xs text-slate-400">Programme name<input class="in mt-1" name="name" value="{{ p.name }}" required maxlength="100"></label>
+<label class="col-span-2 text-xs text-slate-400">Department<select class="in mt-1" name="department_id">{% for d in depts %}<option value="{{ d.id }}" {{ 'selected' if d.id==p.department_id }}>{{ d.name }}{{ '' if d.active else ' (off)' }}</option>{% endfor %}</select></label>
+<label class="text-xs text-slate-400">Short name<input class="in mt-1" name="short" value="{{ p.short or '' }}" maxlength="30"></label>
+<label class="text-xs text-slate-400">Length<select class="in mt-1" name="years">{% for y in [1,2,3,4,5] %}<option value="{{y}}" {{ 'selected' if y==p.years }}>{{y}} year{{ 's' if y>1 }}</option>{% endfor %}</select></label>
+<div class="col-span-2 flex items-end gap-2"><button class="btn2 flex-1">Save changes</button></div>
+<p class="col-span-2 sm:col-span-4 text-[11px] text-slate-400">Renaming keeps every subject, unit and linked class. Class codes and students are not affected.</p></form>
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">{% for sem in sems %}{% set ss = subs|selectattr('semester','equalto',sem)|list %}
 <div class="rounded-2xl bg-slate-900 border border-slate-700 p-3"><div class="flex justify-between text-sm"><b>Semester {{ sem }}</b><span class="text-slate-400 text-xs">Year {{ (sem+1)//2 }}</span></div>
 <div class="mt-2 space-y-1">{% for s in ss %}<div class="flex items-center gap-1.5 text-sm"><a href="{{ url_for('admin_subject', sid=s.id) }}" class="flex-1 min-w-0 truncate hover:text-white {{ 'text-slate-500 line-through' if not s.active else 'text-slate-200' }}">{{ s.name }}</a>

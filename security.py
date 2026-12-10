@@ -103,6 +103,7 @@ def audit(action, target="", detail="", actor=None, role=None):
             else:
                 u = getattr(g, "u", None)
                 actor = ("%s #%s" % (u.get("name", ""), u.get("id"))) if u else "guest"
+                if u and session.get("imp"): actor = "admin as " + actor     # actions done while the admin views as this user
                 role = role or ((u.get("role") or "student") if u else "guest")
         if isinstance(detail, dict): detail = json.dumps(detail, ensure_ascii=False)[:1000]
         _q("insert into audit_log(actor,role,action,target,detail,ip) values(?,?,?,?,?,?)",
