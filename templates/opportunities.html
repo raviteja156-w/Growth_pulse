@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Jobs &amp; opportunities · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-5xl mx-auto mt-2 fade-up">
-<h1 class="text-[1.7rem] md:text-3xl font-semibold leading-tight">Jobs for you</h1>
+<div class="hero hero-job"><div class="min-w-0 relative z-10"><h1 class="text-[1.7rem] md:text-3xl font-semibold leading-tight">Jobs for you</h1>
 <p class="text-sm text-slate-300">Roles that match your course, with direct links to apply. Always apply on the job site itself, and never pay anyone for a job.</p>
+</div><img src="{{ url_for('static',filename='img/jobs.svg') }}" alt="" width="400" height="260" class="hero-img"></div>
 
 <form method="get" class="g p-4 mt-4" id="jobs">
 <div class="chips overflow-x-auto flex-nowrap pb-1 md:flex-wrap">{% for r in roles %}<a class="chip shrink-0 {{ 'ol' if r==role }}" href="{{ url_for('opportunities', role=r, city=city, type='intern' if intern else none) }}#jobs">{{ r }}</a>{% endfor %}</div>

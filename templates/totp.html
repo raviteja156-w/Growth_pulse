@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block t %}Authenticator · GrowthPulse{% endblock %}{% block c %}
+{% macro codebox(long) %}<input class="in text-center text-2xl tracking-[0.3em]" name="code" autocomplete="one-time-code" {{ 'inputmode=numeric' if not long }} placeholder="••••••" maxlength="{{ 20 if long else 7 }}" aria-label="Authenticator code" required autofocus>{% endmacro %}
+<div class="max-w-md mx-auto mt-4 fade-up">
+{% if stage=='login' %}
+<form method="post" class="g p-6 space-y-3" autocomplete="off"><h1 class="text-2xl font-semibold">Enter your code</h1>
+<p class="text-sm text-slate-300">Hello {{ who.name.split()[0] }}. Open Google Authenticator and type the 6-digit GrowthPulse code. This is asked at every login.</p>
+{{ codebox(True) }}<button class="btn w-full">Log in</button>
+<p class="text-xs text-slate-400">No phone with you? Type one of your recovery codes instead. They look like ABCD-EFGH-JKMN.</p></form>
+<details class="g p-4 mt-3"><summary class="text-sm cursor-pointer">Lost your phone and your recovery codes?</summary>
+{% if asked %}<p class="text-sm text-slate-300 mt-2">Your request is with the admin. Take your ID card to the college office. After the reset, log in and set up the new phone.</p>
+{% else %}<form method="post" action="{{ url_for('login_code_help') }}" class="mt-2 space-y-2"><p class="text-sm text-slate-300">The admin checks your identity before the reset.</p><input class="in" name="note" maxlength="300" placeholder="What happened? (optional)"><button class="btn2 w-full">Ask the admin for a reset</button></form>{% endif %}</details>
+
+{% elif stage=='setup' %}
+<form method="post" class="g p-6 space-y-3" autocomplete="off"><h1 class="text-2xl font-semibold">Set up Google Authenticator</h1>
+<p class="text-sm text-slate-300">Your identity is verified. From now on every login also asks for a code from your phone, so nobody else can open your account.</p>
+<ol class="text-sm space-y-1 list-decimal ml-5"><li>Install <b>Google Authenticator</b> from the Play Store or App Store.</li><li>Tap <b>+</b>, then <b>Scan a QR code</b>.</li><li>Type the 6-digit code it shows.</li></ol>
+{% if qr %}<img src="{{ qr }}" alt="QR code for your authenticator app" class="mx-auto rounded-xl bg-white p-2 w-52 h-52">{% endif %}
+<details class="text-xs text-slate-300"><summary class="cursor-pointer">On your phone now? Open the app directly or type the key</summary><a class="btn2 w-full mt-2" href="{{ uri }}">Open authenticator app</a><p class="mt-2 font-mono break-all select-all bg-slate-900 rounded-lg p-2">{{ secret }}</p></details>
+{{ codebox(False) }}<button class="btn w-full">Turn on</button>
+<p class="text-xs text-slate-400">This step is required for every account. <a class="acc" href="{{ url_for('logout') }}">Log out</a></p></form>
+
+{% else %}
+<section class="g p-6"><h1 class="text-2xl font-semibold">Save your recovery codes</h1>
+<p class="text-sm text-slate-300 mt-1">If you lose your phone, each code logs you in once. They are shown only now.</p>
+<div class="grid sm:grid-cols-2 gap-2 mt-4 font-mono text-sm">{% for c in codes %}<span class="rounded-lg bg-slate-900 border border-slate-700 p-2 text-center select-all">{{ c }}</span>{% endfor %}</div></section>
+<div class="flex gap-2 mt-3"><button class="btn2 flex-1" type="button" id="dl">Download codes</button><a class="btn flex-1" href="{{ next }}">I saved them</a></div>
+<script>document.getElementById('dl').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["GrowthPulse recovery codes (each works once)\r\n\r\n"+{{ codes|tojson }}.join("\r\n")],{type:'text/plain'}));a.download='growthpulse-recovery-codes.txt';document.body.appendChild(a);a.click();a.remove()}</script>
+{% endif %}</div>{% endblock %}

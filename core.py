@@ -3,7 +3,14 @@ Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
 import academics as ac
 import analytics as an
 import faculty_module as fm
+import file_vault as fv
+import syllabus as sy
+import practice_sets as ps
+import class_tests as ct
+import semester as se
+import dash
 import functools, hashlib, hmac, re
+import identity
 import ai_gateway as gw
 import json
 import notes_generator as ng
@@ -171,6 +178,7 @@ SCHEMA.extend(ac.SCHEMA)      # departments, programmes, subjects, units + class
 SCHEMA.extend(nt.SCHEMA)      # notification tables (one row per announcement, not per student)
 SCHEMA.extend(ng.SCHEMA)      # shared notes library + bookmarks (after subjects: it references them)
 SCHEMA.extend(sm.SCHEMA); SCHEMA.extend(fm.SCHEMA); SCHEMA.extend(op.SCHEMA)      # files, then faculty materials / assignments / attendance / marks
+SCHEMA.extend(fv.SCHEMA); SCHEMA.extend(identity.SCHEMA); SCHEMA.extend(sy.SCHEMA); SCHEMA.extend(ps.SCHEMA); SCHEMA.extend(ct.SCHEMA); SCHEMA.extend(se.SCHEMA)      # identity cards (permanent) + 24-hour files, identity status + authenticator
 SCHEMA.extend(an.SCHEMA)      # Phase 10: outside-service failure counts + sign-up date
 # ---- Phase 9: indexes for the per-student / per-class lookups that grow with 4,000 students (after every table exists) ----
 SCHEMA.extend([
@@ -193,7 +201,7 @@ SCHEMA.extend([
     "create index if not exists i_asg_fac on assignments(faculty_id)",
     "create index if not exists i_files_owner on files(owner_id)",
 ])
-nt.configure(q); ac.configure(q, gw); sm.configure(q); an.configure(q)
+nt.configure(q); ac.configure(q, gw); sm.configure(q); an.configure(q); fv.configure(q); dash.configure(q)
 try: init_db()
 except Exception as _e: print("DB INIT ERROR:", _e)
 
@@ -365,8 +373,9 @@ def text_from(fs):
 
 PRICE = int(os.getenv("PRICE", "79"))      # rupees per month for students
 PLAN_DAYS = 30
-OPEN_EP = {"admin_reset", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
-           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop", "admin_viewas_test"}
+OPEN_EP = {"admin_reset", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_sem_limits", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
+           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop", "admin_viewas_test",
+           "admin_identity", "admin_identity_card", "admin_identity_act"}
 _last_purge = [0.0, 0.0]
 
 def purge():
@@ -381,10 +390,10 @@ def purge():
     except Exception as e: print("purge error", str(e)[:150])
 
 # AI-heavy actions: at most AI_PER_MIN per user per minute (the gateway also enforces the daily per-user limit)
-AI_EP = {"new", "notes_refresh", "day_refresh", "ask", "pyq_refresh", "submit_desc", "retrain", "doubt", "ask_ai", "explain",
+AI_EP = {"faculty_syllabus_read", "faculty_test_make", "semester_read", "battle_explain", "battle_ask", "new", "notes_refresh", "day_refresh", "ask", "pyq_refresh", "submit_desc", "retrain", "doubt", "ask_ai", "explain",
          "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new"}
 AI_PER_MIN = int(os.getenv("AI_PER_MIN", "6"))
-UPLOAD_EP = {"pay", "admin_settings"}
+UPLOAD_EP = {"pay", "admin_settings"}      # identity cards, doubts, memos and test photos have their own limits
 
 @app.before_request
 def gate():
@@ -405,7 +414,7 @@ def gate():
             flash("You are asking the AI very fast. Please wait a minute and try again.", "err"); return redirect(sec.safe_back(url_for("home")))
         note_fail(key)
     now = time.time()
-    if now - _last_purge[0] > 600: _last_purge[0] = now; purge()
+    if now - _last_purge[0] > 600: _last_purge[0] = now; purge(); fv.sweep()
     if session.get("imp") and not is_admin():          # admin session ended: the "view as" ends with it
         for k in ("uid", "imp", "imp_name", "nc"): session.pop(k, None)
         g.pop("u", None)
@@ -416,8 +425,6 @@ def gate():
     if u:
         if u.get("suspended"):
             session.clear(); flash("Your account is suspended. Please contact the admin.", "err"); return redirect(url_for("login"))
-        if is_faculty(u) and u.get("verified") is False:
-            session.clear(); flash("Your faculty account is awaiting admin verification.", "err"); return redirect(url_for("flogin"))
         if not is_faculty(u) and u.get("pay_status") == "approved" and u.get("access") == "paid" and not u.get("sub_ok"):
             q("update users set pay_status='expired' where id=? and access='paid' and paid_until <= localtimestamp", (u["id"],))   # month is over: lock until renewed
             g.u = dict(u, pay_status="expired")
@@ -426,6 +433,8 @@ def gate():
             session.clear(); flash("This device is not registered for your account. Please log in again.", "err"); return redirect(url_for("login"))
         if not dv["sess_token"] or session.get("tok") != dv["sess_token"]:
             session.clear(); flash("You were logged out here (you logged out, or changed your password on another device). Please log in again.", "err"); return redirect(url_for("login"))
+        r_ = identity.gate(u, ep)                      # identity check first, then the authenticator: neither can be skipped
+        if r_ is not None: return r_
         if not is_faculty(u) and now - session.get("nr", 0) > 3600:
             session["nr"] = now
             try:

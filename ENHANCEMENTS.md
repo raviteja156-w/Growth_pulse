@@ -1,0 +1,122 @@
+# GrowthPulse enhancement: delivery notes (12 December 2026)
+
+## What changed for users
+
+| Area | Students | Teachers |
+|---|---|---|
+| Sign-up | Upload the college identity card; AI fills the form; status is Pending, Verified or Rejected | Same, approved by the admin |
+| Login | Google Authenticator code at every login, 8 recovery codes | Same |
+| Notes | Notes for the complete syllabus, unit by unit, every topic | Upload the syllabus of each subject |
+| Practice | Sets published by their own teachers | Write, paste, pick from the bank, or draft with AI; then publish |
+| Class test | 10 questions, instant score, answers after closing | Photo of the notes to a test; check it; start it |
+| Winners | | Top 3 with scores on the dashboard |
+| Results | Semester Analyzer, red / orange / green subjects, comparison of semesters | Not visible (private to the student) |
+| Weak subjects | Weak Subject Battle: topic explanation, follow-up questions, progress | |
+| Doubts | Attach files, see the status and the teacher's solution | See the student's ID, attach a solution file |
+| Dashboard | New design with pictures, insights and badges | A separate design: work desk |
+
+Removed from the screens: Daily Challenge, random practice, leaderboard and the Attendance Tracker. Their old records are still in the database.
+
+## First login after the update
+
+Every existing teacher and student keeps the same account and password. At the next login they must set up Google Authenticator once, then type a code at every login. Existing accounts stay "verified"; the identity card is asked only from new sign-ups. Tell the college before deploying, because everyone needs the Google Authenticator app.
+
+Lost phone: use a recovery code, or ask for a reset. A teacher resets their own students; the admin resets teachers.
+
+## Database
+
+No manual migration. At start-up the app runs `create table if not exists` and `add column if not exists`; nothing is dropped or emptied.
+
+Checked by creating a database with the live version, adding records, then starting the new version on it: 52 old tables, all columns, all row counts and all users unchanged.
+
+New tables (20): `identity_docs`, `user_totp`, `recovery_codes`, `totp_resets`, `temp_files`, `class_syllabi`, `notes_parts`, `practice_sets`, `practice_questions`, `practice_attempts`, `faculty_ai_log`, `class_tests`, `class_test_questions`, `class_test_subs`, `class_test_winners`, `sem_reports`, `sem_subjects`, `battle_topics`, `battle_chat`, `topic_lessons`.
+
+## Environment variables
+
+Nothing new is required. One optional variable: `CLEANUP_SECONDS` (default 300) is how often expired files and tests are cleaned. `SECRET_KEY`, `DATABASE_URL`, `GROQ_API_KEY`, `ADMIN_*` and `SUPABASE_*` are used as before. There are no new Python packages.
+
+Red and green limits for the Semester Analyzer (50% and 75%) are changed in Admin, under "Semester result colours".
+
+## Automatic deletion
+
+| What | When |
+|---|---|
+| Doubt attachments, solution files, marks memos, notes photos, syllabus uploads | 24 hours after upload |
+| Class test questions, answers and scores | 8 hours after the test closes; Top 3 names and scores stay |
+| Identity cards | Never by the clean-up; only when replaced or the account is deleted |
+
+Times are stored in the database, so a restart does not matter. An expired file cannot be opened even if the clean-up has not run yet.
+
+## Run locally
+
+```powershell
+pip install -r requirements.txt
+```
+```powershell
+copy .env.example .env
+```
+```powershell
+python app.py
+```
+
+Open http://127.0.0.1:5000.
+
+Tests need a LOCAL PostgreSQL database because they delete data:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres@localhost:55432/gp?sslmode=disable"; python tests/run_all.py
+```
+
+After changing templates, rebuild the styles with `npm run build` inside `tailwind/`.
+
+## Deploy
+
+1. Take a Supabase backup.
+2. Merge the branch `app-enhancements` into `main`. Render deploys by itself with the same start command.
+3. Open the admin page and check that users and classes are there.
+4. Log in as one teacher and one student and set up the authenticator.
+
+To go back, redeploy the previous commit on Render. The new tables do no harm to the old version.
+
+## What was tested
+
+Run `python tests/run_all.py`: 18 suites against a local PostgreSQL database with the AI replies faked.
+
+- Identity and login: sign-up, approval, rejection, authenticator, recovery codes, reset, who may open a card
+- Syllabus to complete notes, including stopping halfway and continuing
+- Practice: make, publish, answer, result, privacy
+- Class test: photo, 10 questions, timer, score, Top 3 with ties, deletion after 8 hours
+- Semester Analyzer: memo, correction, report, history, comparison, privacy
+- Weak Subject Battle: topics, explanation, follow-up, progress
+- Doubts with files in both directions; 24-hour deletion; identity cards left alone
+- All earlier features: notifications, jobs, admin, analytics, 4,000-student queries, security
+
+Also opened in a browser at phone and desktop size with a sample class of 30 students.
+
+## Honest limitations
+
+- **AI reading of real cards, memos and handwriting was not tried**, because this computer has no AI key. Try one real card, one memo and one notes photo after deploying. If AI fails, the person can type the details.
+- **AI does not prove that a card is genuine.** A teacher or the admin must look at it and press Verify.
+- **AI questions can be wrong.** A class test cannot start until the teacher confirms checking it.
+- **Free AI limits are shared.** Complete notes for a long syllabus use many requests. Finished notes are shared with the class, so this is paid only once, but many teachers starting together will have to wait.
+- **Sleeping server.** On Render's free plan the clean-up stops while the app sleeps and catches up when it wakes.
+- **Storage.** Identity photos are reduced to roughly 100 to 200 KB, so 4,000 cards need about 0.4 to 0.8 GB. Use the private Supabase bucket (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`); the 500 MB free database is too small for them. PDF cards are not reduced.
+- **Authenticator secrets** are in the database, readable by anyone with the database password or the Supabase service key. Keep those private.
+- **Pictures are original drawings**, not photographs, so there is no copyright question and they load fast. To use your own, replace the files in `static/img/`.
+- Semester reports are never shown to teachers; their performance table uses practice and internal marks.
+
+## Files
+
+**New modules:** `file_vault.py`, `identity.py`, `syllabus.py`, `practice_sets.py`, `class_tests.py`, `semester.py`, `dash.py`
+
+**New templates:** `_upload`, `_win`, `verify`, `totp`, `identity_check`, `faculty_doubt`, `faculty_syllabus`, `faculty_syllabus_edit`, `faculty_practice`, `faculty_practice_set`, `faculty_tests`, `faculty_test`, `class_test`, `class_test_list`, `semester`, `semester_review`, `semester_view`, `battle`, `battle_subject`, `battle_topic`
+
+**New static files:** `static/upload.js`, `static/scan.js`, `static/img/` (student, faculty, jobs, notes, practice, semester)
+
+**New tests:** `test_identity`, `test_files`, `test_syllabus`, `test_practice`, `test_semester`
+
+**Changed Python:** `app.py`, `core.py`, `routes_account.py`, `routes_admin.py`, `routes_faculty.py`, `routes_study.py`, `faculty_module.py`, `notes_generator.py`, `ai_content.py`, `opportunities.py`, `analytics.py`, `storage_manager.py`
+
+**Changed templates:** `_acct`, `admin`, `auth`, `base`, `dashboard`, `faculty`, `faculty_class`, `faculty_work`, `fpending`, `hub`, `manage_opps`, `notes_gen`, `notes_lib`, `opportunities`, `practice`, `profile`, `quiz`, `study`, `tracker`
+
+**Changed styles and tests:** `static/app.css`, `static/tw.css`, `tests/run_all.py`, `test_faculty`, `test_jobs_admin`, `test_opps`, `test_part14`

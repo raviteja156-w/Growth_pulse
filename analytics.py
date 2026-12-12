@@ -98,8 +98,8 @@ def overview(extra=None):
                     (select count(*) from payments where status='pending') payments,
                     (select count(*) from opportunities where status='pending') opps,
                     (select count(*) from opportunities where status='approved' and coalesce(reports,0) > 0) reported,
-                    (select count(*) from class_doubts where status='open') doubts,
-                    (select coalesce(max(extract(epoch from localtimestamp - created))/3600, 0)::int from class_doubts where status='open') doubt_oldest_h,
+                    (select count(*) from class_doubts where status in ('open','review')) doubts,
+                    (select coalesce(max(extract(epoch from localtimestamp - created))/3600, 0)::int from class_doubts where status in ('open','review')) doubt_oldest_h,
                     (select count(*) from jobs where status='error' and created > localtimestamp - interval '1 day') builds_failed,
                     (select count(*) from jobs where status in ('queued','running')) builds_running""")
     content = _one("""select (select count(*) from materials) materials, (select coalesce(sum(downloads),0) from materials) downloads,

@@ -103,8 +103,9 @@ def read(fid):
 def text_of(fid, limit=60_000):
     """Plain text of a stored PDF / Word / text file (for the AI assistant). '' if none."""
     got = read(fid)
-    if not got: return ""
-    data, _, ext = got
+    return text_of_bytes(got[0], got[2], limit) if got else ""
+
+def text_of_bytes(data, ext, limit=60_000):
     try:
         import io
         if ext == "pdf":
@@ -112,12 +113,13 @@ def text_of(fid, limit=60_000):
             return "\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(data)).pages[:60])[:limit]
         if ext == "txt": return data.decode("utf-8", "ignore")[:limit]
         if ext in ("docx", "pptx"):
-            import zipfile
+            import html, zipfile
             z = zipfile.ZipFile(io.BytesIO(data)); out = []
             names = ["word/document.xml"] if ext == "docx" else sorted(n for n in z.namelist() if re.match(r"ppt/slides/slide\d+\.xml$", n))
             for n in names[:80]:
                 xml = z.read(n).decode("utf-8", "ignore")
-                out.append(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"</(w:p|a:p)>", "\n", xml))))
+                txt = re.sub(r"<[^>]+>", "", re.sub(r"<(w:tab|w:br|a:br)\b[^>]*>", " ", re.sub(r"</(w:p|a:p)>", "\n", xml)))      # one line per paragraph
+                out.append(re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t\r]+", " ", html.unescape(txt))).strip())
             return "\n".join(out)[:limit]
     except Exception as e: print("text extract", str(e)[:150])
     return ""

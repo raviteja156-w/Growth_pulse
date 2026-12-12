@@ -99,35 +99,11 @@ check("missing answers: 'Maybe' and what was not answered", "Maybe: check detail
 v, why = OP.check_rules({"years": [1]}, {"year": "3"}); v2, _ = OP.check_rules({}, {})
 check("rule engine: wrong year is no; no rules is maybe", v == "no" and v2 == "maybe")
 
-# ---------- question bank, daily challenge, leaderboard ----------
-r = anil.get("/practice/daily", follow_redirects=True)
-check("daily challenge waits for at least 5 questions", "at least 5 practice questions" in txt(r))
+# ---------- question bank (teachers pick from it); the daily challenge and leaderboard are gone ----------
 bank = "\n\n".join("Q: What is %d + %d?\nA) %d\nB) %d\nC) %d\nD) %d\nAnswer: B\nWhy: Add them.\nTopic: Addition" % (i, i, i, 2 * i, 3 * i, 4 * i) for i in range(1, 13))
 r = fac.post("/faculty/opportunities", data=dict(act="questions", category="aptitude", text=bank + "\n\nQ: broken block without options\n\n" + bank.split("\n\n")[0]), follow_redirects=True)
 check("bulk add: 12 added, the duplicate and the broken block are skipped", one("select count(*) n from question_bank")["n"] == 12 and "12 question(s) added" in txt(r) and "1 block(s) not in the right format" in txt(r))
-r = anil.get("/practice/daily"); t = txt(r)
-check("daily challenge shows 10 questions without the answers", t.count('type="radio"') == 40 and "Add them." not in t and "data-a=" not in t)
-ids_a = [l.split('value="')[1].split('"')[0] for l in t.split('name="ids"')[1:]]
-ids_b = [l.split('value="')[1].split('"')[0] for l in txt(bala.get("/practice/daily")).split('name="ids"')[1:]]
-check("everyone gets the same questions today", ids_a == ids_b and len(ids_a) == 10)
-ans = {"q%s" % i: "1" for i in ids_a[:7]}; ans.update({"q%s" % i: "0" for i in ids_a[7:]})
-r = anil.post("/practice/daily", data=dict(day=D(0), **ans))
-check("answers checked on the server and the score saved", "7 / 10" in txt(r) and one("select score from quiz_attempts where user_id=?", (ANIL,))["score"] == 7)
-r = anil.post("/practice/daily", data=dict(day=D(0), **{k: "1" for k in ans}), follow_redirects=True)
-check("only one try per day", one("select score from quiz_attempts where user_id=?", (ANIL,))["score"] == 7 and "already played" in txt(r))
-r = bala.post("/practice/daily", data=dict(day=D(-1), **ans), follow_redirects=False)
-check("an answer sheet from another day is not accepted", one("select count(*) n from quiz_attempts where user_id=?", (user("bala@x.in")["id"],))["n"] == 0)
-bala.post("/practice/daily", data=dict(day=D(0), **{k: "1" for k in ans}))
-r = anil.get("/practice"); t = txt(r)
-check("leaderboard: others by first name + initial, me as 'You', ranked by points", "Bala R." in t and "You" in t and t.index("Bala R.") < t.index(">You<") and "day streak" in t)
-check("full names and emails never appear on the leaderboard", "Bala Reddy" not in t and "bala@x.in" not in t)
-bala.post("/practice/leaderboard/privacy", data=dict(hide="1"))
-check("a student can hide their name", "Bala R." not in txt(anil.get("/practice")) and "A student" in txt(anil.get("/practice")))
-r = anil.get("/practice/aptitude"); pids = [l.split('value="')[1].split('"')[0] for l in txt(r).split('name="ids"')[1:]]
-n0 = one("select count(*) n from quiz_attempts")["n"]
-r = anil.post("/practice/aptitude", data=dict(ids=pids, **{"q%s" % i: "1" for i in pids}))
-check("section practice is graded on the server and not stored", "10 / 10" in txt(r) and one("select count(*) n from quiz_attempts")["n"] == n0)
-check("unknown practice section is 404", anil.get("/practice/hacking").status_code == 404)
+check("no daily challenge, random section or leaderboard is left", all(anil.get(p).status_code == 404 for p in ("/practice/daily", "/practice/aptitude")) and "aily challenge" not in txt(anil.get("/practice")) + txt(anil.get("/dashboard")) + txt(anil.get("/hub/govt")))
 
 # ---------- hubs ----------
 r = adm.post("/admin/opportunities", data=dict(act="resource", area="govt", title="Evil", url="javascript:alert(1)"), follow_redirects=True)
@@ -135,26 +111,18 @@ check("hub links must be http(s)", one("select count(*) n from resources")["n"] 
 adm.post("/admin/opportunities", data=dict(act="resource", area="govt", title="TSPSC official website", url="https://www.tspsc.gov.in", description="Notifications and syllabus"))
 adm.post("/admin/opportunities", data=dict(act="save", kind="govt_exam", title="Group 4 notification", link="https://www.tspsc.gov.in/g4", deadline=D(15)))
 t = txt(anil.get("/hub/govt"))
-check("government exam hub shows exam notifications, links and practice", "Group 4 notification" in t and "TSPSC official website" in t and "Quantitative aptitude" in t)
+check("government exam hub shows exam notifications, links and practice", "Group 4 notification" in t and "TSPSC official website" in t and "published by your teachers" in t)
 check("placement hub shows the internship, not the exam", "Data entry internship" in txt(anil.get("/hub/placement")) and "Group 4" not in txt(anil.get("/hub/placement")))
 check("unknown hub is 404", anil.get("/hub/nope").status_code == 404)
 
-# ---------- tracker ----------
-check("attendance maths: 30/45 needs 15 more; 40/45 can miss 8", OP.attendance_plan(30, 45)["need"] == 15 and OP.attendance_plan(40, 45)["can_miss"] == 8 and OP.attendance_plan(0, 0)["pct"] is None)
-anil.post("/tracker", data=dict(kind="attendance", subject="Python Programming", got="30", total="45"))
-t = txt(anil.get("/tracker"))
-check("own attendance entry with the 75% plan", "66.7%" in t and "attend the next 15 in a row" in t)
-anil.post("/tracker", data=dict(kind="attendance", subject="python programming", got="40", total="45"))
-check("a new attendance entry replaces the old one for that subject", one("select count(*) n from my_records where user_id=? and kind='attendance'", (ANIL,))["n"] == 1 and "can miss 8" in txt(anil.get("/tracker")))
-r = anil.post("/tracker", data=dict(kind="marks", subject="Python Programming", label="Slip test", got="30", total="25"), follow_redirects=True)
+# ---------- internal marks ----------
+r = anil.post("/marks", data=dict(subject="Python Programming", label="Slip test", got="30", total="25"), follow_redirects=True)
 check("got more than total is refused", "can&#39;t be more" in txt(r) and one("select count(*) n from my_records where kind='marks'")["n"] == 0)
-anil.post("/tracker", data=dict(kind="marks", subject="Python Programming", label="Slip test", got="18", total="25"))
+anil.post("/marks", data=dict(subject="Python Programming", label="Slip test", got="18", total="25"))
 rid = one("select id from my_records where kind='marks'")["id"]
-bala.post("/tracker", data=dict(delete=str(rid)))
-check("another student cannot delete my entry; it is private to me", one("select 1 from my_records where id=?", (rid,)) is not None and "18/25" not in txt(bala.get("/tracker")) and "18/25" in txt(anil.get("/tracker")))
-fac.post(f"/faculty/class/{cls['id']}/attendance", data=dict(day=D(0), subject="Python Programming", present=[str(ANIL)]))
-t = txt(anil.get("/tracker"))
-check("official attendance shown separately from own entries", t.index("Official") < t.index("100.0%") < t.index("My own entries") and "72%" in t)
-check("faculty and logged-out users cannot open student pages", fac.get("/tracker").status_code == 302 and client().get("/opportunities").status_code == 302)
+bala.post("/marks", data=dict(delete=str(rid)))
+check("another student cannot delete my entry; it is private to me", one("select 1 from my_records where id=?", (rid,)) is not None and "18/25" not in txt(bala.get("/marks")) and "18/25" in txt(anil.get("/marks")))
+t = txt(anil.get("/tracker", follow_redirects=True)); check("the old address opens the marks page, without attendance", "Internal marks" in t and "ttendance" not in t)
+check("faculty and logged-out users cannot open student pages", fac.get("/marks").status_code == 302 and client().get("/opportunities").status_code == 302)
 check("RLS on the new tables", all(r["relrowsecurity"] for r in A.q("select relrowsecurity from pg_class where relname in ('opportunities','opportunity_reports','question_bank','quiz_attempts','resources','my_records')")))
 print(f"\nALL {passed} CHECKS PASSED")

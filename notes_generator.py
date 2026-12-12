@@ -9,6 +9,7 @@ Database first, AI last:
 * Only shareable input goes in: subject, unit, topics, level. No personal concern, mood or weak-topic data, so the library holds no private data.
 * `bookmarks` is the per-user "My notes" list (kind='notes'); it is generic so later features can bookmark other things."""
 import hashlib, json, re, threading, time
+from concurrent.futures import ThreadPoolExecutor
 
 _q = None
 _find = _make = _aj = None
@@ -27,6 +28,12 @@ SCHEMA = [
     """create table if not exists bookmarks(user_id integer not null references users(id) on delete cascade, kind text not null, ref_id bigint not null,
        created timestamp default current_timestamp, primary key(user_id, kind, ref_id))""",
     "alter table jobs add column if not exists ref_id bigint",
+    "alter table jobs add column if not exists beat timestamp",
+    # full-syllabus notes: which class syllabus they follow, and the topics already written (so an interrupted run continues instead of starting again)
+    "alter table notes_library add column if not exists syllabus_id bigint",
+    "alter table notes_library add column if not exists is_full boolean default false",
+    "create index if not exists i_lib_syl on notes_library(syllabus_id)",
+    """create table if not exists notes_parts(lib_key text not null, n integer not null, notes text not null, created timestamp default current_timestamp, primary key(lib_key, n))""",
 ]
 LEVELS = ("simple", "detailed")
 EXAM = "Semester Exam"
@@ -136,6 +143,114 @@ def generate(req, uid, step=lambda t: None, refresh=False):
                 req["syllabus_version"], notes, meta, json.dumps(qs), shash, uid), one=True)
         return r["id"]
 
+# ---------------- complete-syllabus notes ----------------
+class Partial(RuntimeError):
+    """Some topics are still missing. What is written so far is kept; the next try continues from there."""
+
+WORDS_TOTAL = 10_500      # about 25 to 30 printed pages of notes
+WAIT = 20                 # seconds before asking again when the AI service is busy
+def words(t): return len((t or "").split())
+
+def full_request(s, unit=None, level="detailed", with_q=True, course_name=""):
+    """Notes for EVERY topic of a syllabus (or of one unit). `s` is a syllabus row from syllabus.py. Returns (req, error)."""
+    level = level if level in LEVELS else "detailed"; units = s["units"]
+    if unit:
+        units = [u for u in units if u["no"] == unit]
+        if not units: return None, "That unit does not exist."
+    def key(us): return hashlib.sha1(json.dumps(["full", norm(s["subject_name"]), [[norm(u["title"]), [norm(t) for t in u["topics"]]] for u in us], level, bool(with_q)]).encode()).hexdigest()
+    topics = []
+    for u in units: topics += [dict(n=len(topics) + i, unit=u["no"], unit_title=u["title"], name=t) for i, t in enumerate(u["topics"])]
+    return dict(full=True, lib_key=key(units), whole_key=key(s["units"]), subject_id=s.get("subject_id"), syllabus_id=s.get("id"), unit_no=unit, subject=s["subject_name"], course_name=course_name or "",
+                topic="Unit %d: %s" % (unit, units[0]["title"]) if unit else "Complete syllabus", names=[u["title"] for u in units][:12], topics=topics, level=level, with_q=bool(with_q),
+                syllabus_version=s.get("version") or 0), None
+
+def per_topic(n, level):
+    """Words for each topic: the whole comes to 25-30 pages for a normal syllabus, less for a small one, and no topic is ever left out of a big one."""
+    return 90 if level == "simple" else max(170, min(450, WORDS_TOTAL // max(1, n)))
+
+def write_topics(req, unit_title, todo, n_words, ref):
+    """One AI call for a few topics of one unit. Returns {n: notes}."""
+    from ai_content import NOTE_STYLE, STYLE, MATH_STYLE, clean
+    d = _aj(f"""You are a senior professor writing complete semester-exam notes for '{req['subject']}' ({req['course_name'] or 'degree college'}).
+UNIT: {unit_title}
+TOPICS TO WRITE, all of them, in this order: {json.dumps([dict(n=t['n'], topic=t['name']) for t in todo], ensure_ascii=False)}
+{'REFERENCE (from professor pages; may contain errors, use only what is correct and on the topic):' + chr(10) + ref[:5000] if ref else ''}
+For EVERY topic write about {n_words} words that a student can study alone and write in the exam. Give each part its own line starting with its label:
+Definition: the exact exam definition
+Explanation: what it means, how it works, its types, parts, steps or rules, in order (this is the longest part)
+Example: one clear worked or real example
+Applications: where it is used
+Important: the concepts and formulas that must not be forgotten
+Exam points: what examiners ask and what earns full marks
+Leave out a label only when it does not fit the topic. Stay inside this syllabus. No filler, no repetition, no introduction about the notes, no diagrams and no mention of diagrams.
+Never invent facts, figures or names.
+{NOTE_STYLE}
+{STYLE}
+{MATH_STYLE}
+Return JSON only: {{"topics":[{{"n":number from the list,"notes":"lines separated by newline characters"}}]}}""", min(7500, 900 + int(len(todo) * n_words * 2.1)), task="notes")
+    got = {}
+    for t in (d.get("topics") if isinstance(d, dict) else d if isinstance(d, list) else []) or []:
+        if isinstance(t, dict) and str(t.get("n", "")).isdigit() and str(t.get("notes") or "").strip(): got[int(t["n"])] = clean(str(t["notes"])).strip()
+    return {t["n"]: got[t["n"]] for t in todo if t["n"] in got}
+
+def generate_full(req, uid, step=lambda t: None, redo_unit=None):
+    """Write notes for every topic, a few at a time. Each finished topic is stored at once. The library row is made only when NO topic is missing."""
+    with _lock(req["lib_key"]):
+        key = req["lib_key"]; topics = req["topics"]; old = _q("select * from notes_library where lib_key=?", (key,), one=True)
+        if old and old["status"] == "ready" and not redo_unit: return old["id"]
+        if not topics: raise RuntimeError("no topics")
+        have = {r["n"]: r["notes"] for r in _q("select n, notes from notes_parts where lib_key=? and created > localtimestamp - interval '14 days'", (key,))}
+        def keep(n, notes): _q("insert into notes_parts(lib_key, n, notes) values(?,?,?) on conflict(lib_key, n) do update set notes=excluded.notes, created=localtimestamp", (key, n, notes)); have[n] = notes
+        if old and redo_unit:      # "write this unit again": every other topic stays as it is
+            for i, t in enumerate(parsed(old)["topics"]):
+                if i < len(topics) and t.get("unit") != redo_unit and i not in have: keep(i, t["notes"])
+        elif req["unit_no"] and not have:      # the complete syllabus was already written: take this unit from it
+            whole = lookup(req["whole_key"])
+            if whole:
+                mine = [t for t in parsed(whole)["topics"] if t.get("unit") == req["unit_no"]]
+                if [norm(t["name"]) for t in mine] == [norm(t["name"]) for t in topics]:
+                    for t, m in zip(topics, mine): keep(t["n"], m["notes"])
+        nw = per_topic(len(topics), req["level"]); size = max(1, min(8, 1500 // nw)); total = len(topics)
+        sources, ref = [], ""
+        if len(have) < total:
+            step("Looking for professor notes on this syllabus…")
+            try: sources, ref = _find(req["subject"], req["course_name"], EXAM, req["names"], use_cache=True)
+            except Exception as e: print("full notes sources", str(e)[:120])
+        groups = []
+        for u in dict.fromkeys(t["unit"] for t in topics):
+            left = [t for t in topics if t["unit"] == u and t["n"] not in have]
+            groups += [left[i:i + size] for i in range(0, len(left), size)]
+        def show(): step("Writing the notes: %d of %d topics done…" % (len(have), total))
+        def run(group):
+            for attempt in range(4):
+                todo = [t for t in group if t["n"] not in have]
+                if not todo: return
+                try:
+                    for n, notes in write_topics(req, todo[0]["unit_title"], todo, nw, ref or "").items():
+                        if words(notes) >= (nw * 0.4 if attempt < 2 else 35): keep(n, notes)      # too short = not covered, ask again
+                    show()
+                except Exception as e:
+                    print("full notes part", str(e)[:150])
+                    if attempt < 3: step("The AI service is busy. Waiting, then continuing: %d of %d topics done…" % (len(have), total)); time.sleep(WAIT)
+        show()
+        with ThreadPoolExecutor(2) as ex: list(ex.map(run, groups))
+        if len(have) < total:
+            if not have: raise RuntimeError("AI returned no notes")
+            raise Partial("%d of %d topics are written and saved. The AI service stopped before the rest. Ask for the same notes again and it continues from here." % (len(have), total))
+        items = [dict(name=t["name"], notes=have[t["n"]], unit=t["unit"], unit_title=t["unit_title"], confidence="medium", links=[]) for t in topics]
+        qs = []
+        if req["with_q"]:
+            step("Writing important exam questions from the notes…"); cutn = max(150, 9000 // total)
+            try: qs = important_questions(req["subject"], req["course_name"], [dict(name=i["name"], notes=i["notes"][:cutn]) for i in items], req["level"])
+            except Exception as e: print("important questions", str(e)[:150])
+        nword = sum(words(i["notes"]) for i in items)
+        meta = json.dumps(dict(status="full", sources=sources, compared=len(sources), corrections=[], unsure=[], words=nword, pages=max(1, round(nword / 380)), topics=total, units=len({i["unit"] for i in items})))
+        lid = _q("""insert into notes_library(lib_key, subject_id, syllabus_id, is_full, unit_no, subject, course_name, topic, level, with_q, syllabus_version, notes, meta, questions, created_by)
+                    values(?,?,?,true,?,?,?,?,?,?,?,?,?,?,?) on conflict(lib_key) do update set notes=excluded.notes, meta=excluded.meta, questions=excluded.questions, syllabus_id=excluded.syllabus_id,
+                    syllabus_version=excluded.syllabus_version, status='ready', updated=localtimestamp returning id""",
+                 (key, req["subject_id"], req["syllabus_id"], req["unit_no"], req["subject"], req["course_name"], req["topic"], req["level"], req["with_q"], req["syllabus_version"], json.dumps(items), meta, json.dumps(qs), uid), one=True)["id"]
+        _q("delete from notes_parts where lib_key=?", (key,)); return lid
+
 def outdate_subject(subject_id):
     """Called when a subject's units change: its library copies are no longer served (students who saved them see a notice)."""
     _q("update notes_library set status='outdated', updated=localtimestamp where subject_id=? and status='ready'", (subject_id,))
@@ -148,10 +263,10 @@ def saved(uid):
     return _q("""select l.id, l.subject, l.topic, l.level, l.status, l.updated, b.created as saved_at from bookmarks b join notes_library l on l.id=b.ref_id
                  where b.user_id=? and b.kind='notes' order by b.created desc limit 100""", (uid,))
 
-def popular(subject_ids, limit=8):
-    if not subject_ids: return []
-    return _q("""select id, subject, topic, level, hits, updated from notes_library where status='ready' and subject_id = any(?)
-                 order by hits desc, updated desc limit ?""", (list(subject_ids), limit))
+def popular(subject_ids, syllabus_ids=(), limit=8):
+    if not subject_ids and not syllabus_ids: return []
+    return _q("""select id, subject, topic, level, hits, updated from notes_library where status='ready' and (subject_id = any(?::int[]) or syllabus_id = any(?::bigint[]))
+                 order by hits desc, updated desc limit ?""", (list(subject_ids), list(syllabus_ids), limit))
 
 def generated_today(uid):
     return _q("select count(*) n from jobs where user_id=? and kind='notes' and status<>'error' and created >= current_date", (uid,), one=True)["n"]
@@ -159,6 +274,7 @@ def generated_today(uid):
 def cleanup(days=180):
     """Shared copies nobody saved and nobody opened for `days` days are removed; saved notes are never deleted."""
     try:
+        _q("delete from notes_parts where created < localtimestamp - interval '14 days'")
         _q("""delete from notes_library l where l.last_used < localtimestamp - (? * interval '1 day')
               and not exists (select 1 from bookmarks b where b.kind='notes' and b.ref_id=l.id)""", (days,))
         _q("delete from bookmarks b where b.kind='notes' and not exists (select 1 from notes_library l where l.id=b.ref_id)")

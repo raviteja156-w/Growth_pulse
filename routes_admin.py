@@ -1,8 +1,10 @@
 """Hidden admin: payments, users, purge, settings, AI gateway, notifications, academics and audit log.
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
+import semester as se
 import academics as ac
 import analytics as an
 import core
+import file_vault as fv
 import jobs
 import ai_gateway as gw
 import hmac
@@ -88,7 +90,7 @@ def admin_reset():
         if request.form.get("phrase", "").strip() != RESET_PHRASE: flash(f"Type {RESET_PHRASE} exactly to confirm.", "err"); return redirect(url_for("admin_reset"))
         if not admin_code_ok(request.form.get("code")): flash("Wrong or already-used authenticator code.", "err"); return redirect(url_for("admin_reset"))
         counts = {t: q(f'select count(*) n from "{t}"', one=True)["n"] for t in wipe}
-        gone = sm.delete_all()                                            # uploaded files in Supabase Storage first (the list lives in `files`)
+        gone = fv.delete_all() + sm.delete_all()                                            # uploaded files in Supabase Storage first (the list lives in `files`)
         if wipe: q("truncate " + ", ".join(f'"{t}"' for t in wipe) + " restart identity cascade")
         sec.audit("data_reset", detail=f"rows removed: {sum(counts.values())} in {len(wipe)} tables; storage files: {gone}", actor="admin", role="admin")
         for k in list(session.keys()):
@@ -120,7 +122,7 @@ def admin():
     u_pages = max(1, -(-u_total // USERS_PER_PAGE))
     try: up = min(max(1, int(request.args.get("up", 1))), u_pages)
     except ValueError: up = 1
-    users = q("""select id,name,email,phone,pay_status,access,suspended,last_seen,role,verified,paid_until,(select count(*) from devices d where d.user_id=users.id) as dev_count,
+    users = q("""select id,name,email,phone,pay_status,access,suspended,last_seen,role,verified,paid_until,id_status,totp_on,(select count(*) from devices d where d.user_id=users.id) as dev_count,
                  (select c.course||' · '||c.code from classes c where c.id=users.class_id) as class_label,
                  coalesce(last_seen > localtimestamp - interval '10 minutes', false) as online from users """ + where +
               " order by last_seen desc nulls last, id desc limit ? offset ?", args + (USERS_PER_PAGE, (up - 1) * USERS_PER_PAGE))
@@ -128,7 +130,8 @@ def admin():
               from payments p join users u on u.id=p.user_id order by p.id desc limit 100""")
     classes = q("""select c.id,c.course,c.code,c.subjects,f.name as fname,f.email as femail,(select count(*) from users s where s.class_id=c.id) as n
                    from classes c left join users f on f.id=c.faculty_id order by c.id desc""")
-    return render_template("admin.html", uq=uq, up=up, u_pages=u_pages, u_total=u_total, pending_fac=pending_fac, classes=classes, cfg=pay_cfg(), ps=ps, users=users, st=st, money=money["total"], money_month=money["this_month"], subs=subs, paid_n=paid_n, pend_n=pend_n, price=PRICE)
+    id_wait = q("select (select count(*) from identity_docs where status='pending') + (select count(*) from totp_resets) n", one=True)["n"]
+    return render_template("admin.html", sem_limits=se.limits(), id_wait=id_wait, uq=uq, up=up, u_pages=u_pages, u_total=u_total, pending_fac=pending_fac, classes=classes, cfg=pay_cfg(), ps=ps, users=users, st=st, money=money["total"], money_month=money["this_month"], subs=subs, paid_n=paid_n, pend_n=pend_n, price=PRICE)
 
 @app.route("/admin/<int:pid>/<act>", methods=["POST"])
 def admin_act(pid, act):
@@ -157,7 +160,8 @@ def admin_user(uid, act):
            "grant": "pay_status='approved', access='free', suspended=false", "revoke": "pay_status='none', access=''",
            "resetdevice": "device_id=''"}.get(act)
     if act == "approvefac":
-        q("update users set verified=true where id=? and role='faculty'", (uid,))
+        q("update users set verified=true, id_status='verified' where id=? and role='faculty'", (uid,))
+        q("update identity_docs set status='verified', decided_by='admin', decided_at=localtimestamp where user_id=?", (uid,))
         nt.notify("Your faculty account is approved", "Add the course you teach and share the class code with your students.", kind="account",
                   user_id=uid, link="/faculty/class/new", dedupe_key=f"facok:{uid}")
         flash("Faculty approved. They can log in now.", "ok"); return redirect(url_for("admin") + "#faculty")
@@ -242,6 +246,7 @@ def admin_testmail():
 
 def delete_user(uid):
     """Remove a user and everything that belongs to them."""
+    fv.forget_user(uid)      # identity card + temporary files (the stored files, not only the rows)
     cids = [r["id"] for r in q("select id from courses where user_id=?", (uid,))]
     if cids:
         for t in ("lessons", "chats", "progress", "results", "iq", "topicx"): q(f"delete from {t} where course_id = any(?)", (cids,))
@@ -286,6 +291,14 @@ def admin_testpyq():
     try: srcs, raw = find_pyq(subject, course, "Semester Exam", dbg=D, use_cache=False)
     except Exception as e: D.append("find_pyq crashed: " + str(e)[:200])
     return render_template("admin_notes.html", subject=subject, D=D, srcs=srcs, raw=raw, groq_ok="Previous-year paper search (needs 4+ different websites to be strong)", secs=round(time.time() - t0, 1), what="previous-year papers")
+
+@app.route("/admin/semester-limits", methods=["POST"])
+def admin_sem_limits():
+    if not is_admin(): abort(404)
+    lo, hi = request.form.get("low", type=int), request.form.get("high", type=int)
+    if not lo or not hi or not 0 < lo < hi <= 100: flash("The red limit must be lower than the green limit, both between 1 and 100.", "err")
+    else: _setting("sem_low", lo); _setting("sem_high", hi); flash("Saved. New reports: red below %d%%, green from %d%%." % (lo, hi), "ok")
+    return redirect(url_for("admin") + "#limits")
 
 @app.route("/admin/settings", methods=["POST"])
 def admin_settings():

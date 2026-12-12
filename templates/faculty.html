@@ -1,15 +1,19 @@
-{% extends "base.html" %}{% from "_acct.html" import pwform, devices %}{% from "_ui.html" import icon %}{% block t %}Faculty dashboard · GrowthPulse{% endblock %}{% block c %}
-{% set nstud = classes|sum(attribute='n') %}{% set nsub = classes|map(attribute='subs')|map('length')|sum %}
-<section class="flex items-start justify-between gap-3 mt-2 fade-up">
-<div><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ me.name.split()[0] }}</h1><p class="text-sm text-slate-300 mt-0.5">Your classes, subjects and class codes.</p></div>
-<div class="flex gap-2 shrink-0"><a class="btn2 !min-h-0 !py-2.5" href="{{ url_for('faculty_papers') }}">{{ icon('book','w-4 h-4') }}<span class="hidden sm:inline">Question papers</span></a><a class="btn !min-h-0 !py-2.5" href="{{ url_for('faculty_class_new') }}">{{ icon('plus','w-4 h-4') }}<span class="hidden sm:inline">Add course</span></a></div></section>
-
-<section class="grid grid-cols-3 gap-3 mt-5">
-<div class="tile"><span class="ti">{{ icon('cap','w-4 h-4') }}</span><span class="tv">{{ classes|length }}</span><span class="tl">Classes</span></div>
-<div class="tile on"><span class="ti">{{ icon('users','w-4 h-4') }}</span><span class="tv">{{ nstud }}</span><span class="tl">Students</span></div>
-<div class="tile"><span class="ti">{{ icon('book','w-4 h-4') }}</span><span class="tv">{{ nsub }}</span><span class="tl">Subjects</span></div></section>
-
-<div class="grid md:grid-cols-2 gap-4 mt-5">
+{% extends "base.html" %}{% from "_acct.html" import pwform, devices, twofa, idbadge %}{% from "_ui.html" import icon %}{% from "_win.html" import podium %}{% block t %}Faculty dashboard · GrowthPulse{% endblock %}{% block c %}
+{% set nstud = classes|sum(attribute='n') %}{% set nsub = classes|map(attribute='subs')|map('length')|sum %}{% set N = d.nums %}
+<div class="fac">
+<section class="fac-head"><div class="min-w-0 flex-1"><p class="text-sm fac-mut">{{ me.designation or 'Faculty' }}{{ ', ' ~ me.dept_name if me.dept_name }}</p><h1 class="text-[1.8rem] md:text-[2.2rem] font-semibold leading-tight">Good {{ daypart }}, {{ me.name }}</h1>
+<dl class="fac-nums">{% for v, lb in [(classes|length,'class' if classes|length==1 else 'classes'),(nstud,'student' if nstud==1 else 'students'),(nsub,'subject' if nsub==1 else 'subjects'),(N.mats,'notes published'),(N.sets,'practice set' if N.sets==1 else 'practice sets')] %}<div><dt>{{ lb }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl></div><img src="{{ url_for('static',filename='img/faculty.svg') }}" alt="" width="420" height="300"></section>
+<div class="fac-grid"><nav class="fac-side" aria-label="Teaching tools">{% for e, ic, lb, k in [('faculty_tests','spark','Instant class test',0),('faculty_syllabus','book','Syllabus',d.syl.missing),('faculty_practice','check','Practice sets',0),('faculty_papers','file','Question papers',0),('faculty_verify','shield','Verify students',N.ids),('faculty_opps','rocket','Opportunities',0),('faculty_class_new','plus','Add course',0)] %}<a href="{{ url_for(e) }}">{{ icon(ic,'w-5 h-5') }}<span class="flex-1">{{ lb }}</span>{% if k %}<em>{{ k }}</em>{% endif %}</a>{% endfor %}</nav>
+<div class="min-w-0">
+<section class="fac-test"><div><h2 class="text-lg font-semibold">Test today's lesson in five minutes</h2><p class="text-sm fac-mut mt-0.5">Photo of the notes, 10 questions, your check, then the class answers on their phones.</p></div><a class="btn shrink-0" href="{{ url_for('faculty_tests') }}">Make a class test</a></section>
+{% if d.tests %}<div class="mt-3 space-y-2">{% for t in d.tests %}<a href="{{ url_for('faculty_test', tid=t.id) }}" class="fac-row"><span class="flex-1 min-w-0"><b class="block truncate text-sm">{{ t.topic }}</b><span class="block text-xs fac-mut truncate">{{ t.course }}</span></span><span class="text-xs shrink-0">{% if t.status=='open' %}Open until {{ t.closes_at.strftime('%I:%M %p') }} · {{ t.n }} in{% else %}Waiting for your check{% endif %}</span></a>{% endfor %}</div>{% endif %}
+<div class="grid lg:grid-cols-2 gap-4 mt-4">
+<section class="fac-card"><h2 class="font-semibold">Waiting for you</h2><div class="mt-2">{% for v, lb, href in [(N.doubts,'student doubts', '#doubts'),(N.grading,'submissions to mark', url_for('faculty_work', cid=classes[0].id, tab='assignments')),(N.ids,'identity cards to check', url_for('faculty_verify')),(d.syl.missing,'subjects without a syllabus', url_for('faculty_syllabus'))] %}<a href="{{ href }}" class="fac-line"><b class="{{ 'hot' if v }}">{{ v }}</b><span class="flex-1">{{ lb }}</span><span aria-hidden="true">→</span></a>{% endfor %}</div></section>
+<section class="fac-card" id="winners"><h2 class="font-semibold">Top 3 winners</h2>{% if d.wins %}<div class="mt-2 space-y-3">{% for w in d.wins %}{{ podium(w) }}{% endfor %}</div>{% else %}<p class="text-sm fac-mut mt-2">The best three students of every class test appear here when the test closes.</p>{% endif %}</section>
+<section class="fac-card" id="doubts"><h2 class="font-semibold">Student doubts</h2>{% for x in d.doubts %}<a href="{{ url_for('faculty_doubt', did=x.id) }}" class="fac-line"><span class="flex-1 min-w-0"><span class="block text-sm truncate">{{ x.question }}</span><span class="block text-xs fac-mut truncate">{{ x.name }} · {{ x.subject_name or x.course }}{% if x.n_files %} · {{ x.n_files }} file{{ '' if x.n_files==1 else 's' }}{% endif %}</span></span><span class="dst {{ x.status }}">{{ 'Submitted' if x.status=='open' else 'Under Review' }}</span></a>{% else %}<p class="text-sm fac-mut mt-2">No open doubts.</p>{% endfor %}</section>
+<section class="fac-card"><h2 class="font-semibold">Student performance</h2>{% if d.perf %}<table class="fac-tab"><thead><tr><th>Subject</th><th>Practice</th><th>Marks</th></tr></thead><tbody>{% for p in d.perf %}<tr><td><span class="block truncate">{{ p.subject_name }}</span><span class="block text-xs fac-mut">{{ p.course }} · {{ p.n }} student{{ '' if p.n==1 else 's' }}</span></td><td>{{ '%d%%'|format(p.practice) if p.practice is not none else '–' }}</td><td>{{ '%d%%'|format(p.marks) if p.marks is not none else '–' }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="text-sm fac-mut mt-2">Class averages appear once students practise or you enter marks.</p>{% endif %}</section></div>
+<h2 class="text-lg font-semibold mt-7" id="classes">Classes and class codes</h2>
+<div class="grid {{ 'xl:grid-cols-2' if classes|length > 1 }} gap-4 mt-3">
 {% for c in classes %}{% set open = c.active is not false %}
 <section class="g p-4 md:p-5 scroll-mt-20" id="c{{ c.id }}">
 <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="mini text-slate-400">{{ c.info.dept if c.info else 'Course' }}</div><h2 class="text-lg font-semibold truncate">{{ c.course }}</h2>
@@ -20,9 +24,9 @@
 <div class="flex gap-2 justify-center flex-wrap"><button type="button" class="chip" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ c.code }}');this.textContent='Copied'">Copy code</button>
 <button type="button" class="chip" onclick="var u=location.origin+'{{ url_for('register', code=c.code) }}';navigator.clipboard&&navigator.clipboard.writeText(u);this.textContent='Link copied'">Copy sign-up link</button>
 <form method="post" action="{{ url_for('faculty_class_joining',cid=c.id) }}" onsubmit="return confirm({{ ('Close this code? Students already in the class are not affected, but nobody new can join.' if open else 'Open this code again for new students?')|tojson|forceescape }})"><button class="chip">{{ 'Close joining' if open else 'Reopen joining' }}</button></form></div></div>
-<div class="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2 mt-3">{% for t, ic, lb in [('materials','book','Materials'),('assignments','calendar','Assignments'),('attendance','users','Attendance'),('marks','check','Marks')] %}
+<div class="grid grid-cols-2 min-[360px]:grid-cols-4 gap-2 mt-3">{% for t, ic, lb in [('materials','book','Notes'),('assignments','calendar','Assignments'),('marks','check','Marks'),('doubts','chat','Doubts')] %}
 <a href="{{ url_for('faculty_work', cid=c.id, tab=t) }}" class="tile hv !min-h-0 !p-2.5 items-center text-center"><span class="ti !mx-auto">{{ icon(ic,'w-4 h-4') }}</span><span class="text-[11px] mt-1">{{ lb }}</span></a>{% endfor %}</div>
-<a href="{{ url_for('faculty_work', cid=c.id, tab='doubts') }}" class="acc text-sm inline-block mt-2">Doubts, exams and class insights →</a>
+<a href="{{ url_for('faculty_work', cid=c.id, tab='exams') }}" class="acc text-sm inline-block mt-2">Exams and class insights →</a>
 <div class="mt-4 text-xs text-slate-400">Subjects you teach</div>
 <div class="chips mt-1.5 flex-wrap">{% for s in c.subs %}<span class="chip !cursor-default">{{ s }}</span>{% endfor %}</div>
 <div class="flex justify-between items-center mt-4"><span class="text-sm flex items-center gap-1.5">{{ icon('users','w-4 h-4') }} {{ c.students|length }} student{{ '' if c.students|length==1 else 's' }}</span><span class="flex gap-3 items-center">{% if c.info and c.info.semester < c.info.years*2 %}<form method="post" action="{{ url_for('faculty_class_semester',cid=c.id) }}" onsubmit="return confirm({{ ('Move the whole class to Semester %d? Students will then see the subjects of the new semester.'|format(c.info.semester+1))|tojson|forceescape }})"><button class="text-sm text-slate-300 hover:text-white">Next semester →</button></form>{% endif %}<a class="acc text-sm" href="{{ url_for('faculty_class_edit',cid=c.id) }}">Edit course</a></span></div>
@@ -42,4 +46,5 @@
 </section>
 {% endfor %}</div>
 
-{{ pwform() }}{{ devices(devs, cur, maxdev) }}{% endblock %}
+</div></div>
+{{ twofa(me.totp_on, codes_left) }}{{ pwform() }}{{ devices(devs, cur, maxdev) }}</div>{% endblock %}

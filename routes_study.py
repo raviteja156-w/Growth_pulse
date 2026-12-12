@@ -6,6 +6,8 @@ import datetime as dt
 import faculty_module as fm
 import json
 import notes_generator as ng
+import syllabus as sy
+import dash
 import notifications as nt
 import os
 import re
@@ -28,11 +30,11 @@ def dashboard():
         c.update(done=done.get(c["id"], 0), total=total, pct=min(100, done.get(c["id"], 0) * 100 // total)); c.pop("plan", None)
     sc = q("select coalesce(sum(r.correct),0) c, coalesce(sum(r.total),0) t from results r join courses c on c.id=r.course_id where c.user_id=?", (u["id"],), one=True)
     hm = study_heatmap(u["id"])
-    try: notices = [n for n in nt.visible(u, limit=20) if not n["is_read"]][:3]
+    try: notices = [n for n in nt.visible(u, limit=20) if not n["is_read"] and not (n["link"] or "").startswith(("/class-test/", "/practice/"))][:3]     # tests and practice have their own cards
     except Exception as e: print("notices", str(e)[:120]); notices = []
     ainfo = ac.class_info(cls) if cls else None; asubs = ac.class_subjects(cls) if ainfo else []
     due = fm.due_soon(u, cls) if cls else []; exams = fm.upcoming_exams(cls["id"], 21) if cls else []
-    return render_template("dashboard.html", cs=cs, subs=subjects_of(cls) if cls else [], ainfo=ainfo, asubs=asubs, hm=hm, notices=notices, due=due, exams=exams, days_done=sum(done.values()),
+    return render_template("dashboard.html", d=dash.student(u, cls, hm, due), cs=cs, subs=subjects_of(cls) if cls else [], ainfo=ainfo, asubs=asubs, hm=hm, notices=notices, due=due, exams=exams, days_done=sum(done.values()),
                            score=(int(round(100 * float(sc["c"]) / float(sc["t"]))) if sc["t"] else None))
 
 def study_heatmap(uid, weeks=12):
@@ -231,20 +233,20 @@ NOTE_LEVEL = {"simple": "Simple", "detailed": "Detailed"}
 
 def notes_job(jid, req, uid, refresh=False):
     def step(t):
-        try: q("update jobs set step=? where id=?", (t, jid))
+        try: q("update jobs set step=?, beat=localtimestamp where id=?", (t, jid))
         except Exception: pass
     try:
-        q("update jobs set status='running', step='Starting…' where id=?", (jid,))
-        lid = ng.generate(req, uid, step, refresh=refresh)
+        q("update jobs set status='running', step='Starting…', beat=localtimestamp where id=?", (jid,))
+        lid = ng.generate_full(req, uid, step, redo_unit=refresh or None) if req.get("full") else ng.generate(req, uid, step, refresh=refresh)
         q("update jobs set status='done', ref_id=?, step='Done' where id=?", (lid, jid))
     except Exception as e:
         print("notes job failed", repr(e)[:300])
-        try: q("update jobs set status='error', msg=? where id=?", ("The notes could not be written right now (the AI service is busy or unavailable). Please try again in a few minutes.", jid))
+        try: q("update jobs set status='error', msg=? where id=?", (str(e) if isinstance(e, ng.Partial) else "The notes could not be written right now (the AI service is busy or unavailable). Please try again in a few minutes.", jid))
         except Exception: pass
 
 def notes_start(u, req, refresh=False):
     """Queue a generation unless one is already running or the daily limit is used up. Returns a redirect."""
-    act = q("select id from jobs where user_id=? and kind='notes' and status in ('queued','running') and created > localtimestamp - interval '15 minutes' limit 1", (u["id"],), one=True)
+    act = q("select id from jobs where user_id=? and kind='notes' and status in ('queued','running') and coalesce(beat, created) > localtimestamp - interval '15 minutes' limit 1", (u["id"],), one=True)
     if act: flash("Your notes are already being written. Showing their progress.", "ok"); return redirect(url_for("notes_wait", jid=act["id"]))
     if ng.generated_today(u["id"]) >= NOTES_PER_DAY:
         flash("You have generated %d new sets of notes today, the daily limit. Notes other students already generated still open instantly; try new ones tomorrow." % NOTES_PER_DAY, "err")
@@ -256,30 +258,39 @@ def notes_start(u, req, refresh=False):
 @app.route("/notes", methods=["GET", "POST"])
 @paid
 def notes_gen():
-    u = me(); cls = class_of(u)
+    u = me(); cls = class_of(u); syl = {x["key"]: x for x in sy.all_for(cls)}      # every subject whose units are known: the teacher's syllabus first, then the programme's
     mine = [ac.subject(x["id"]) for x in (ac.class_subjects(cls) if cls else [])]
-    mine = [s for s in mine if s and s["active"]]
+    mine = [s for s in mine if s and s["active"]]; own = {x["subject_id"]: x for x in syl.values() if x["id"] and x["subject_id"]}
     if request.method == "POST":
-        f = request.form; s = None
-        if f.get("sid"):
+        f = request.form; s = y = None; sid = f.get("sid", ""); unit = f.get("unit", type=int); topics = f.get("topics", "")[:1500]
+        if sid.startswith("c"):
+            y = syl.get(sid)
+            if not y: flash("That subject is not available.", "err"); return redirect(url_for("notes_gen"))
+        elif sid:
             s = ac.subject(f.get("sid", type=int))
             if not s or not s["active"]: flash("That subject is not available.", "err"); return redirect(url_for("notes_gen"))
-        req, err = ng.request_for(subject=s, unit=f.get("unit", type=int) if s else None, free_subject=f.get("subject", ""), free_topics=f.get("topics", "")[:1500],
-                                  course_name=cls["course"] if cls else "", level=f.get("level", "detailed"), with_q=bool(f.get("with_q")))
+            y = own.get(s["id"])
+            if not y and not topics.strip():      # programme syllabus: the complete subject, or a unit with more topics than one normal run covers
+                z = sy.from_academics(s); zu = next((x for x in z["units"] if x["no"] == unit), None) if z else None
+                if z and ((not unit and f.get("level", "detailed") == "detailed") or (zu and len(zu["topics"]) > 12)): y = z
+        if y and not topics.strip(): req, err = ng.full_request(y, unit, f.get("level", "detailed"), bool(f.get("with_q")), cls["course"] if cls else "")
+        else: req, err = ng.request_for(subject=s, unit=unit if s else None, free_subject=y["subject_name"] if y else f.get("subject", ""), free_topics=topics,
+                                        course_name=cls["course"] if cls else "", level=f.get("level", "detailed"), with_q=bool(f.get("with_q")))
         if err: flash(err, "err"); return redirect(url_for("notes_gen"))
         hit = ng.lookup(req["lib_key"])
         if hit:      # already in the library: no AI call at all
             ng.used(hit["id"]); return redirect(url_for("notes_view", lid=hit["id"], fresh=1))
         return notes_start(u, req)
-    units = {s["id"]: [dict(no=x["no"], title=x["title"]) for x in s["units"]] for s in mine}
-    return render_template("notes_gen.html", mine=mine, units=units, saved=ng.saved(u["id"]), popular=ng.popular([s["id"] for s in mine]),
-                           left=max(0, NOTES_PER_DAY - ng.generated_today(u["id"])), per_day=NOTES_PER_DAY, pre_sid=request.args.get("sid", type=int),
+    opts = [dict(id=x["key"], name=x["subject_name"], units=x["units"], own=True) for x in syl.values() if x["id"]] + [dict(id=s["id"], name=s["name"], units=s["units"], own=False) for s in mine if s["id"] not in own]
+    units = {str(s["id"]): [dict(no=x["no"], title=x["title"]) for x in s["units"]] for s in opts}
+    return render_template("notes_gen.html", mine=opts, units=units, saved=ng.saved(u["id"]), popular=ng.popular([s["id"] for s in mine], [x["id"] for x in syl.values() if x["id"]]),
+                           left=max(0, NOTES_PER_DAY - ng.generated_today(u["id"])), per_day=NOTES_PER_DAY, pre_sid=request.args.get("sid", ""),
                            pre_unit=request.args.get("unit", type=int), levels=NOTE_LEVEL)
 
 @app.route("/notes/job/<int:jid>")
 @paid
 def notes_wait(jid):
-    j = q("select *, (created < localtimestamp - interval '15 minutes') as stale from jobs where id=? and user_id=? and kind='notes'", (jid, me()["id"]), one=True)
+    j = q("select *, (coalesce(beat, created) < localtimestamp - interval '15 minutes') as stale from jobs where id=? and user_id=? and kind='notes'", (jid, me()["id"]), one=True)
     if not j: abort(404)
     if j["status"] in ("queued", "running") and j["stale"]:
         q("update jobs set status='error', msg='Writing the notes took too long. Please try again.' where id=?", (jid,)); j = dict(j, status="error", msg="Writing the notes took too long. Please try again.")
@@ -298,6 +309,11 @@ def notes_status(jid):
 
 def lib_request(r):
     """Rebuild the request of a library row (used to get the new version of outdated notes)."""
+    if r["is_full"]:
+        y = sy.get(r["syllabus_id"]) if r["syllabus_id"] else (sy.from_academics(dict(id=r["subject_id"])) if r["subject_id"] else None)
+        if not y: return None, "The syllabus of these notes was removed."
+        unit = r["unit_no"] if any(x["no"] == r["unit_no"] for x in y["units"]) else None
+        return ng.full_request(y, unit, r["level"], r["with_q"], r["course_name"])
     s = ac.subject(r["subject_id"]) if r["subject_id"] else None
     if r["subject_id"] and not (s and s["active"]): return None, "This subject is no longer offered."
     topics = "" if r["unit_no"] or r["topic"] == "Whole subject" else r["topic"]
@@ -312,7 +328,7 @@ def notes_view(lid):
     if r["status"] == "outdated":
         req, _ = lib_request(r); hit = ng.lookup(req["lib_key"]) if req else None
         newer = hit["id"] if hit else None
-    can_refresh = r["status"] == "ready" and r["old"]
+    can_refresh = r["status"] == "ready" and r["old"] and not r["is_full"]
     return render_template("notes_lib.html", n=n, saved=ng.is_saved(u["id"], lid), newer=newer, can_refresh=can_refresh, fresh=request.args.get("fresh"), levels=NOTE_LEVEL)
 
 @app.route("/notes/<int:lid>/save", methods=["POST"])
@@ -335,11 +351,22 @@ def notes_refresh_lib(lid):
         hit = ng.lookup(req["lib_key"])
         if hit: ng.used(hit["id"]); return redirect(url_for("notes_view", lid=hit["id"], fresh=1))
         return notes_start(me(), req)
-    if not r["old"]:
+    if not r["old"] or r["is_full"]:
         flash("These notes were checked in the last 7 days, so they are still up to date.", "ok"); return redirect(url_for("notes_view", lid=lid))
     req, err = lib_request(r)
     if err: flash(err, "err"); return redirect(url_for("notes_view", lid=lid))
     return notes_start(me(), req, refresh=True)
+
+@app.route("/notes/<int:lid>/rewrite", methods=["POST"])
+@paid
+def notes_rewrite(lid):
+    """Complete-syllabus notes: write one unit again and keep the rest. Counts as one new set for the day."""
+    r = ng.get(lid)
+    if not r or not r["is_full"] or r["status"] != "ready": abort(404)
+    unit = request.form.get("unit", type=int); req, err = lib_request(r)
+    if err: flash(err, "err"); return redirect(url_for("notes_view", lid=lid))
+    if req["lib_key"] != r["lib_key"] or unit not in {t["unit"] for t in req["topics"]}: abort(400)
+    return notes_start(me(), req, refresh=unit)
 
 @app.route("/build/<int:jid>")
 @paid

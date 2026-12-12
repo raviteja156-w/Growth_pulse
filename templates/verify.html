@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_acct.html" import idbadge %}{% from "_upload.html" import upbox %}{% from "_ui.html" import icon %}{% block t %}Identity verification · GrowthPulse{% endblock %}{% block c %}
+{% set fac = me.role=='faculty' %}
+<div class="max-w-2xl mx-auto mt-2 fade-up">
+<div class="flex items-center justify-between gap-3 flex-wrap"><h1 class="text-[1.7rem] font-semibold leading-tight">Identity verification</h1>{{ idbadge(st) }}</div>
+{% set n = {'pending': 2 if doc else 1, 'rejected':1, 'verified':4 if me.totp_on else 3}[st] %}
+<ol class="steps mt-5">{% for t in ['Card sent','Checked by the college','Authenticator set up'] %}<li class="{{ 'done' if loop.index < n else 'now' if loop.index==n }}"><b>{{ loop.index }}</b>{{ t }}</li>{% endfor %}</ol>
+
+{% if st=='pending' %}<section class="g p-5 mt-4"><h2 class="font-semibold">{{ 'Your card is being checked' if doc else 'Please upload your identity card' }}</h2>
+<p class="text-sm text-slate-300 mt-1">{% if doc %}Sent {{ doc.created.strftime('%d %b %Y, %I:%M %p') }}. {{ 'The admin checks faculty cards.' if fac else 'Your teacher or the college office checks it.' }} This page shows the result.{% else %}Your account opens after the college has checked your card.{% endif %}</p></section>
+{% elif st=='rejected' %}<section class="g p-5 mt-4 border-rose-400"><h2 class="font-semibold text-rose-300">Your card was not accepted</h2><p class="text-sm mt-1">{{ (doc and doc.reason) or 'Please upload a clear photo of your own identity card.' }}</p></section>
+{% else %}<section class="g p-5 mt-4 border-emerald-400"><h2 class="font-semibold">You are verified</h2><p class="text-sm text-slate-300 mt-1">{% if not doc %}Your account is older than the identity check, so it counts as verified. You can still add your card here{{ '' if fac else ', so your teacher can confirm who is asking a doubt' }}.{% elif doc.status=='pending' %}Your account works normally while the new card is checked.{% else %}Nothing else to do.{% endif %}</p>{% if not me.totp_on and not viewing_as %}<a class="btn mt-3" href="{{ url_for('totp_setup') }}">Set up authenticator</a>{% endif %}</section>{% endif %}
+
+{% if doc %}<section class="g p-5 mt-4"><h2 class="font-semibold">Card on file</h2><div class="sm:flex gap-5 mt-3">
+{% if doc.ext=='pdf' %}<a class="btn2 shrink-0 self-start" href="{{ url_for('my_card') }}" target="_blank">Open my card (PDF)</a>{% else %}<img src="{{ url_for('my_card') }}" alt="Your identity card" class="w-full sm:w-60 rounded-xl border border-slate-700 object-contain bg-slate-900">{% endif %}
+<dl class="dl flex-1 mt-3 sm:mt-0">{% for k, lb in [('name','Name'),('id_number','ID number'),('dept_name','Department'),('designation','Designation'),('course','Class'),('phone','Phone')] %}{% if doc.details.get(k) %}<dt>{{ lb }}</dt><dd>{{ doc.details[k] }}</dd>{% endif %}{% endfor %}</dl></div>
+<p class="text-xs text-slate-400 mt-3">Stored privately. Only you, the college admin{{ '' if fac else ' and your own teacher' }} can open it. It is not part of the 24-hour deletion.</p></section>{% endif %}
+
+{% if st!='verified' or not doc or doc.status=='rejected' %}
+<form method="post" enctype="multipart/form-data" class="g p-5 mt-4 space-y-3 upform" data-scan data-kind="{{ 'faculty' if fac else 'student' }}"><h2 class="font-semibold">{{ 'Upload a different card' if doc else 'Upload your card' }}</h2>
+{{ upbox('id_card', accept, 'Choose a photo or PDF of your identity card', required=True, temp=False, max_mb=max_mb, hint='JPG, PNG, WEBP or PDF, up to %d MB'|format(max_mb)) }}
+<p class="scan-note text-sm" aria-live="polite"></p>
+<label class="lb">Full name<input class="in" name="name" value="{{ me.name }}" maxlength="80" required></label>
+<div class="grid sm:grid-cols-2 gap-3"><label class="lb">{{ 'Employee or faculty ID' if fac else 'Roll or hall ticket number' }}<input class="in" name="id_number" value="{{ me.id_number or '' }}" maxlength="40" required></label>
+<label class="lb">Department<input class="in" name="dept_name" value="{{ me.dept_name or '' }}" maxlength="80"></label></div>
+{% if fac %}<label class="lb">Designation<input class="in" name="designation" value="{{ me.designation or '' }}" maxlength="60"></label>{% endif %}
+<button class="btn w-full">Send for verification</button></form><script src="{{ url_for('static',filename='scan.js') }}"></script>{% endif %}
+<p class="text-center mt-4"><a class="text-sm text-slate-400 underline" href="{{ url_for('logout') }}">Log out</a></p>
+</div>{% endblock %}

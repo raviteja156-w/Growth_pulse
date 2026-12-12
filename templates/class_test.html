@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ t.topic }} · Class test{% endblock %}{% block c %}
+<div class="max-w-2xl mx-auto mt-2 fade-up"><a href="{{ url_for('class_test_list') }}" class="acc text-sm">← Class tests</a>
+<h1 class="text-[1.6rem] font-semibold leading-tight mt-2">{{ t.topic }}</h1><p class="text-sm text-slate-300">{{ t.subject_name }} · 10 questions · 1 mark each</p>
+{% if rows %}
+<div class="g p-3 mt-3 flex items-center justify-between gap-3 sticky top-16 z-30" style="background:var(--card)"><span class="text-sm"><b id="dn">0</b> of {{ rows|length }} answered</span><span class="text-sm" role="timer">Time left <b id="tm" class="acc tabular-nums"></b></span></div>
+<form method="post" id="ctf">{% for r in rows %}<fieldset class="g p-4 mt-3"><legend class="sr-only">Question {{ loop.index }}</legend><p class="text-sm font-medium whitespace-pre-line">{{ loop.index }}. {{ r.q }}</p>
+<div class="grid gap-1.5 mt-2">{% set qi = r.id %}{% for o in r.options %}<label class="flex items-start gap-2 rounded-xl border border-slate-700 px-3 py-2.5 text-sm cursor-pointer has-[:checked]:border-[#39FF14]"><input type="radio" class="mt-1 accent-[#39FF14]" name="q{{ qi }}" value="{{ loop.index0 }}">{{ 'ABCD'[loop.index0] }}) {{ o }}</label>{% endfor %}</div></fieldset>{% endfor %}
+<button class="btn w-full mt-4">Submit test</button></form>
+<script>(function(){var f=document.getElementById('ctf'),end=Date.now()+{{ [t.left_s,0]|max }}*1000,n={{ rows|length }},sent=false,tm=document.getElementById('tm'),dn=document.getElementById('dn');
+function c(){return f.querySelectorAll('input:checked').length}
+f.addEventListener('change',function(){dn.textContent=c()});
+f.addEventListener('submit',function(e){if(sent){e.preventDefault();return}var l=n-c();if(!f.dataset.auto&&!confirm(l?l+' question'+(l>1?'s are':' is')+' not answered. Submit anyway?':'Submit your answers? You can\'t change them later.')){e.preventDefault();return}sent=true;f.querySelector('button').textContent='Submitting…'});
+function tick(){var s=Math.max(0,Math.round((end-Date.now())/1000));tm.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);if(s<=3&&!sent){f.dataset.auto='1';f.requestSubmit()}else if(!sent)setTimeout(tick,500)}tick()})()</script>
+{% else %}
+<section class="g p-6 mt-4 text-center">{% if sub %}<div class="text-5xl font-semibold acc">{{ sub.score }}<span class="text-2xl text-slate-400"> / {{ sub.total }}</span></div><p class="text-sm mt-2">{{ 'Excellent work!' if sub.score>=8 else ('Good. A little more revision will help.' if sub.score>=5 else 'Read these notes once more and ask your teacher about the hard parts.') }}</p>
+{% if t.status=='open' %}<p class="text-xs text-slate-400 mt-2">The right answers appear here when the test closes at {{ t.closes_at.strftime('%I:%M %p') }}.</p>{% if may %}<a class="btn2 mt-3" href="{{ url_for('class_test', tid=t.id, again=1) }}">Take it again</a>{% endif %}
+{% else %}<p class="text-xs text-slate-400 mt-2">These answers stay here until {{ t.gone_at.strftime('%d %b, %I:%M %p') }}.</p>{% endif %}{% else %}<p class="text-sm">This test has closed. You did not submit it.</p>{% endif %}</section>
+{% for r in res or [] %}<div class="g p-4 mt-3"><p class="text-sm font-medium whitespace-pre-line">{{ loop.index }}. {{ r.q }}</p><div class="grid gap-1.5 mt-2">{% for o in r.options %}<div class="rounded-xl border px-3 py-2 text-sm {{ 'border-[#39FF14] text-[#39FF14]' if loop.index0==r.answer else ('border-rose-400 text-rose-300' if loop.index0==r.pick else 'border-slate-700') }}">{{ 'ABCD'[loop.index0] }}) {{ o }}{% if loop.index0==r.pick %} <span class="text-xs">(your answer)</span>{% endif %}</div>{% endfor %}</div>{% if r.why %}<p class="text-xs text-slate-300 mt-1.5">{{ r.why }}</p>{% endif %}</div>{% endfor %}
+{% endif %}</div>{% endblock %}

@@ -157,18 +157,10 @@ check("if the teacher accepts late work it is marked late", one("select late fro
 rao.post(f"/faculty/class/{c1['id']}/exams", data=dict(title="Internal test 1", subject_name="Python Programming", on_date=(dt.date.today() + dt.timedelta(days=5)).isoformat()))
 check("exam added: on student home and notified", "Internal test 1" in flashes(anil.get("/dashboard")) and any(x.startswith("Exam on") for x in titles("anil@x.in")) and "Internal test 1" not in flashes(deepa.get("/dashboard")))
 
-# ---------- attendance ----------
+# ---------- attendance tracker was removed (its old records stay in the database) ----------
 today = dt.date.today().isoformat()
-r = rao.post(f"/faculty/class/{c1['id']}/attendance", data=dict(day=(dt.date.today() + dt.timedelta(days=1)).isoformat(), subject="Python Programming", present=[str(ANIL)]), follow_redirects=True)
-check("attendance for a future date is refused", "future date" in flashes(r))
-rao.post(f"/faculty/class/{c1['id']}/attendance", data=dict(day=today, subject="Python Programming", present=[str(ANIL), str(DEEPA)]))
-check("attendance saved; a student from another class is ignored", one("select count(*) n from attendance")["n"] == 2 and one("select count(*) n from attendance where user_id=?", (DEEPA,))["n"] == 0
-      and one("select present from attendance where user_id=?", (BALA,))["present"] is False)
-rao.post(f"/faculty/class/{c1['id']}/attendance", data=dict(day=today, subject="Python Programming", present=[str(ANIL), str(BALA)]))
-check("re-marking the same day updates it (no duplicate) and is audited", one("select count(*) n from attendance_sessions")["n"] == 1 and one("select present from attendance where user_id=?", (BALA,))["present"] is True
-      and "1 changed" in one("select detail from audit_log where action='attendance_saved' order by id desc limit 1")["detail"])
-check("student sees their attendance", "100%" in flashes(anil.get("/study")))
-check("another faculty cannot mark this class", devi.post(f"/faculty/class/{c1['id']}/attendance", data=dict(day=today)).status_code == 404)
+t = flashes(rao.get(f"/faculty/class/{c1['id']}/work?tab=attendance"))
+check("attendance is gone from the teacher's and the student's pages", "Save attendance" not in t and "Attendance" not in t and rao.post(f"/faculty/class/{c1['id']}/attendance").status_code == 404 and "attendance" not in flashes(anil.get("/study")).lower())
 
 # ---------- internal marks ----------
 r = rao.post(f"/faculty/class/{c1['id']}/marks", data={"subject": "Python Programming", "exam": "Internal 1", "max_marks": "25", f"m_{ANIL}": "21", f"m_{BALA}": "abc"}, follow_redirects=True)
@@ -192,7 +184,7 @@ check("students can send at most 5 doubts a day", one("select count(*) n from cl
 
 # ---------- insights ----------
 t = flashes(rao.get(f"/faculty/class/{c1['id']}/work?tab=insights"))
-check("insights show class numbers without names by default", "Average attendance" in t and "Anil" not in t)
+check("insights show class numbers without names by default", "Assignments submitted" in t and "attendance" not in t.lower() and "Anil" not in t)
 check("insights open for the teacher only", devi.get(f"/faculty/class/{c1['id']}/work?tab=insights").status_code == 404)
 
 # ---------- question papers ----------

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_acct.html" import idbadge %}{% from "_upload.html" import upbox, tfiles %}{% block t %}Doubt · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-4xl mx-auto mt-2 fade-up"><a href="{{ url_for('faculty_work', cid=d.class_id, tab='doubts') }}" class="acc text-sm">← Doubts of {{ d.course }}</a>
+<div class="flex items-center justify-between gap-3 flex-wrap mt-2"><h1 class="text-[1.6rem] font-semibold leading-tight">{{ d.subject_name or 'Doubt' }}</h1><span class="dst {{ d.status }}">{{ dstat[d.status] }}</span></div>
+<div class="grid md:grid-cols-3 gap-4 mt-4 items-start">
+<div class="md:col-span-2 space-y-4">
+<section class="g p-5"><div class="text-xs text-slate-400">Asked {{ d.created.strftime('%d %b %Y, %I:%M %p') }}</div><p class="mt-2 whitespace-pre-line">{{ d.question }}</p>{{ tfiles(qfiles, d.n_files or 0) }}</section>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('faculty_doubt_answer', did=d.id) }}" class="g p-5 space-y-3 upform"><h2 class="font-semibold">Your answer</h2>
+<textarea class="in" name="answer" rows="6" maxlength="4000" placeholder="Write the solution">{{ d.answer }}</textarea>
+{{ tfiles(afiles, d.n_afiles or 0) }}
+{{ upbox('files', accept, 'Attach a solution file', multiple=True, max_mb=max_mb, hint='Up to 3 files, %d MB each: photo, PDF, Word, PowerPoint, text'|format(max_mb)) }}
+<button class="btn w-full">{{ 'Update answer' if d.answer else 'Send answer' }}</button></form>
+{% if d.status!='closed' %}<form method="post" action="{{ url_for('faculty_doubt_answer', did=d.id) }}"><input type="hidden" name="act" value="close"><button class="btn2">Close without a new answer</button></form>{% endif %}</div>
+<aside class="g p-5"><div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Student</h2>{{ idbadge(d.id_status or 'verified') }}</div>
+<dl class="dl mt-3"><dt>Name</dt><dd>{{ d.name }}</dd>{% if d.id_number %}<dt>ID number</dt><dd>{{ d.id_number }}</dd>{% endif %}{% if d.dept_name %}<dt>Department</dt><dd>{{ d.dept_name }}</dd>{% endif %}<dt>Class</dt><dd>{{ d.course }}</dd><dt>Phone</dt><dd><a class="acc" href="tel:{{ d.phone }}">{{ d.phone }}</a></dd><dt>Email</dt><dd><a class="acc" href="mailto:{{ d.email }}">{{ d.email }}</a></dd></dl>
+{% if doc and doc.status=='verified' and d.status!='closed' %}<a class="btn2 w-full mt-4" href="{{ url_for('faculty_doubt_card', did=d.id) }}" target="_blank" rel="noopener">Open verified ID card</a>{% elif not doc %}<p class="text-xs text-slate-400 mt-3">No identity card on file. This account is older than the identity check.</p>{% elif doc.status!='verified' %}<p class="text-xs text-slate-400 mt-3">The identity card is not verified yet.</p>{% endif %}
+<p class="text-xs text-slate-400 mt-3">Opening this page and the card is recorded. Use these details only to help with the doubt.</p></aside></div></div>{% endblock %}

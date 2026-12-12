@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Home · GrowthPulse{% endblock %}{% block c %}
-{% set first = me.name.split()[0] %}
-<section class="fade-up flex items-start justify-between gap-3 mt-2">
-<div><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
-<p class="text-sm text-slate-300 mt-0.5">Welcome back!{% if my_class %} · {{ my_class.course }}{% endif %}</p></div>
-<div class="flex gap-2 pt-1"><a class="ib" href="{{ url_for('doubt') }}" aria-label="Ask a doubt">{{ icon('search') }}</a><a class="ib" href="{{ url_for('new',track='college') }}" aria-label="New plan">{{ icon('plus') }}</a></div></section>
+{% set first = me.name.split()[0] %}{% set C = d.colours %}
+<section class="hero hero-st fade-up"><div class="min-w-0 relative z-10"><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
+<p class="text-sm mt-1">{% if my_class %}{{ my_class.course }}{% if ainfo and 'semester' not in my_class.course|lower %} · Semester {{ ainfo.semester }}{% endif %}{% else %}Welcome back!{% endif %}</p>
+<div class="flex flex-wrap gap-2 mt-4"><a class="btn" href="{{ url_for('notes_gen') }}">{{ icon('book','w-4 h-4') }} Make notes</a><a class="btn2" href="{{ url_for('doubt') }}">{{ icon('chat','w-4 h-4') }} Ask a doubt</a></div></div>
+<img src="{{ url_for('static',filename='img/student.svg') }}" alt="" width="400" height="300" class="hero-img"></section>
 
 {# ---------- plan status ---------- #}
 {% if me.pay_status!='approved' %}
@@ -17,14 +17,52 @@
 <span class="text-sm flex-1"><b>{{ me.days_left }} day{{ '' if me.days_left==1 else 's' }} left</b> in your plan. Renew now and the new month starts after this one.</span><span class="acc">{{ icon('arrow') }}</span></a>
 {% endif %}
 
-<nav class="grid grid-cols-4 gap-2 mt-5">{% for ep_, ic, lb in [('study','cap','Study centre'),('opportunities','rocket','Jobs'),('practice','check','Daily challenge'),('tracker','calendar','Tracker')] %}<a href="{{ url_for(ep_) }}" class="tile hv !min-h-0 !p-2.5 items-center text-center"><span class="ti !mx-auto">{{ icon(ic,'w-4 h-4') }}</span><span class="text-[11px] mt-1 leading-tight">{{ lb }}</span></a>{% endfor %}</nav>
-{% if due or exams %}<section class="g p-4 mt-5"><div class="flex items-center justify-between"><h2 class="font-semibold">Coming up</h2><a class="acc text-sm" href="{{ url_for('study') }}">Study centre →</a></div>
+
+{% for t in d.tests %}<a href="{{ url_for('class_test', tid=t.id) }}" class="g hv live flex items-center gap-3 p-4 mt-4"><span class="ti on shrink-0">{{ icon('file','w-4 h-4') }}</span><span class="flex-1 min-w-0"><b class="block truncate">Class test: {{ t.topic }}</b><span class="block text-xs text-slate-300">{{ t.subject_name }} · open until {{ t.closes_at.strftime('%I:%M %p') }}</span></span><span class="btn !min-h-0 !py-2 text-sm">{{ 'Start' if t.score is none else '%d/%d'|format(t.score, t.total) }}</span></a>{% endfor %}
+
+{% if d.weak %}<section class="warnred mt-4" role="status"><div class="min-w-0"><h2 class="font-semibold text-lg">Attention Required</h2><p class="text-sm mt-0.5">{{ d.weak|map(attribute='name')|join(', ') }} {{ 'needs' if d.weak|length==1 else 'need' }} your time now. You can turn this around, one topic a day.</p>
+{% for s in d.weak[:2] %}{% if s.total %}<div class="mt-2.5"><div class="flex justify-between text-xs gap-2"><span class="truncate">{{ s.name }}</span><span>{{ s.completed }}/{{ s.total }} topics</span></div><div class="pbar mt-1"><i style="width:{{ s.percent }}%"></i></div></div>{% endif %}{% endfor %}</div><a href="{{ url_for('battle') }}" class="fight !py-3 shrink-0"><b>FIGHT YOUR WEAK SUBJECTS</b><span aria-hidden="true">→</span></a></section>{% endif %}
+
+<section class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Quick access">{% for e, img, lb, tx in [('practice','practice','Practice','From your teachers'),('semester_home','semester','Semester Analyzer','Weak and strong subjects'),('notes_gen','notes','Notes','Complete syllabus'),('opportunities','jobs','Jobs','Internships and openings')] %}<a href="{{ url_for(e) }}" class="pic hv"><img src="{{ url_for('static',filename='img/%s.svg'|format(img)) }}" alt="" loading="lazy" width="400" height="260"><span class="p-3 block"><b class="block text-sm">{{ lb }}</b><span class="block text-xs text-slate-400">{{ tx }}</span></span></a>{% endfor %}</section>
+<nav class="chips mt-3" aria-label="More">{% for e, ic, lb in [('study','cap','Study centre'),('class_test_list','file','Class tests'),('battle','flame','Weak Subject Battle'),('tracker','calendar','Internal marks')] %}<a class="chip shrink-0" href="{{ url_for(e) }}">{{ icon(ic,'w-4 h-4') }} {{ lb }}</a>{% endfor %}</nav>
+
+<div class="grid md:grid-cols-2 gap-4 mt-5">
+<section class="g p-4 md:p-5"><div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">My Academic Performance</h2><a class="acc text-sm shrink-0" href="{{ url_for('semester_home') }}">Open</a></div>
+{% if d.rep %}<a href="{{ url_for('semester_view', rid=d.rep.id) }}" class="block mt-3"><div class="flex items-end gap-3"><span class="text-4xl font-semibold">{{ '%g%%'|format(d.rep.overall) if d.rep.overall is not none else '–' }}</span><span class="text-sm text-slate-300 pb-1">Semester {{ d.rep.semester }}</span></div>
+<div class="catbar mt-3">{% for k in ('high','medium','low') %}{% if d.rep.counts[k] %}<i style="flex:{{ d.rep.counts[k] }};background:{{ C[k] }}"></i>{% endif %}{% endfor %}</div></a>
+<div class="mt-3 space-y-1.5">{% for s in (d.rep.priority or d.rep.subjects)[:4] %}<div class="flex items-center gap-2 text-sm"><i class="dot" style="background:{{ s.colour }}"></i><span class="flex-1 min-w-0 truncate">{{ s.name }}</span><span>{{ '%g%%'|format(s.pct) if s.pct is not none else s.grade }}</span></div>{% endfor %}</div>
+{% else %}<p class="text-sm text-slate-300 mt-2">Upload a semester marks memo. You get every subject in red, orange or green and what to study first.</p><a class="btn mt-3" href="{{ url_for('semester_home') }}">Analyze My Performance</a>{% endif %}</section>
+<section class="g p-4 md:p-5"><h2 class="text-lg font-semibold">My Learning Insights</h2>{% if d.tips %}<ul class="mt-2">{% for a, b, e in d.tips %}<li class="py-2.5 border-b border-slate-700 last:border-0">{% if e %}<a href="{{ url_for(e) }}" class="flex items-center gap-3 group"><span class="flex-1"><b class="block text-sm">{{ a }}</b><span class="block text-xs text-slate-300">{{ b }}</span></span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% else %}<b class="block text-sm">{{ a }}</b><span class="block text-xs text-slate-300">{{ b }}</span>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="text-sm text-slate-300 mt-2">You are up to date. New insights appear as you practise.</p>{% endif %}</section></div>
+
+<div class="grid md:grid-cols-2 gap-4">{% if due or exams %}<section class="g p-4 mt-4"><div class="flex items-center justify-between"><h2 class="font-semibold">Coming up</h2><a class="acc text-sm" href="{{ url_for('study') }}">Study centre →</a></div>
 <div class="mt-2 space-y-2">{% for a in due %}<a href="{{ url_for('study_assignment', aid=a.id) }}" class="flex items-center gap-3 rounded-xl bg-slate-900 border border-slate-700 p-2.5"><span class="ti shrink-0">{{ icon('calendar','w-4 h-4') }}</span><span class="flex-1 min-w-0"><span class="block truncate text-sm">{{ a.title }}</span><span class="block text-xs text-amber-300">Assignment due {{ a.due.strftime('%a %d %b, %I:%M %p') }}</span></span></a>{% endfor %}
 {% for e in exams %}<div class="flex items-center gap-3 rounded-xl bg-slate-900 border border-slate-700 p-2.5"><span class="ti shrink-0">{{ icon('cap','w-4 h-4') }}</span><span class="flex-1 min-w-0"><span class="block truncate text-sm">{{ e.title }}{% if e.subject_name %} · {{ e.subject_name }}{% endif %}</span><span class="block text-xs text-slate-400">Exam on {{ e.on_date.strftime('%a %d %b') }}</span></span></div>{% endfor %}</div></section>{% endif %}
-{% if notices %}<section class="mt-5 space-y-2">{% for n in notices %}
+
+{% if d.psubs %}<section class="g p-4 mt-4"><h2 class="font-semibold">Subject progress</h2><p class="text-xs text-slate-400">Average of your best practice scores</p><div class="mt-3 space-y-2.5">{% for s in d.psubs %}<div><div class="flex justify-between text-sm gap-2"><span class="truncate">{{ s.subject }}</span><span>{{ s.pct }}%</span></div><div class="pbar mt-1"><i style="width:{{ s.pct }}%"></i></div></div>{% endfor %}</div></section>{% endif %}
+{% if d.recent %}<section class="g p-4 mt-4"><h2 class="font-semibold">Recently completed</h2><div class="mt-1">{% for r in d.recent %}<a href="{{ url_for(r.url[0], **r.url[1]) }}" class="flex justify-between gap-3 py-2 text-sm border-b border-slate-700 last:border-0"><span class="min-w-0"><span class="block truncate">{{ r.title }}</span><span class="block text-xs text-slate-400 truncate">{{ r.subject }} · {{ r.at.strftime('%d %b') }}</span></span><b class="shrink-0">{{ r.score }}/{{ r.total }}</b></a>{% endfor %}</div></section>{% endif %}
+{% if d.newsets %}<section class="g p-4 mt-4"><div class="flex justify-between"><h2 class="font-semibold">New practice from your teachers</h2><a class="acc text-sm" href="{{ url_for('practice') }}">All</a></div><div class="mt-1">{% for s in d.newsets %}<a href="{{ url_for('practice_set', sid=s.id) }}" class="flex items-center gap-3 py-2 text-sm border-b border-slate-700 last:border-0"><span class="flex-1 min-w-0"><span class="block truncate">{{ s.title }}</span><span class="block text-xs text-slate-400 truncate">{{ s.subject_name }}{% if s.unit_no %} · Unit {{ s.unit_no }}{% endif %} · {{ s.n }} questions</span></span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% endfor %}</div></section>{% endif %}
+{% if d.mats %}<section class="g p-4 mt-4"><div class="flex justify-between"><h2 class="font-semibold">Latest notes from your teachers</h2><a class="acc text-sm" href="{{ url_for('study') }}">All</a></div><div class="mt-1">{% for m in d.mats %}<a href="{{ url_for('study_material', mid=m.id) }}" class="flex items-center gap-3 py-2 text-sm border-b border-slate-700 last:border-0"><span class="flex-1 min-w-0"><span class="block truncate">{{ m.title }}</span><span class="block text-xs text-slate-400 truncate">{{ m.subject_name }}{% if m.unit_no %} · Unit {{ m.unit_no }}{% endif %} · {{ m.updated.strftime('%d %b') }}</span></span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% endfor %}</div></section>{% endif %}
+{% if d.doubts %}<section class="g p-4 mt-4"><div class="flex justify-between"><h2 class="font-semibold">My class doubts</h2><a class="acc text-sm" href="{{ url_for('study') }}#doubts">Open</a></div><div class="mt-1">{% for x in d.doubts %}<a href="{{ url_for('study') }}#doubts" class="flex items-center gap-3 py-2 text-sm border-b border-slate-700 last:border-0"><span class="flex-1 min-w-0"><span class="block truncate">{{ x.question }}</span><span class="block text-xs text-slate-400">{{ x.subject_name or 'General' }} · {{ x.created.strftime('%d %b') }}</span></span><span class="dst {{ x.status }}">{{ {'open':'Submitted','review':'Under Review','answered':'Answered','closed':'Closed'}.get(x.status, x.status) }}</span></a>{% endfor %}</div></section>{% endif %}
+{% if d.saved %}<section class="g p-4 mt-4"><div class="flex justify-between"><h2 class="font-semibold">Bookmarked notes</h2><a class="acc text-sm" href="{{ url_for('notes_gen') }}">All</a></div><div class="mt-1">{% for n in d.saved %}<a href="{{ url_for('notes_view', lid=n.id) }}" class="block py-2 text-sm border-b border-slate-700 last:border-0"><span class="block truncate">{{ n.subject }}</span><span class="block text-xs text-slate-400 truncate">{{ n.topic }}</span></a>{% endfor %}</div></section>{% endif %}
+</div>
+{% if notices %}<section class="mt-5 space-y-2"><h2 class="font-semibold">Announcements</h2>{% for n in notices %}
 <form method="post" action="{{ url_for('notification_open', nid=n.id) }}"><button class="g hv w-full text-left p-4 flex gap-3 items-center {{ 'border-emerald-400' if n.important }}">
 <span class="ib shrink-0 acc">{{ icon('bell') }}</span><span class="flex-1 min-w-0"><b class="block truncate">{{ n.title }}</b>{% if n.body %}<span class="block text-xs text-slate-300 truncate">{{ n.body }}</span>{% endif %}</span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></button></form>{% endfor %}
 {% if notif_n > notices|length %}<a href="{{ url_for('notifications') }}" class="acc text-sm block text-right">All {{ notif_n }} notifications →</a>{% endif %}</section>{% endif %}
+
+{# ---------- class ---------- #}
+{% if my_class %}
+<section class="g p-4 md:p-5 mt-4 fade-up">
+<div class="flex items-center gap-3"><span class="ib shrink-0 acc">{{ icon('cap') }}</span><div class="min-w-0"><div class="mini text-slate-400">My class</div><div class="font-semibold truncate">{{ my_class.course }}</div>
+<div class="text-xs text-slate-400">{% if ainfo %}{{ ainfo.dept }} · Year {{ ainfo.year }} · Semester {{ ainfo.semester }} · {% endif %}Faculty: {{ my_class.faculty_name or '—' }}</div></div></div>
+{% if asubs %}<p class="text-xs text-slate-300 mt-3">Your Semester {{ ainfo.semester }} subjects: tap one to see its units</p>
+<div class="grid sm:grid-cols-2 gap-2 mt-2">{% for s in asubs %}<a href="{{ url_for('subject_page', sid=s.id) }}" class="rounded-2xl bg-slate-900 border border-slate-700 hover:border-emerald-400 px-3 py-2.5 flex items-center gap-2">
+<span class="flex-1 min-w-0 truncate text-sm">{{ s.name }}</span><span class="text-[11px] text-slate-400 shrink-0">{{ s.n_units }} unit{{ '' if s.n_units==1 else 's' }}</span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% endfor %}</div>
+{% elif subs %}<p class="text-xs text-slate-300 mt-3">Tap a subject to build its study plan</p><div class="chips mt-2">{% for s in subs %}<a class="chip" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</section>
+{% else %}
+<a href="{{ url_for('profile') }}" class="g hv flex items-center gap-3 p-4 mt-4"><span class="ib shrink-0">{{ icon('cap') }}</span><span class="text-sm flex-1">You are not in a class yet. <b class="acc">Enter your class code</b></span></a>
+{% endif %}
+
 
 <div class="grid md:grid-cols-2 gap-4 mt-5">
 {# ---------- stat tiles (reference layout: dark / neon / neon / dark) ---------- #}
@@ -46,21 +84,7 @@
 <div class="flex justify-end items-center gap-1 mt-3 text-[11px] text-slate-400 lg">Less <i style="background:#262626"></i><i style="background:#4a4a4a"></i><i style="background:#e9e4e4"></i><i style="background:#39FF14"></i> More</div>
 <p class="text-[11px] text-slate-400 mt-2">Counts days you mark complete and doubts you ask in your lessons.</p></section>
 </div>
-
-{# ---------- class ---------- #}
-{% if my_class %}
-<section class="g p-4 md:p-5 mt-4 fade-up">
-<div class="flex items-center gap-3"><span class="ib shrink-0 acc">{{ icon('cap') }}</span><div class="min-w-0"><div class="mini text-slate-400">My class</div><div class="font-semibold truncate">{{ my_class.course }}</div>
-<div class="text-xs text-slate-400">{% if ainfo %}{{ ainfo.dept }} · Year {{ ainfo.year }} · Semester {{ ainfo.semester }} · {% endif %}Faculty: {{ my_class.faculty_name or '—' }}</div></div></div>
-{% if asubs %}<p class="text-xs text-slate-300 mt-3">Your Semester {{ ainfo.semester }} subjects: tap one to see its units</p>
-<div class="grid sm:grid-cols-2 gap-2 mt-2">{% for s in asubs %}<a href="{{ url_for('subject_page', sid=s.id) }}" class="rounded-2xl bg-slate-900 border border-slate-700 hover:border-emerald-400 px-3 py-2.5 flex items-center gap-2">
-<span class="flex-1 min-w-0 truncate text-sm">{{ s.name }}</span><span class="text-[11px] text-slate-400 shrink-0">{{ s.n_units }} unit{{ '' if s.n_units==1 else 's' }}</span><span class="acc">{{ icon('arrow','w-4 h-4') }}</span></a>{% endfor %}</div>
-{% elif subs %}<p class="text-xs text-slate-300 mt-3">Tap a subject to build its study plan</p><div class="chips mt-2">{% for s in subs %}<a class="chip" href="{{ url_for('new',track='college',subject=s) }}">{{ s }}</a>{% endfor %}</div>{% endif %}</section>
-{% else %}
-<a href="{{ url_for('profile') }}" class="g hv flex items-center gap-3 p-4 mt-4"><span class="ib shrink-0">{{ icon('cap') }}</span><span class="text-sm flex-1">You are not in a class yet. <b class="acc">Enter your class code</b></span></a>
-{% endif %}
-
-{# ---------- start something ---------- #}
+{% if d.badges %}<section class="g p-4 md:p-5 mt-4"><h2 class="text-lg font-semibold">Achievement badges <span class="text-sm text-slate-400 font-normal">{{ d.badges|selectattr('got')|list|length }} of {{ d.badges|length }}</span></h2><div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3 mt-3">{% for b in d.badges %}<div class="bdg {{ 'got' if b.got }}" title="{{ b.how }}"><span>{{ icon('flame' if 'streak' in b.name else 'check' if b.got else 'lock','w-5 h-5') }}</span><b>{{ b.name }}</b><small>{{ 'Earned' if b.got else b.how }}</small></div>{% endfor %}</div></section>{% endif %}
 <section class="grid grid-cols-2 gap-3 mt-4">
 <a href="{{ url_for('new',track='college') }}" class="g hv p-4 md:p-6"><span class="ib acc">{{ icon('cap') }}</span><h3 class="font-semibold mt-3">Exam plan</h3><p class="text-xs md:text-sm text-slate-300 mt-1">Internals, lab and semester exams from your syllabus.</p></a>
 <a href="{{ url_for('new',track='personal') }}" class="g hv p-4 md:p-6"><span class="ib acc">{{ icon('rocket') }}</span><h3 class="font-semibold mt-3">Personal growth</h3><p class="text-xs md:text-sm text-slate-300 mt-1">Skills roadmap toward the job you want.</p></a></section>

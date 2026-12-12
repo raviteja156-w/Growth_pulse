@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Practice sets · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-4xl mx-auto mt-2 fade-up"><a href="{{ url_for('faculty_home') }}" class="acc text-sm">← Dashboard</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Practice sets</h1>
+<p class="text-sm text-slate-300">Students of your classes see only the sets you publish.</p>
+{% if cls %}<form method="post" action="{{ url_for('faculty_practice_new') }}" class="g p-4 md:p-5 mt-4 space-y-3" id="npf"><h2 class="font-semibold">New practice set</h2>
+<div class="grid sm:grid-cols-2 gap-3"><label class="lb">Class<select class="in" name="class_id" id="pc">{% for c in cls %}<option value="{{ c.id }}">{{ c.course }}</option>{% endfor %}</select></label>
+<label class="lb">Subject<select class="in" name="subject_name" id="ps"></select></label>
+<label class="lb">Unit<select class="in" name="unit_no" id="pu"></select></label>
+<label class="lb">Topic<select class="in" name="topic" id="pt"></select><input class="in" name="topic_other" id="po" maxlength="160" placeholder="Type the topic"></label></div>
+<label class="lb">Title (optional)<input class="in" name="title" maxlength="140" placeholder="Topic name is used if empty"></label>
+<button class="btn">Create and add questions</button></form>
+<script>(function(){var S={{ syl|tojson }},g=function(i){return document.getElementById(i)},c=g('pc'),s=g('ps'),u=g('pu'),t=g('pt'),o=g('po');
+function fill(el,list,first){el.textContent='';if(first)el.add(new Option(first,''));list.forEach(function(x){el.add(new Option(x[1],x[0]))})}
+function cur(){return (S[c.value]||[])[s.selectedIndex]||{units:[]}}
+function subs(){fill(s,(S[c.value]||[]).map(function(x){return [x.name,x.name]}));units()}
+function units(){fill(u,cur().units.map(function(x){return [x.no,'Unit '+x.no+': '+x.title]}),'Whole subject');topics()}
+function topics(){var x=cur().units.filter(function(z){return String(z.no)===u.value})[0];fill(t,(x?x.topics:[]).map(function(z){return [z,z]}),x?'Whole unit or another topic':'Another topic');other()}
+function other(){o.hidden=!!t.value}
+c.onchange=subs;s.onchange=units;u.onchange=topics;t.onchange=other;subs()})()</script>
+{% else %}<div class="g p-6 mt-4 text-center text-sm">Create a class first. <a class="acc" href="{{ url_for('faculty_class_new') }}">Create a class</a></div>{% endif %}
+<h2 class="font-semibold mt-6">Your sets</h2>
+<div class="mt-2 space-y-2">{% for r in rows %}<a href="{{ url_for('faculty_practice_set', sid=r.id) }}" class="g hv p-3.5 flex items-center gap-3"><span class="ti shrink-0 {{ 'on' if r.status=='published' }}">{{ icon('check' if r.status=='published' else 'file','w-4 h-4') }}</span>
+<span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">{{ r.title }}</span><span class="block text-xs text-slate-400 truncate">{{ r.course }} · {{ r.subject_name }}{% if r.unit_no %} · Unit {{ r.unit_no }}{% endif %} · {{ r.n }} question{{ '' if r.n==1 else 's' }}</span></span>
+<span class="text-xs shrink-0 text-right">{{ 'Published' if r.status=='published' else 'Draft' }}<br><span class="text-slate-400">{{ r.played }} student{{ '' if r.played==1 else 's' }}</span></span></a>{% else %}<p class="text-sm text-slate-400">No sets yet.</p>{% endfor %}</div>
+</div>{% endblock %}

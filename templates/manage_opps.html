@@ -1,19 +1,19 @@
-{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Opportunities &amp; practice · GrowthPulse{% endblock %}{% block c %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Opportunities &amp; question bank · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-4xl mx-auto mt-2 fade-up">
 <a href="{{ url_for('admin') if role=='admin' else url_for('faculty_home') }}" class="acc text-sm">← {{ 'Admin' if role=='admin' else 'Dashboard' }}</a>
-<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Opportunities &amp; practice</h1>
-<p class="text-sm text-slate-300">{{ 'Approve suggestions, keep entries checked, and fill the practice bank.' if role=='admin' else 'Post opportunities for students, review student suggestions and add practice questions.' }}</p>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Opportunities &amp; question bank</h1>
+<p class="text-sm text-slate-300">{{ 'Approve suggestions, keep entries checked, and fill the question bank teachers pick from.' if role=='admin' else 'Post opportunities for students, review student suggestions and add questions to the shared bank.' }}</p>
 {% if stale and role=='admin' %}<p class="text-xs text-amber-300 mt-2">{{ stale }} live entr{{ 'y has' if stale==1 else 'ies have' }} not been checked for 30+ days. Open the link and press "Checked today".</p>{% endif %}
 <nav class="chips mt-4 overflow-x-auto flex-nowrap pb-1">
-{% for k, lb in ([('pending','Waiting (%d)'|format(counts.get('pending',0))),('reported','Reported (%d)'|format(counts.reported)),('approved','Live'),('rejected','Rejected')] if role=='admin' else [('mine','My posts'),('pending','Student suggestions (%d)'|format(counts.get('pending',0)))]) + [('questions','Practice questions'),('resources','Hub links')] %}
+{% for k, lb in ([('pending','Waiting (%d)'|format(counts.get('pending',0))),('reported','Reported (%d)'|format(counts.reported)),('approved','Live'),('rejected','Rejected')] if role=='admin' else [('mine','My posts'),('pending','Student suggestions (%d)'|format(counts.get('pending',0)))]) + [('questions','Question bank'),('resources','Hub links')] %}
 <a class="chip shrink-0 {{ 'ol' if st==k }}" href="{{ url_for(base, st=k) }}">{{ lb }}</a>{% endfor %}</nav>
 
 {% if st=='questions' %}
-<form method="post" class="g p-4 mt-4 space-y-2"><input type="hidden" name="act" value="questions"><b>Add practice questions</b>
+<form method="post" class="g p-4 mt-4 space-y-2"><input type="hidden" name="act" value="questions"><b>Add questions to the bank</b>
 <select class="in" name="category">{% for k, v in qcats.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
 <textarea class="in font-mono text-xs" name="text" rows="12" placeholder="Q: A train covers 120 km in 2 hours. What is its speed?&#10;A) 40 km/h&#10;B) 60 km/h&#10;C) 80 km/h&#10;D) 100 km/h&#10;Answer: B&#10;Why: Speed = distance / time = 120 / 2.&#10;Topic: Speed and distance&#10;&#10;Q: next question…" required></textarea>
 <p class="text-xs text-slate-400">One blank line between questions. "Why" and "Topic" are optional. Questions already in the bank are skipped.</p><button class="btn">Add to bank</button></form>
-<div class="g p-4 mt-3"><b class="text-sm">In the bank</b><div class="mt-2 grid sm:grid-cols-2 gap-1">{% for r in qcounts %}<div class="flex justify-between text-sm"><span>{{ qcats.get(r.category, r.category) }}</span><span class="text-slate-300">{{ r.a }} active{% if r.n > r.a %} · {{ r.n - r.a }} off{% endif %}</span></div>{% else %}<p class="text-sm text-slate-400">Empty. The daily challenge starts once there are 5 questions.</p>{% endfor %}</div></div>
+<div class="g p-4 mt-3"><b class="text-sm">In the bank</b><div class="mt-2 grid sm:grid-cols-2 gap-1">{% for r in qcounts %}<div class="flex justify-between text-sm"><span>{{ qcats.get(r.category, r.category) }}</span><span class="text-slate-300">{{ r.a }} active{% if r.n > r.a %} · {{ r.n - r.a }} off{% endif %}</span></div>{% else %}<p class="text-sm text-slate-400">Empty. Teachers can pick from these questions when they make a practice set.</p>{% endfor %}</div></div>
 
 {% elif st=='resources' %}
 <form method="post" class="g p-4 mt-4 space-y-2"><input type="hidden" name="act" value="resource"><b>Add a link to a hub</b>
