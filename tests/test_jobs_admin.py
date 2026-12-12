@@ -60,7 +60,7 @@ ADM = f
 
 # ================= jobs: matching roles + links =================
 fac = client(); fac.post("/faculty/register", data=dict(name="Prof Rao", email="rao@gdc.in", phone="9000000001", password="secret1", confirm="secret1"))
-A.q("update users set verified=true where email='rao@gdc.in'"); fac.post("/faculty/login", data=dict(email="rao@gdc.in", password="secret1"))
+A.q("update users set verified=true, id_status='verified' where email='rao@gdc.in'"); fac.post("/faculty/login", data=dict(email="rao@gdc.in", password="secret1"))
 fac.post("/faculty/class/new", data={"course_0": "B.Com Computer Applications 2nd year", "subjects_0": ["Python Programming"]}); cls = one("select * from classes")
 def student(nm, em, ph):
     c = client(); c.post("/register", data=dict(name=nm, email=em, phone=ph, class_code=cls["code"], password="secret1", confirm="secret1"))

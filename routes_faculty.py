@@ -1,7 +1,9 @@
 """Faculty: classes, class codes, subjects, semester and class announcements.
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
 import academics as ac
+import dash
 import hashlib
+import identity
 import json
 import notifications as nt
 import re
@@ -41,8 +43,9 @@ def faculty_home():
                  (select count(*) from users s where s.class_id=n.class_id and (s.notif_read_before >= n.created
                     or exists (select 1 from notification_reads r where r.notification_id=n.id and r.user_id=s.id))) as reads
                  from notifications n where n.created_by=? and (n.expires is null or n.expires > localtimestamp) order by n.id desc limit 30""", ("faculty #%s" % u["id"],))
-    return render_template("faculty.html", notes=notes, classes=[dict(c, subs=subjects_of(c), info=ac.class_info(c), students=[s for s in studs if s["class_id"] == c["id"]]) for c in cls],
-                           devs=devs, cur=request.cookies.get("gp_dev"), maxdev=MAX_DEVICES)
+    full = [dict(c, subs=subjects_of(c), info=ac.class_info(c), students=[s for s in studs if s["class_id"] == c["id"]]) for c in cls]; hr = q("select extract(hour from localtimestamp)::int h", one=True)["h"]
+    return render_template("faculty.html", d=dash.faculty(u, full), daypart="morning" if hr < 12 else "afternoon" if hr < 17 else "evening", notes=notes, classes=full,
+                           devs=devs, cur=request.cookies.get("gp_dev"), maxdev=MAX_DEVICES, codes_left=identity.codes_left(u["id"]))
 
 @app.route("/faculty/class/new", methods=["GET", "POST"])
 @faculty_only

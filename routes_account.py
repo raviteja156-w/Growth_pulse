@@ -2,6 +2,7 @@
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
 import io
 import notifications as nt
+import identity
 import psycopg2, psycopg2.extras, psycopg2.pool
 import re
 import time
@@ -72,20 +73,24 @@ def register():
                "This contact number already has a student account. Log in to it instead; a student can belong to one class only." if q("select 1 from users where phone=? and coalesce(role,'student')='student'", (phone,), one=True) else
                "Password must be at least 6 characters." if len(pw) < 6 else
                "The two passwords do not match." if pw != pw2 else None)
+        card, read = None, {}
+        if not err: card, read, err = identity.signup_card(request.files)
         if err and "class code" in err: note_fail(key)      # slows down guessing of class codes
         if not err:
             try:
                 uid = q("insert into users(name,email,phone,pw,role,class_id) values(?,?,?,?,'student',?)", (name, email, phone, make_pw(pw), cls["id"]), rid=True)
             except psycopg2.IntegrityError:
                 flash("This email is already registered. Please log in.", "err"); return redirect(url_for("login"))
+            bad = identity.save_signup(uid, "student", card, read, dict(name=name, phone=phone, email=email, course=cls["course"], id_number=f.get("id_number", ""), dept_name=f.get("dept_name", "")))
             try:
-                nt.notify(f"{name} joined {cls['course']}", f"{name} signed up with your class code {cls['code']}.", kind="joins", user_id=cls["faculty_id"],
-                          link="/faculty", dedupe_key=f"join:{uid}")
+                nt.notify(f"{name} joined {cls['course']}", f"{name} signed up with your class code {cls['code']}." + (" Please check their identity card." if card else ""), kind="joins", user_id=cls["faculty_id"],
+                          link="/faculty/verify" if card else "/faculty", dedupe_key=f"join:{uid}")
                 nt.notify("Welcome to GrowthPulse", f"You are in {cls['course']}. Announcements from your college and your faculty will appear here.",
                           kind="account", user_id=uid, link="/dashboard", dedupe_key=f"welcome:{uid}")
             except Exception as e: print("notify join", str(e)[:120])
             resp = login_user(q("select * from users where id=?", (uid,), one=True), url_for("dashboard"))
-            flash(f"Account created. You are now in {cls['course']}. Welcome aboard!", "ok")
+            if bad: flash(bad + " You can upload it on this page.", "err")
+            flash(f"Account created. You are now in {cls['course']}. " + ("Your identity card is being checked." if card else "Welcome aboard!"), "ok")
             return resp or redirect(url_for("login"))
         flash(err, "err")
     return render_template("auth.html", mode="register", f=f, code=request.args.get("code", ""))
@@ -105,8 +110,6 @@ def do_login(kind):
             note_fail(key); flash("Wrong " + ("name/email" if kind == "faculty" else "email") + " or password.", "err"); return render_template("auth.html", mode=mode)
         if u.get("suspended"):
             flash("Your account is suspended. Please contact the admin.", "err"); return render_template("auth.html", mode=mode)
-        if is_faculty(u) and u.get("verified") is False:
-            flash("Your faculty registration is awaiting verification by the admin. You can log in as soon as it is approved.", "err"); return render_template("auth.html", mode=mode)
         if kind == "faculty" and not is_faculty(u):
             flash("That is a student account. Please use Student login.", "err"); return redirect(url_for("login"))
         if kind == "student" and is_faculty(u):
@@ -117,6 +120,7 @@ def do_login(kind):
             if mine and given != mine["code"]:
                 note_fail(key)
                 flash("That class code does not match your account. Use the code of the class you registered in.", "err"); return render_template("auth.html", mode=mode)
+        if u.get("totp_on"): _fails.pop(key, None); return identity.begin(u)      # every login, on every device: the authenticator code comes next
         resp = login_user(u, home_for(u))
         if not resp:
             flash(LIMIT_MSG, "err"); return render_template("auth.html", mode=mode)
@@ -143,10 +147,14 @@ def fregister():
                "Password must be at least 6 characters." if len(pw) < 6 else
                "The two passwords do not match." if pw != pw2 else
                "Too many sign-ups from this network. Please try again later." if throttled(key, 5, 3600) else None)
+        card, read = None, {}
+        if not err: card, read, err = identity.signup_card(request.files)
         if not err:
             note_fail(key)
             try:
-                q("insert into users(name,email,phone,pw,role,pay_status,access,verified) values(?,?,?,?,'faculty','approved','staff',false)", (name, email, phone, make_pw(pw)))
+                uid = q("insert into users(name,email,phone,pw,role,pay_status,access,verified,id_status) values(?,?,?,?,'faculty','approved','staff',false,'pending')", (name, email, phone, make_pw(pw)), rid=True)
+                bad = identity.save_signup(uid, "faculty", card, read, dict(name=name, phone=phone, email=email, id_number=f.get("id_number", ""), dept_name=f.get("dept_name", ""), designation=f.get("designation", "")))
+                if bad: flash(bad + " Log in to upload it.", "err")
             except psycopg2.IntegrityError:
                 flash("This email is already registered. Please use Faculty login (if it still says awaiting verification, ask the admin).", "err"); return redirect(url_for("flogin"))
             return render_template("fpending.html", name=name, email=email)
@@ -273,7 +281,7 @@ def profile():
         q("update users set name=?,phone=?,profession=?,goal=? where id=?", (name, phone, f.get("profession", "")[:80], f.get("goal", "")[:300], u["id"]))
         flash("Profile saved.", "ok"); return redirect(url_for("dashboard"))
     devs = q("select id,label,last_seen,device_id from devices where user_id=? order by id", (u["id"],))
-    return render_template("profile.html", devs=devs, cur=request.cookies.get("gp_dev"), maxdev=MAX_DEVICES)
+    return render_template("profile.html", id_status=identity.status_of(u), codes_left=identity.codes_left(u["id"]), devs=devs, cur=request.cookies.get("gp_dev"), maxdev=MAX_DEVICES)
 
 # ---------------- notifications (centre, preferences, announcements) ----------------
 @app.route("/notifications")

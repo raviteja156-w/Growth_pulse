@@ -1,0 +1,16 @@
+{# File box with previews, size check and the 24-hour notice. Put class "upform" on the form to get a progress bar. temp=False hides the notice (identity cards and official material are kept). #}
+{% macro upbox(name, accept, label='Choose files', multiple=False, required=False, temp=True, max_mb=5, hint='') %}
+<div class="upbox" data-max="{{ max_mb }}">
+<label class="updrop"><input type="file" name="{{ name }}" accept="{{ accept }}" {{ 'multiple' if multiple }} {{ 'required' if required }} class="upfile">
+<b>{{ label }}</b><span>{{ hint or ('Photos, PDF or documents, up to %d MB each'|format(max_mb)) }}</span></label>
+<div class="uplist" aria-live="polite"></div>
+{% if temp %}<p class="upwarn">⏳ Your uploaded file will be automatically deleted after 24 hours. Please download and save a copy before the deletion deadline.</p>{% endif %}</div>
+{% endmacro %}
+
+{% macro left(s) %}{{ '%dh %02dm left'|format(s // 3600, (s % 3600) // 60) }}{% endmacro %}
+
+{# Links to 24-hour files that can still be opened #}
+{% macro tfiles(files, gone=0) %}{% if files %}<div class="flex flex-wrap gap-2 mt-2">{% for f in files %}
+<a class="tfile" href="{{ url_for('temp_file', fid=f.id) }}" title="{{ f.filename }}">{% if f.ext in ('png','jpg','webp') %}<img src="{{ url_for('temp_file', fid=f.id, view=1) }}" alt="" loading="lazy">{% else %}<span class="tfx">{{ f.ext|upper }}</span>{% endif %}
+<span class="min-w-0"><span class="block truncate text-xs">{{ f.filename }}</span><span class="block text-[10px]" style="color:#ffd166">⬇ Download · {{ left(f.left_s) }}</span></span></a>{% endfor %}</div>
+{% elif gone %}<p class="text-xs text-slate-400 mt-1">The attached file{{ 's were' if gone > 1 else ' was' }} deleted after 24 hours.</p>{% endif %}{% endmacro %}

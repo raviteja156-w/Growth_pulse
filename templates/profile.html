@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_acct.html" import pwform, devices %}{% block c %}
+{% extends "base.html" %}{% from "_acct.html" import pwform, devices, twofa, idbadge %}{% block c %}
 <div class="max-w-md mx-auto mt-4">
 <form method="post" class="g p-6 space-y-3"><h2 class="text-2xl font-bold glow">Complete your profile</h2>
 <input class="in" name="name" value="{{me.name}}" placeholder="Name" required><input class="in" value="{{me.email}}" disabled><input class="in" name="phone" value="{{me.phone}}" placeholder="Contact" required>
@@ -10,4 +10,6 @@
 {% else %}<p class="text-sm text-slate-300">You are not in a class yet. Enter the class code from your faculty. <b class="text-amber-300">You can do this only once; it cannot be changed afterwards.</b></p>
 <form method="post" action="{{ url_for('join_class') }}" class="flex gap-2 mt-2"><input class="in uppercase tracking-widest" name="class_code" placeholder="Class code" maxlength="10" required><button class="btn">Join</button></form>{% endif %}</section>
 
-{{ pwform() }}{{ devices(devs, cur, maxdev) }}</div>{% endblock %}
+<section class="g p-4 mt-4"><div class="flex items-center justify-between gap-2"><h3 class="font-bold">🪪 Identity</h3>{{ idbadge(id_status) }}</div>
+<p class="text-sm text-slate-300 mt-1">{{ me.id_number and ('ID number ' ~ me.id_number) or 'No ID number saved.' }} <a class="acc" href="{{ url_for('verify_status') }}">Open verification page</a></p></section>
+{{ twofa(me.totp_on, codes_left) }}{{ pwform() }}{{ devices(devs, cur, maxdev) }}</div>{% endblock %}

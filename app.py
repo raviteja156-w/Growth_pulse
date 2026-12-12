@@ -12,17 +12,29 @@ The code is split by area; every URL and endpoint name is unchanged:
   storage_manager, faculty_module, opportunities.
 """
 import os, types
+import file_vault as fv, identity, syllabus as sy, practice_sets as ps, class_tests as ct, semester as se
 import core, ai_content, routes_account, routes_study, routes_tests, routes_faculty, routes_admin
 from core import app, q, me, faculty_only, student_only, class_of, subjects_of, is_faculty, is_admin, ac, nt, fm, op, sec
-from ai_content import ai
+from ai_content import ai, aj
 
 # backward compatibility: anything that used to be app.<name> (scripts, tests, shell) still works
 for _m in (core, ai_content, routes_account, routes_study, routes_tests, routes_faculty, routes_admin):
     globals().update({k: v for k, v in vars(_m).items() if not k.startswith("__")})
 
+identity.register(app, types.SimpleNamespace(q=q, me=me, aj=aj, nt=nt, audit=sec.audit, is_faculty=is_faculty, is_admin=is_admin, faculty_only=faculty_only, throttled=core.throttled,
+                                             note_fail=core.note_fail, client_ip=core.client_ip, login_user=core.login_user, home_for=core.home_for, LIMIT_MSG=core.LIMIT_MSG,
+                                             fails=core._fails, chk_pw=core.chk_pw))
 fm.register(app, types.SimpleNamespace(q=q, me=me, faculty_only=faculty_only, student_only=student_only, class_of=class_of, subjects_of=subjects_of,
                                        is_faculty=is_faculty, ac=ac, nt=nt, ai=ai, audit=sec.audit, FACULTY_AI_PER_DAY=int(os.getenv("FACULTY_AI_PER_DAY", "20"))))
 op.register(app, types.SimpleNamespace(q=q, me=me, faculty_only=faculty_only, student_only=student_only, class_of=class_of, is_faculty=is_faculty,
                                        is_admin=is_admin, ac=ac, nt=nt, fm=fm, audit=sec.audit))
+
+sy.register(app, types.SimpleNamespace(q=q, me=me, aj=aj, nt=nt, ac=ac, fm=fm, audit=sec.audit, faculty_only=faculty_only))
+ps.register(app, types.SimpleNamespace(q=q, me=me, ai=ai, nt=nt, fm=fm, op=op, sy=sy, audit=sec.audit, faculty_only=faculty_only, student_only=student_only, class_of=class_of))
+ct.register(app, types.SimpleNamespace(q=q, me=me, aj=aj, nt=nt, fm=fm, sy=sy, audit=sec.audit, faculty_only=faculty_only, student_only=student_only, class_of=class_of))
+se.register(app, types.SimpleNamespace(q=q, me=me, ai=ai, aj=aj, ac=ac, sy=sy, sm=core.sm, student_only=student_only, class_of=class_of, STYLE=ai_content.STYLE, MATH_STYLE=ai_content.MATH_STYLE))
+
+app.jinja_env.globals.update(UPLOAD_WARNING=fv.WARNING)
+fv.start_worker()      # deletes 24-hour files and finished class tests, also right after a restart
 
 if __name__ == "__main__": app.run(debug=True)

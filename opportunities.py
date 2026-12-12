@@ -4,11 +4,11 @@
   workshops and hackathons. Every entry has an official link, a deadline and a "last verified" date. Admin and faculty post directly;
   students can suggest, and suggestions wait for approval. Students can report a wrong or fake entry.
 * Scholarship eligibility checker: fixed rules typed by the admin, checked in the request. The student's answers are never stored.
-* A reusable question bank (added by faculty/admin, no AI per quiz): category practice, a daily challenge and a weekly leaderboard.
-* Hubs (government exams, skills, placement): curated links + practice + matching opportunities.
-* A personal tracker: the student's own attendance/marks entries, always shown apart from the official records entered by teachers.
+* A reusable question bank (added by faculty/admin) that teachers pick questions from for their practice sets (practice_sets.py).
+* Hubs (government exams, skills, placement): curated links + matching opportunities.
+* Internal marks: the student's own private entries, always shown apart from the official marks entered by teachers.
 Nothing here is invented: the college enters the real opportunities, rules, questions and links."""
-import json, math, re, datetime as dt
+import json, re, datetime as dt
 import jobs
 from urllib.parse import urlparse
 from flask import request, redirect, url_for, flash, render_template, abort, session
@@ -44,12 +44,11 @@ CATEGORIES = ["SC", "ST", "BC-A", "BC-B", "BC-C", "BC-D", "BC-E", "EWS", "Minori
 QCATS = {"aptitude": "Quantitative aptitude", "reasoning": "Logical reasoning", "english": "English", "gk": "General knowledge",
          "computers": "Computer basics", "tech": "Programming", "accounts": "Accounting & commerce"}
 AREAS = {"govt": dict(name="Government exams", kinds=["govt_exam", "scheme"], cats=["aptitude", "reasoning", "english", "gk", "computers"],
-                      blurb="Exam notifications, official syllabus links and practice for TSPSC, SSC, banking, railways and other exams."),
+                      blurb="Exam notifications, official syllabus links for TSPSC, SSC, banking, railways and other exams."),
          "placement": dict(name="Placement preparation", kinds=["job", "internship", "apprenticeship", "walkin"], cats=["aptitude", "reasoning", "english", "tech"],
-                           blurb="Openings for students and freshers, interview preparation links and aptitude practice."),
+                           blurb="Openings for students and freshers, and interview preparation links."),
          "skills": dict(name="Skills centre", kinds=["workshop", "hackathon"], cats=["computers", "tech", "accounts"],
                         blurb="Free courses, certifications, workshops and hackathons to build job skills.")}
-DAILY_N = 10
 
 def safe_url(u):
     u = (u or "").strip()
@@ -119,38 +118,7 @@ def add_questions(cat, items, by):
         made += 1 if r else 0
     return made
 
-def daily_questions(day):
-    """Same 10 questions for everyone on a given day (a fixed shuffle of the active bank), picked by the database, no AI."""
-    return q("select id, category, q, options, answer, why from question_bank where active order by md5(id::text || ?::text) limit ?", (day.isoformat(), DAILY_N))
-
-def grade(rows, form):
-    res = []; score = 0
-    for r in rows:
-        pick = form.get("q%d" % r["id"]); pick = int(pick) if pick and pick.isdigit() else None
-        right = pick == r["answer"]; score += right
-        res.append(dict(r, options=json.loads(r["options"]), pick=pick, right=right))
-    return score, res
-
-def leaderboard(class_id=None, days=7):
-    extra = "and u.class_id=?" if class_id else ""
-    args = (days,) + ((class_id,) if class_id else ())
-    return q(f"""select u.id, u.name, u.lb_hidden, c.course, sum(a.score) as pts, count(*) as played from quiz_attempts a join users u on u.id=a.user_id
-                 left join classes c on c.id=u.class_id where a.kind='daily' and a.day > current_date - ? {extra} and u.role='student'
-                 group by u.id, u.name, u.lb_hidden, c.course order by pts desc, played asc, u.id limit 20""", args)
-
-def short_name(n):
-    p = (n or "").split()
-    return (p[0] + (" " + p[-1][0] + "." if len(p) > 1 else "")) if p else "Student"
-
-# ---------------- tracker maths ----------------
-def attendance_plan(got, total, target=75):
-    """Classes needed in a row to reach the target %, or classes that can be missed while staying at/above it."""
-    if total <= 0: return dict(pct=None, need=0, can_miss=0)
-    pct = 100.0 * got / total; t = target / 100.0
-    need = max(0, math.ceil((t * total - got) / (1 - t))) if pct < target else 0
-    can_miss = max(0, math.floor((got - t * total) / t)) if pct >= target else 0
-    return dict(pct=round(pct, 1), need=need, can_miss=can_miss)
-
+# ---------------- reminders ----------------
 def deadline_reminders(u):
     """Bookmarked opportunities closing within 3 days -> one reminder each (deduped). Called at most hourly per session."""
     rows = q("""select o.id, o.title, o.deadline from bookmarks b join opportunities o on o.id=b.ref_id where b.user_id=? and b.kind='opp'
@@ -270,58 +238,6 @@ def register(app, helpers):
         return render_template("scholarships.html", rows=rows, results=results, a=a, cats=CATEGORIES, year=info["year"] if info else "")
     rule("/scholarships", "scholarship_check", scholarship_check, ["GET", "POST"])
 
-    # ---------- practice + daily challenge + leaderboard ----------
-    @so
-    def practice():
-        u = H.me(); c = H.class_of(u); today = dt.date.today()
-        counts = {r["category"]: r["n"] for r in q("select category, count(*) n from question_bank where active group by category")}
-        done = q("select score, total from quiz_attempts where user_id=? and day=? and kind='daily'", (u["id"], today), one=True)
-        days = [r["day"] for r in q("select day from quiz_attempts where user_id=? and kind='daily' and day > current_date - 400 order by day desc", (u["id"],))]
-        streak = 0; d = today if days and days[0] == today else today - dt.timedelta(days=1)
-        for x in days:      # consecutive days played, ending today (or yesterday if today is not played yet)
-            if x == d: streak += 1; d -= dt.timedelta(days=1)
-            elif x < d: break
-        return render_template("practice.html", qcats=QCATS, counts=counts, done=done, streak=streak, total=sum(counts.values()),
-                               lb=leaderboard(), lbc=leaderboard(c["id"]) if c else [], me_id=u["id"], short=short_name, hidden=u.get("lb_hidden"))
-    rule("/practice", "practice", practice)
-
-    @so
-    def practice_daily():
-        u = H.me(); today = dt.date.today()
-        if q("select 1 from quiz_attempts where user_id=? and day=? and kind='daily'", (u["id"], today), one=True):
-            flash("You already played today's challenge. Come back tomorrow!", "ok"); return redirect(url_for("practice"))
-        rows = daily_questions(today)
-        if len(rows) < 5: flash("The daily challenge starts once the college adds at least 5 practice questions.", "err"); return redirect(url_for("practice"))
-        if request.method == "POST":
-            if request.form.get("day") != today.isoformat(): flash("A new day started, so here is the new challenge.", "err"); return redirect(url_for("practice_daily"))
-            score, res = grade(rows, request.form)
-            r = q("insert into quiz_attempts(user_id, day, kind, score, total) values(?,?,'daily',?,?) on conflict do nothing returning score", (u["id"], today, score, len(rows)), one=True)
-            if not r: flash("You already played today's challenge.", "ok"); return redirect(url_for("practice"))
-            return render_template("quiz.html", title="Daily challenge", res=res, score=score, qcats=QCATS)
-        return render_template("quiz.html", title="Daily challenge", rows=[dict(r, options=json.loads(r["options"])) for r in rows], day=today.isoformat(), qcats=QCATS)
-    rule("/practice/daily", "practice_daily", practice_daily, ["GET", "POST"])
-
-    @so
-    def practice_cat(cat):
-        if cat not in QCATS: abort(404)
-        if request.method == "POST":      # checked on the server, nothing stored
-            ids = [int(x) for x in request.form.getlist("ids") if x.isdigit()][:20]
-            rows = q("select id, category, q, options, answer, why from question_bank where active and category=? and id = any(?)", (cat, ids)) if ids else []
-            rows.sort(key=lambda r: ids.index(r["id"]))
-            score, res = grade(rows, request.form)
-            return render_template("quiz.html", title=QCATS[cat], res=res, score=score, cat=cat, qcats=QCATS)
-        rows = q("select id, category, q, options from question_bank where active and category=? order by random() limit 10", (cat,))
-        if not rows: flash("No questions in this section yet.", "err"); return redirect(url_for("practice"))
-        return render_template("quiz.html", title=QCATS[cat], rows=[dict(r, options=json.loads(r["options"])) for r in rows], cat=cat, qcats=QCATS)
-    rule("/practice/<cat>", "practice_cat", practice_cat, ["GET", "POST"])
-
-    @so
-    def leaderboard_privacy():
-        q("update users set lb_hidden=? where id=?", (request.form.get("hide") == "1", H.me()["id"]))
-        flash("Your name is hidden on the leaderboard." if request.form.get("hide") == "1" else "Your name is shown on the leaderboard.", "ok")
-        return redirect(url_for("practice") + "#leaderboard")
-    rule("/practice/leaderboard/privacy", "leaderboard_privacy", leaderboard_privacy, ["POST"])
-
     # ---------- hubs ----------
     @so
     def hub(area):
@@ -329,34 +245,27 @@ def register(app, helpers):
         A_ = AREAS[area]
         opps = q(f"select o.* from opportunities o where o.kind = any(?) and {visible_sql()} order by o.deadline nulls last, o.id desc limit 12", (A_["kinds"],))
         res = q("select * from resources where area=? and active order by id desc", (area,))
-        counts = {r["category"]: r["n"] for r in q("select category, count(*) n from question_bank where active and category = any(?) group by category", (A_["cats"],))}
-        return render_template("hub.html", area=area, A=A_, opps=opps, res=res, counts=counts, qcats=QCATS, kinds=KINDS, host=host, today=dt.date.today())
+        return render_template("hub.html", area=area, A=A_, opps=opps, res=res, kinds=KINDS, host=host, today=dt.date.today())
     rule("/hub/<area>", "hub", hub)
 
-    # ---------- personal tracker ----------
+    # ---------- internal marks (official ones from teachers, and the student's own private entries) ----------
     @so
     def tracker():
         u = H.me(); c = H.class_of(u)
         if request.method == "POST":
             f = request.form
             if f.get("delete"): q("delete from my_records where id=? and user_id=?", (f.get("delete", type=int), u["id"])); flash("Removed.", "ok"); return redirect(url_for("tracker"))
-            kind = f.get("kind"); got, tot = num(f.get("got")), num(f.get("total")); subj = clean(f.get("subject"), 100)
-            if kind not in ("attendance", "marks") or not subj or got is None or not tot or tot <= 0 or not 0 <= got <= tot or tot > 10000:
+            subj, got, tot = clean(f.get("subject"), 100), num(f.get("got")), num(f.get("total"))
+            if not subj or got is None or not tot or tot <= 0 or not 0 <= got <= tot or tot > 10000:
                 flash("Fill in the subject and two numbers (the first can't be more than the second).", "err"); return redirect(url_for("tracker"))
             if q("select count(*) n from my_records where user_id=?", (u["id"],), one=True)["n"] >= 200: flash("You have 200 entries; remove some first.", "err"); return redirect(url_for("tracker"))
-            if kind == "attendance":      # one running total per subject
-                q("delete from my_records where user_id=? and kind='attendance' and lower(subject)=lower(?)", (u["id"], subj))
-            q("insert into my_records(user_id, kind, subject, label, got, total) values(?,?,?,?,?,?)", (u["id"], kind, subj, clean(f.get("label"), 60), got, tot))
+            q("insert into my_records(user_id, kind, subject, label, got, total) values(?,'marks',?,?,?,?)", (u["id"], subj, clean(f.get("label"), 60), got, tot))
             flash("Saved.", "ok"); return redirect(url_for("tracker"))
-        mine = q("select * from my_records where user_id=? order by kind, subject, id", (u["id"],))
-        att = [dict(r, plan=attendance_plan(float(r["got"]), float(r["total"]))) for r in mine if r["kind"] == "attendance"]
-        marks = [r for r in mine if r["kind"] == "marks"]
-        official = H.fm.my_attendance(u, c) if c else None
+        marks = q("select * from my_records where user_id=? and kind='marks' order by subject, id", (u["id"],))
         omarks = q("select subject_name, exam_name, max_marks, marks from internal_marks where user_id=? and marks is not null order by subject_name, exam_name", (u["id"],))
-        oplan = attendance_plan(official["p"], official["n"]) if official and official["n"] else None
-        subs = H.fm.subject_names(c) if c else []
-        return render_template("tracker.html", att=att, marks=marks, official=official, oplan=oplan, omarks=omarks, subs=subs)
-    rule("/tracker", "tracker", tracker, ["GET", "POST"])
+        return render_template("tracker.html", marks=marks, omarks=omarks, subs=H.fm.subject_names(c) if c else [])
+    rule("/marks", "tracker", tracker, ["GET", "POST"])
+    app.add_url_rule("/tracker", "tracker_old", lambda: redirect(url_for("tracker")))      # old bookmarks
 
     # ================= management (admin + faculty) =================
     def can_manage(o):

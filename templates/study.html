@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Study centre · GrowthPulse{% endblock %}{% block c %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_upload.html" import upbox, tfiles %}{% block t %}Study centre · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-3xl mx-auto mt-2 fade-up">
 <h1 class="text-[1.7rem] font-semibold leading-tight">Study centre</h1>
 <p class="text-sm text-slate-300">{{ c.course }}{% if c.faculty_name %} · {{ c.faculty_name }}{% endif %}</p>
-<nav class="chips mt-3 overflow-x-auto flex-nowrap pb-1"><a class="chip shrink-0" href="#materials">Materials</a><a class="chip shrink-0" href="#assignments">Assignments</a><a class="chip shrink-0" href="#exams">Exams</a><a class="chip shrink-0" href="#progress">Attendance &amp; marks</a><a class="chip shrink-0" href="#doubts">Ask teacher</a></nav>
+<nav class="chips mt-3 overflow-x-auto flex-nowrap pb-1"><a class="chip shrink-0" href="#materials">Materials</a><a class="chip shrink-0" href="#assignments">Assignments</a><a class="chip shrink-0" href="#exams">Exams</a><a class="chip shrink-0" href="#progress">Marks</a><a class="chip shrink-0" href="#doubts">Ask teacher</a></nav>
 
 <h2 class="font-semibold mt-6 scroll-mt-20" id="materials">Materials from your teacher</h2>
 {% for sub, ms in by_sub.items() %}<div class="mt-3"><div class="mini text-slate-400">{{ sub }}</div><div class="mt-1.5 space-y-2">{% for m in ms %}
@@ -21,16 +21,18 @@
 <span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">{{ e.title }}</span><span class="block text-xs text-slate-400 truncate">{{ e.subject_name or 'All subjects' }}{% if e.note %} · {{ e.note }}{% endif %}</span></span></div>
 {% else %}<p class="text-sm text-slate-400">No exams announced in the next two months.</p>{% endfor %}</div>
 
-<h2 class="font-semibold mt-7 scroll-mt-20" id="progress">Attendance &amp; internal marks</h2>
-<div class="grid sm:grid-cols-2 gap-3 mt-2"><section class="g p-4"><div class="flex items-baseline gap-2"><span class="text-3xl font-semibold {{ 'text-amber-300' if att.pct is not none and att.pct < 75 else 'acc' }}">{{ att.pct if att.pct is not none else '—' }}{% if att.pct is not none %}%{% endif %}</span><span class="text-sm text-slate-300">attendance ({{ att.p }}/{{ att.n }})</span></div>
-{% if att.pct is not none and att.pct < 75 %}<p class="text-xs text-amber-300 mt-1">Below 75%. Talk to your teacher.</p>{% endif %}
-<div class="mt-2 space-y-1">{% for r in att.rows %}<div class="flex justify-between text-sm"><span class="truncate">{{ r.subject_name or 'Class' }}</span><span class="text-slate-300">{{ r.p }}/{{ r.n }}</span></div>{% endfor %}</div></section>
-<section class="g p-4"><div class="text-sm font-medium">Internal marks</div><div class="mt-2 space-y-1">{% for m in marks %}<div class="flex justify-between text-sm gap-2"><span class="truncate">{{ m.subject_name }} · {{ m.exam_name }}</span><span class="text-slate-300 shrink-0">{{ '%g'|format(m.marks) }}/{{ '%g'|format(m.max_marks) }}</span></div>{% else %}<p class="text-sm text-slate-400">No marks entered yet.</p>{% endfor %}</div></section></div>
-<p class="text-xs text-slate-400 mt-2">These are the official records your teacher entered.</p>
+<h2 class="font-semibold mt-7 scroll-mt-20" id="progress">Internal marks</h2>
+<div class="mt-2"><section class="g p-4"><div class="space-y-1">{% for m in marks %}<div class="flex justify-between text-sm gap-2"><span class="truncate">{{ m.subject_name }} · {{ m.exam_name }}</span><span class="text-slate-300 shrink-0">{{ '%g'|format(m.marks) }}/{{ '%g'|format(m.max_marks) }}</span></div>{% else %}<p class="text-sm text-slate-400">No marks entered yet.</p>{% endfor %}</div></section></div>
+<p class="text-xs text-slate-400 mt-2">These are the records your teacher entered.</p>
 
 <h2 class="font-semibold mt-7 scroll-mt-20" id="doubts">Ask your teacher</h2>
-<form method="post" action="{{ url_for('study_ask') }}" class="g p-4 mt-2 space-y-2"><select class="in" name="subject_name"><option value="">Subject (optional)</option>{% for s in subs %}<option>{{ s }}</option>{% endfor %}</select>
-<textarea class="in" name="question" rows="3" maxlength="2000" placeholder="Your question" required></textarea><button class="btn">Send to teacher</button>
-<p class="text-xs text-slate-400">For instant answers use the <a class="acc" href="{{ url_for('doubt') }}">AI doubt solver</a>.</p></form>
-<div class="mt-3 space-y-2">{% for d in doubts %}<div class="g p-3"><p class="text-sm">{{ d.question }}</p>{% if d.answer %}<p class="text-sm mt-2 border-l-2 border-[#39FF14] pl-3 whitespace-pre-line">{{ d.answer }}</p>{% else %}<p class="text-xs text-slate-400 mt-1">Waiting for an answer</p>{% endif %}</div>{% endfor %}</div>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('study_ask') }}" class="g p-4 mt-2 space-y-3 upform" data-hash="#doubts"><select class="in" name="subject_name" aria-label="Subject"><option value="">Subject (optional)</option>{% for s in subs %}<option>{{ s }}</option>{% endfor %}</select>
+<textarea class="in" name="question" rows="3" maxlength="2000" placeholder="Your question"></textarea>
+{{ upbox('files', accept, 'Attach photos, screenshots or a document', multiple=True, max_mb=max_mb, hint='Up to 3 files, %d MB each: photo, PDF, Word, PowerPoint, text'|format(max_mb)) }}
+<button class="btn">Send to teacher</button>
+<p class="text-xs text-slate-400">Your teacher sees your name, ID number and contact details with the doubt. For instant answers use the <a class="acc" href="{{ url_for('doubt') }}">AI doubt solver</a>.</p></form>
+<div class="mt-3 space-y-2">{% for d in doubts %}<div class="g p-4" id="d{{ d.id }}"><div class="flex justify-between gap-2 text-xs text-slate-400"><span>{{ d.subject_name ~ ' · ' if d.subject_name }}{{ d.created.strftime('%d %b, %I:%M %p') }}</span><span class="dst {{ d.status }}">{{ dstat[d.status] }}</span></div>
+<p class="text-sm mt-1 whitespace-pre-line">{{ d.question }}</p>{{ tfiles(qfiles.get(d.id, []), d.n_files or 0) }}
+{% if d.answer %}<div class="mt-3 border-l-2 border-[#39FF14] pl-3"><div class="text-xs text-slate-400">Your teacher's answer</div><p class="text-sm whitespace-pre-line">{{ d.answer }}</p>{{ tfiles(afiles.get(d.id, []), d.n_afiles or 0) }}</div>{% endif %}
+{% if d.status=='answered' %}<form method="post" action="{{ url_for('study_doubt_close', did=d.id) }}" class="mt-2"><button class="text-xs acc underline">This solved my doubt, close it</button></form>{% endif %}</div>{% endfor %}</div>
 </div>{% endblock %}

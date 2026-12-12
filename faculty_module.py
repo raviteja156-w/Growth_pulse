@@ -1,14 +1,15 @@
 """Faculty module (Part 5): study materials with versions, AI drafts (summary / MCQs / important questions), assignments + submissions + marks,
-upcoming exams, attendance, internal marks, a doubts inbox, class insights and a question-paper generator. Plus the student study centre.
+upcoming exams, internal marks, a doubts inbox (with 24-hour files), class insights and a question-paper generator. Plus the student study centre.
 
 Rules kept here:
 * A faculty member only ever sees and changes their OWN classes; a student only sees their OWN class, and only PUBLISHED material.
 * Nothing AI-made reaches students until the faculty member approves it; question papers are never shown to students.
 * Uploading a new version never overwrites the old file; materials are deleted only when their owner deletes them.
-* Marks and attendance changes are written to the audit log."""
+* Mark changes are written to the audit log."""
 import json, re, datetime as dt
 from flask import request, redirect, url_for, flash, render_template, abort, Response, session
 
+import file_vault as fv
 import storage_manager as sm
 
 H = None      # helpers from app.py (q, me, decorators, notify, audit, AI ...)
@@ -48,10 +49,17 @@ SCHEMA = [
     """create table if not exists question_papers(id bigserial primary key, faculty_id integer not null, class_id integer references classes(id) on delete set null,
        subject_name text not null, title text not null, total_marks integer default 0, duration text default '', content text not null,
        status text default 'draft', created timestamp default current_timestamp, updated timestamp default current_timestamp)""",
+    # doubts with files: how many were attached (the files themselves are 24-hour files in temp_files) and the extra statuses
+    "alter table class_doubts add column if not exists n_files integer default 0",
+    "alter table class_doubts add column if not exists n_afiles integer default 0",
+    "alter table class_doubts add column if not exists review_at timestamp",
+    "alter table class_doubts add column if not exists closed_at timestamp",
 ]
+DSTAT = {"open": "Submitted", "review": "Under Review", "answered": "Answered", "closed": "Closed"}
+DOUBT_FILES = 3
 KINDS = {"notes": "Notes", "slides": "Slides", "lab": "Lab manual", "syllabus": "Syllabus", "question_paper": "Old question paper", "other": "Other"}
 DRAFTS = {"summary": "Summary", "mcq": "MCQs", "questions": "Important questions"}
-TABS = ("materials", "assignments", "exams", "attendance", "marks", "doubts", "insights")
+TABS = ("materials", "assignments", "exams", "marks", "doubts", "insights")
 
 def q(*a, **k): return H.q(*a, **k)
 def clean(s, n): return re.sub(r"[ \t]+", " ", (s or "").replace("\r", "")).strip()[:n]
@@ -78,7 +86,8 @@ def faculty_tag(): return "faculty #%s" % H.me()["id"]
 
 def ai_left():
     n = q("""select (select count(*) from ai_drafts where created_by=? and created >= current_date)
-              + (select count(*) from question_papers where faculty_id=? and created >= current_date) as n""", (H.me()["id"], H.me()["id"]), one=True)["n"]
+              + (select count(*) from question_papers where faculty_id=? and created >= current_date)
+              + (select count(*) from faculty_ai_log where faculty_id=? and created >= current_date) as n""", (H.me()["id"],) * 3, one=True)["n"]
     return max(0, H.FACULTY_AI_PER_DAY - n)
 
 # ---------------- AI drafts (text formats faculty can edit easily) ----------------
@@ -134,12 +143,6 @@ def register(app, helpers):
             ctx["now"] = dt.datetime.now()
         elif tab == "exams":
             ctx["exams"] = q("select * from class_exams where class_id=? order by on_date desc limit 50", (cid,))
-        elif tab == "attendance":
-            day = request.args.get("day") or dt.date.today().isoformat(); subj = request.args.get("subject", subs[0] if subs else "")
-            s_ = q("select id from attendance_sessions where class_id=? and day=? and subject_name=?", (cid, day, subj), one=True)
-            ctx.update(day=day, subject=subj, marked={r["user_id"]: r["present"] for r in q("select user_id, present from attendance where session_id=?", (s_["id"],))} if s_ else None,
-                       recent=q("""select s.day, s.subject_name, count(a.*) filter (where a.present) as p, count(a.*) as n from attendance_sessions s
-                                   left join attendance a on a.session_id=s.id where s.class_id=? group by s.id order by s.day desc, s.subject_name limit 15""", (cid,)))
         elif tab == "marks":
             subj = request.args.get("subject", subs[0] if subs else ""); exam = request.args.get("exam", "")
             ctx["exams_done"] = q("""select subject_name, exam_name, max(max_marks) as max_marks, count(marks) as n, round(avg(marks),1) as avg
@@ -147,7 +150,8 @@ def register(app, helpers):
             ctx.update(subject=subj, exam=exam, cur={r["user_id"]: r for r in q("select * from internal_marks where class_id=? and subject_name=? and exam_name=?", (cid, subj, exam))} if exam else {})
         elif tab == "doubts":
             ctx["doubts"] = q("""select d.*, u.name from class_doubts d join users u on u.id=d.user_id where d.class_id=?
-                                 order by (d.status='open') desc, d.created desc limit 60""", (cid,))
+                                 order by (d.status in ('open','review')) desc, d.created desc limit 60""", (cid,)); ctx["dstat"] = DSTAT
+            ctx["qfiles"] = fv.temp_for("doubt", [d["id"] for d in ctx["doubts"]])
         else:
             ctx["ins"] = insights(cid, len(studs)); ctx["show_names"] = request.args.get("names") == "1"
         return render_template("faculty_work.html", **ctx)
@@ -377,24 +381,6 @@ def register(app, helpers):
         return redirect(url_for("faculty_work", cid=e["class_id"], tab="exams"))
     rule("/faculty/exam/<int:eid>/delete", "faculty_exam_delete", faculty_exam_delete, ["POST"])
 
-    # ---------- attendance ----------
-    @fo
-    def faculty_attendance(cid):
-        own_class(cid); f = request.form
-        try: day = dt.date.fromisoformat(f.get("day", ""))
-        except ValueError: flash("Pick a date.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="attendance"))
-        if day > dt.date.today(): flash("Attendance can't be marked for a future date.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="attendance"))
-        subj = clean(f.get("subject"), 100); ids = {s["id"] for s in students_of(cid)}; present = {int(x) for x in f.getlist("present") if x.isdigit()} & ids
-        sid = q("""insert into attendance_sessions(class_id, day, subject_name, created_by) values(?,?,?,?)
-                   on conflict(class_id, day, subject_name) do update set created_by=excluded.created_by returning id""", (cid, day, subj, H.me()["id"]), one=True)["id"]
-        before = {r["user_id"]: r["present"] for r in q("select user_id, present from attendance where session_id=?", (sid,))}
-        for uid in ids: q("insert into attendance(session_id, user_id, present) values(?,?,?) on conflict(session_id, user_id) do update set present=excluded.present", (sid, uid, uid in present))
-        changed = [uid for uid in ids if uid in before and before[uid] != (uid in present)]
-        H.audit("attendance_saved", "class #%d" % cid, "%s %s: %d/%d present%s" % (day, subj, len(present), len(ids), ", %d changed" % len(changed) if changed else ""))
-        flash("Attendance saved: %d of %d present." % (len(present), len(ids)), "ok")
-        return redirect(url_for("faculty_work", cid=cid, tab="attendance", day=day.isoformat(), subject=subj))
-    rule("/faculty/class/<int:cid>/attendance", "faculty_attendance", faculty_attendance, ["POST"])
-
     # ---------- internal marks ----------
     @fo
     def faculty_marks(cid):
@@ -422,18 +408,74 @@ def register(app, helpers):
     rule("/faculty/class/<int:cid>/marks", "faculty_marks", faculty_marks, ["POST"])
 
     # ---------- doubts inbox ----------
+    def own_doubt(did):
+        d = q("""select d.*, c.course, c.faculty_id, u.name, u.email, u.phone, u.id_number, u.dept_name, u.id_status from class_doubts d join classes c on c.id=d.class_id
+                 join users u on u.id=d.user_id where d.id=? and c.faculty_id=?""", (did, H.me()["id"]), one=True)
+        if not d: abort(404)
+        return d
+
+    def keep_files(kind, ref, owner):
+        """Save up to DOUBT_FILES checked uploads for 24 hours. Returns (how many were saved, error text)."""
+        n, errs = 0, []
+        fs = [x for x in request.files.getlist("files") if x and x.filename]
+        if len(fs) > DOUBT_FILES: errs.append("Only the first %d files were kept." % DOUBT_FILES)
+        for x in fs[:DOUBT_FILES]:
+            up, err = fv.check(x, "doc")
+            if not err: _, err = fv.temp_put(up, kind, owner, ref)
+            if err: errs.append("%s: %s" % (sm.safe_name(x.filename), err))
+            else: n += 1
+        return n, " ".join(errs)
+
+    @fo
+    def faculty_doubt(did):
+        """One doubt with the student's files, identity and contact details. Only the teacher of that student's class can open it, and it is recorded."""
+        d = own_doubt(did)
+        if d["status"] == "open": q("update class_doubts set status='review', review_at=localtimestamp where id=? and status='open'", (did,)); d["status"] = "review"
+        H.audit("doubt_contact_viewed", "user #%d" % d["user_id"], "doubt #%d: name, ID number and contact details" % did)
+        return render_template("faculty_doubt.html", d=d, dstat=DSTAT, doc=fv.identity(d["user_id"]), qfiles=fv.temp_for("doubt", [did]).get(did, []), afiles=fv.temp_for("doubt_ans", [did]).get(did, []),
+                               accept=fv.DOC_ACCEPT, max_mb=fv.max_mb())
+    rule("/faculty/doubt/<int:did>", "faculty_doubt", faculty_doubt)
+
+    @fo
+    def faculty_doubt_card(did):
+        d = own_doubt(did); doc = fv.identity(d["user_id"])
+        if d["status"] == "closed" or not doc or doc["status"] != "verified": abort(404)      # only a verified card, and only while the doubt is being handled
+        got = fv.identity_bytes(d["user_id"])
+        if not got: abort(404)
+        H.audit("identity_card_viewed", "user #%d" % d["user_id"], "class teacher, doubt #%d" % did)
+        return fv.respond(got, inline=True)
+    rule("/faculty/doubt/<int:did>/card", "faculty_doubt_card", faculty_doubt_card)
+
     @fo
     def faculty_doubt_answer(did):
-        d = q("select d.* from class_doubts d join classes c on c.id=d.class_id where d.id=? and c.faculty_id=?", (did, H.me()["id"]), one=True)
-        if not d: abort(404)
-        ans = clean(request.form.get("answer"), 4000)
-        if len(ans) < 2: flash("Write an answer.", "err")
-        else:
-            q("update class_doubts set answer=?, status='answered', answered_at=localtimestamp where id=?", (ans, did))
-            H.nt.notify("Your teacher answered your doubt", d["question"][:120], kind="class", user_id=d["user_id"], link="/study#doubts", dedupe_key="dans:%d:%d" % (did, len(ans)), days=30)
-            flash("Answer sent.", "ok")
-        return redirect(url_for("faculty_work", cid=d["class_id"], tab="doubts"))
+        d = own_doubt(did); back = url_for("faculty_work", cid=d["class_id"], tab="doubts")
+        if request.form.get("act") == "close":
+            q("update class_doubts set status='closed', closed_at=localtimestamp where id=?", (did,)); flash("Doubt closed.", "ok"); return redirect(back)
+        ans = clean(request.form.get("answer"), 4000); n, err = keep_files("doubt_ans", did, H.me()["id"])
+        if err: flash(err, "err")
+        if len(ans) < 2 and not n: flash("Write an answer or attach a solution file.", "err"); return redirect(url_for("faculty_doubt", did=did))
+        q("update class_doubts set answer=?, status='answered', answered_at=localtimestamp, n_afiles=coalesce(n_afiles,0)+? where id=?", (ans or d["answer"] or "See the attached solution.", n, did))
+        H.nt.notify("Your teacher answered your doubt", d["question"][:120] + (" (solution file attached: download it within 24 hours)" if n else ""), kind="class", user_id=d["user_id"], link="/study#doubts",
+                    dedupe_key="dans:%d:%d:%d" % (did, len(ans), int(dt.datetime.now().timestamp()) if n else 0), days=30)
+        flash("Answer sent.", "ok"); return redirect(back)
     rule("/faculty/doubt/<int:did>/answer", "faculty_doubt_answer", faculty_doubt_answer, ["POST"])
+
+    # ---------- 24-hour files: one private download address for all of them ----------
+    def may_open(f, u):
+        if f["owner_id"] == u["id"]: return True
+        if f["kind"] in ("doubt", "doubt_ans"):      # the student who asked and the teacher of that class, nobody else
+            return bool(q("select 1 from class_doubts d join classes c on c.id=d.class_id where d.id=? and (d.user_id=? or c.faculty_id=?)", (f["ref_id"], u["id"], u["id"]), one=True))
+        return False
+
+    def temp_file(fid):
+        u = H.me()
+        if not u: return redirect(url_for("login"))
+        f = fv.temp_get(fid)
+        if not f or not may_open(f, u): abort(404)      # expired and forbidden look the same from outside
+        got = fv.temp_bytes(fid)
+        if not got: abort(404)
+        return fv.respond(got, inline=request.args.get("view") == "1")
+    rule("/file/<int:fid>", "temp_file", temp_file)
 
     # ---------- question papers (never shown to students) ----------
     @fo
@@ -522,9 +564,11 @@ SECTION C (10 marks each)
                     where m.class_id=? and m.status='published' order by m.subject_name, m.unit_no nulls last, m.updated desc""", (c["id"],))
         by_sub = {}
         for m in mats: by_sub.setdefault(m["subject_name"] or "General", []).append(m)
-        return render_template("study.html", c=c, by_sub=by_sub, asgs=my_assignments(u, c), exams=upcoming_exams(c["id"], 60), att=my_attendance(u, c),
+        ds = q("select * from class_doubts where user_id=? order by created desc limit 50", (u["id"],)); ids = [d["id"] for d in ds]
+        return render_template("study.html", c=c, by_sub=by_sub, asgs=my_assignments(u, c), exams=upcoming_exams(c["id"], 60),
                                marks=q("select subject_name, exam_name, max_marks, marks from internal_marks where user_id=? and class_id=? and marks is not null order by subject_name, exam_name", (u["id"], c["id"])),
-                               doubts=q("select * from class_doubts where user_id=? order by created desc limit 20", (u["id"],)), subs=subject_names(c), kinds=KINDS)
+                               doubts=ds, dstat=DSTAT, qfiles=fv.temp_for("doubt", ids), afiles=fv.temp_for("doubt_ans", ids), accept=fv.DOC_ACCEPT, max_mb=fv.max_mb(),
+                               subs=subject_names(c), kinds=KINDS)
     rule("/study", "study", study)
 
     @paid_or_student
@@ -566,12 +610,24 @@ SECTION C (10 marks each)
         u, c = my_class_or_redirect()
         if not c: abort(404)
         qn = clean(request.form.get("question"), 2000)
-        if len(qn) < 5: flash("Type your question.", "err"); return redirect(url_for("study") + "#doubts")
+        has = any(x and x.filename for x in request.files.getlist("files"))
+        if len(qn) < 5 and not has: flash("Type your question or attach a photo of it.", "err"); return redirect(url_for("study") + "#doubts")
         if q("select count(*) n from class_doubts where user_id=? and created > localtimestamp - interval '1 day'", (u["id"],), one=True)["n"] >= 5:
             flash("You can send 5 questions to your teacher per day. Use the AI doubt solver for more.", "err"); return redirect(url_for("study") + "#doubts")
-        q("insert into class_doubts(class_id, user_id, subject_name, question) values(?,?,?,?)", (c["id"], u["id"], clean(request.form.get("subject_name"), 100), qn))
+        did = q("insert into class_doubts(class_id, user_id, subject_name, question) values(?,?,?,?)", (c["id"], u["id"], clean(request.form.get("subject_name"), 100), qn or "Please see the attached file."), rid=True)
+        n, err = keep_files("doubt", did, u["id"]) if has else (0, "")
+        if err: flash(err, "err")
+        if has and not n and len(qn) < 5: q("delete from class_doubts where id=?", (did,)); return redirect(url_for("study") + "#doubts")
+        if n: q("update class_doubts set n_files=? where id=?", (n, did))
+        H.nt.notify("New doubt from %s" % u["name"], (qn or "File attached")[:120], kind="class", user_id=c["faculty_id"], link="/faculty/doubt/%d" % did, dedupe_key="dnew:%d" % did, days=7)
         flash("Sent to your teacher. You'll get a notification when they answer.", "ok"); return redirect(url_for("study") + "#doubts")
     rule("/study/ask", "study_ask", study_ask, ["POST"])
+
+    @paid_or_student
+    def study_doubt_close(did):
+        if not q("update class_doubts set status='closed', closed_at=localtimestamp where id=? and user_id=? returning id", (did, H.me()["id"]), one=True): abort(404)
+        flash("Doubt closed.", "ok"); return redirect(url_for("study") + "#doubts")
+    rule("/study/doubt/<int:did>/close", "study_doubt_close", study_doubt_close, ["POST"])
 
 # ---------------- shared queries (also used by the home page) ----------------
 def my_assignments(u, c):
@@ -584,24 +640,15 @@ def due_soon(u, c, days=7):
              (c["id"], days, u["id"]))
 def upcoming_exams(cid, days=30):
     return q("select * from class_exams where class_id=? and on_date >= current_date and on_date <= current_date + ? order by on_date limit 10", (cid, days))
-def my_attendance(u, c):
-    rows = q("""select s.subject_name, count(*) filter (where a.present) as p, count(*) as n from attendance a join attendance_sessions s on s.id=a.session_id
-                where a.user_id=? and s.class_id=? group by s.subject_name order by s.subject_name""", (u["id"], c["id"]))
-    p = sum(r["p"] for r in rows); n = sum(r["n"] for r in rows)
-    return dict(rows=rows, p=p, n=n, pct=round(100 * p / n) if n else None)
-
 def insights(cid, n_students):
     """Class-level numbers. Names of students who need help are shown only when the teacher asks."""
     a = q("""select count(*) as n, coalesce(avg(sub_rate),0) as sub_rate, avg(avg_pct) as avg_pct from (
                select a.id, (select count(*) from submissions s where s.assignment_id=a.id)::float / greatest(?,1) as sub_rate,
                (select avg(s.marks * 100.0 / a.max_marks) from submissions s where s.assignment_id=a.id and s.marks is not null) as avg_pct
                from assignments a where a.class_id=? and a.due < localtimestamp) t""", (n_students, cid), one=True)
-    att = q("""select a.user_id, u.name, count(*) filter (where a.present) * 100.0 / count(*) as pct from attendance a join attendance_sessions s on s.id=a.session_id
-               join users u on u.id=a.user_id where s.class_id=? group by a.user_id, u.name""", (cid,))
-    low = sorted([r for r in att if r["pct"] < 75], key=lambda r: r["pct"])
     missing = q("""select u.name, count(*) as n from assignments a cross join users u where a.class_id=? and u.class_id=? and u.role='student' and a.due < localtimestamp
                    and not exists (select 1 from submissions s where s.assignment_id=a.id and s.user_id=u.id) group by u.name having count(*) >= 2 order by n desc""", (cid, cid))
     m = q("select count(*) as n, count(*) filter (where status='published') as pub, coalesce(sum(downloads),0) as dl from materials where class_id=?", (cid,), one=True)
-    d = q("select count(*) filter (where status='open') as open, count(*) as n from class_doubts where class_id=?", (cid,), one=True)
+    d = q("select count(*) filter (where status in ('open','review')) as open, count(*) as n from class_doubts where class_id=?", (cid,), one=True)
     by_sub = q("select coalesce(nullif(subject_name,''),'General') as s, count(*) n from class_doubts where class_id=? group by 1 order by 2 desc limit 5", (cid,))
-    return dict(asg=a, att_avg=round(sum(r["pct"] for r in att) / len(att)) if att else None, low=low, missing=missing, mat=m, doubts=d, doubt_subjects=by_sub)
+    return dict(asg=a, missing=missing, mat=m, doubts=d, doubt_subjects=by_sub)

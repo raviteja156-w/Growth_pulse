@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_upload.html" import upbox %}{% from "_win.html" import podium %}{% block t %}Class tests · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-4xl mx-auto mt-2 fade-up"><a href="{{ url_for('faculty_home') }}" class="acc text-sm">← Dashboard</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Instant class test</h1>
+<p class="text-sm text-slate-300">Take a photo of today's notes and get 10 questions with answers. You check them before any student sees the test.</p>
+{% if cls %}<form method="post" enctype="multipart/form-data" action="{{ url_for('faculty_test_make') }}" class="g p-4 md:p-5 mt-4 space-y-3 upform" data-work="Reading the notes and writing 10 questions. This can take a minute…">
+<div class="grid sm:grid-cols-3 gap-3"><label class="lb">Class<select class="in" name="class_id" id="tc">{% for c in cls %}<option value="{{ c.id }}">{{ c.course }}</option>{% endfor %}</select></label>
+<label class="lb">Subject<select class="in" name="subject_name" id="ts"></select><input class="in" name="subject_new" id="tn" maxlength="100" placeholder="Subject name"></label>
+<label class="lb">Topic taught<input class="in" name="topic" id="tt" list="tl" maxlength="160" required placeholder="e.g. Bank reconciliation"><datalist id="tl"></datalist></label></div>
+{{ upbox('photo', 'image/*,.pdf,.docx,.pptx', 'Photo of the notes', multiple=True, required=True, temp=True, max_mb=max_mb, hint='Up to %d clear photos, or a PDF'|format(photos)) }}
+<button class="btn w-full sm:w-auto">{{ icon('spark','w-4 h-4') }} Make Test</button> <span class="text-xs text-slate-400">{{ left }} AI requests left today</span></form>
+<script>(function(){var S={{ syl|tojson }},g=function(i){return document.getElementById(i)},c=g('tc'),s=g('ts'),n=g('tn'),l=g('tl');
+function subs(){s.textContent='';(S[c.value]||[]).forEach(function(x){s.add(new Option(x.name,x.name))});s.add(new Option('Another subject',''));tops()}
+function tops(){n.hidden=!!s.value;l.textContent='';(((S[c.value]||[])[s.selectedIndex]||{}).topics||[]).forEach(function(t){var o=document.createElement('option');o.value=t;l.appendChild(o)})}
+c.onchange=subs;s.onchange=tops;subs()})()</script>
+{% else %}<div class="g p-6 mt-4 text-center text-sm">Create a class first. <a class="acc" href="{{ url_for('faculty_class_new') }}">Create a class</a></div>{% endif %}
+{% if rows %}<h2 class="font-semibold mt-6">Current tests</h2><div class="mt-2 space-y-2">{% for t in rows %}<a href="{{ url_for('faculty_test', tid=t.id) }}" class="g hv p-3.5 flex items-center gap-3"><span class="ti shrink-0 {{ 'on' if t.status=='open' }}">{{ icon('file','w-4 h-4') }}</span>
+<span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate">{{ t.topic }}</span><span class="block text-xs text-slate-400 truncate">{{ t.course }} · {{ t.subject_name }}</span></span>
+<span class="text-xs text-right shrink-0">{% if t.status=='draft' %}Waiting for your check{% elif t.status=='open' %}<span class="acc">Open until {{ t.closes_at.strftime('%I:%M %p') }}</span><br>{{ t.n }} of {{ t.size }} submitted{% else %}Closed · {{ t.n }} submitted<br><span class="text-slate-400">deleted {{ t.gone_at.strftime('%d %b, %I:%M %p') }}</span>{% endif %}</span></a>{% endfor %}</div>{% endif %}
+{% if wins %}<h2 class="font-semibold mt-6">Top 3 winners</h2><div class="grid md:grid-cols-2 gap-3 mt-2">{% for w in wins %}{{ podium(w) }}{% endfor %}</div>{% endif %}
+</div>{% endblock %}

@@ -82,7 +82,7 @@ def ink(text):
         if re.match(r"(?i)^(final\s+)?ans(wer)?\s*[:=]", s): cls += " ans"
         elif re.match(r"(?i)^step\s*\d+", s): cls += " stp"
         elif re.match(r"(?i)^link to your topic\s*:", s): cls += " lk"
-        elif re.match(r"(?i)^(given|to find|find|formula|solution|check|verify|proof|aim|note|definition|example|diagram|remember|real life|key points|why)\s*:", s): cls += " hd"
+        elif re.match(r"(?i)^(given|to find|find|formula|solution|check|verify|proof|aim|note|definition|explanation|example|applications?|important|exam points?|common mistakes?|remember|real life|key points|why)\s*:", s): cls += " hd"
         elif s[0] in "=≈": cls += " eq"
         if re.match(r"(?i)^sources used\s*:", s): cls += " hd"
         h = str(escape(l.rstrip()))
@@ -429,7 +429,7 @@ YOUR JOB
 Return JSON only: {{"topics":[{{"name":"exact topic name","notes":"lines separated by newline characters ({LINES.get(level, '14 to 30')} lines)","confidence":"high or medium or low","sources":[1,2]}}],"corrections":["short sentence: what was wrong or missing in the web notes and how you fixed it"],"unsure":["point the student should confirm with their teacher"]}}""", 6500, effort="medium")
 
 LEVELS = {"simple": "LEVEL: SIMPLE. Only the must-know points in the easiest words: definition, the key idea, one small example, one exam tip. No long derivations.",
-          "detailed": "LEVEL: DETAILED. Exam-ready depth: full definitions, every formula with its meaning, step-by-step working, a solved example, diagrams in words, common mistakes and a short summary."}
+          "detailed": "LEVEL: DETAILED. Exam-ready depth: full definitions, every formula with its meaning, step-by-step working, a solved example, applications, common mistakes and a short summary."}
 LINES = {"simple": "8 to 14", "detailed": "20 to 34"}
 
 def make_notes(title, course_name, exam, topics, concern="", state="", found=None, level=None):

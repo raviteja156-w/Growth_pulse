@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block t %}Identity checks · GrowthPulse{% endblock %}{% block c %}
+{% set ep = 'admin_identity_act' if who=='admin' else 'faculty_verify_act' %}
+<div class="max-w-4xl mx-auto mt-2 fade-up"><a href="{{ url_for('admin') if who=='admin' else url_for('faculty_home') }}" class="acc text-sm">← Dashboard</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">Identity checks</h1>
+<p class="text-sm text-slate-300">{{ 'Faculty and students waiting for a check.' if who=='admin' else 'Students of your classes waiting for a check.' }} Opening a card is recorded in the security log.</p>
+
+{% if resets %}<h2 class="font-semibold mt-6">Authenticator reset requests</h2><div class="mt-2 space-y-2">{% for r in resets %}<div class="g p-4 flex flex-wrap gap-3 items-center"><div class="flex-1 min-w-[12rem]"><b>{{ r.name }}</b><div class="text-xs text-slate-400">{{ r.role or 'student' }} · {{ r.email }} · {{ r.phone }}{% if r.id_number %} · ID {{ r.id_number }}{% endif %} · asked {{ r.created.strftime('%d %b, %I:%M %p') }}</div>{% if r.note %}<p class="text-sm mt-1">{{ r.note }}</p>{% endif %}</div>
+<form method="post" action="{{ url_for('admin_identity_act', uid=r.user_id, act='reset2fa') }}" onsubmit="return confirm('Did you check the identity card of this person? Their authenticator will be removed.')"><button class="btn !min-h-0 !py-2">Reset</button></form>
+<form method="post" action="{{ url_for('admin_identity_act', uid=r.user_id, act='keep2fa') }}"><button class="btn2 !min-h-0 !py-2">Close request</button></form></div>{% endfor %}</div>{% endif %}
+
+<div class="mt-5 space-y-3">{% for r in rows %}
+<section class="g p-4 md:p-5" id="u{{ r.id }}"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><b>{{ r.name }}</b><div class="text-xs text-slate-400">{{ 'Faculty' if r.role=='faculty' else 'Student' }}{% if r.class_name %} · {{ r.class_name }}{% endif %} · {{ r.email }} · {{ r.phone }}</div></div>{% if r.sent %}<span class="text-xs text-slate-400 shrink-0">{{ r.sent.strftime('%d %b, %I:%M %p') }}</span>{% endif %}</div>
+<div class="sm:flex gap-5 mt-3"><div class="sm:w-48 shrink-0">{% if not r.ext %}<p class="text-sm text-slate-300">No card uploaded yet.</p>{% else %}<a class="btn2 w-full" href="{{ url_for('admin_identity_card', uid=r.id) if who=='admin' else url_for('faculty_verify_card', uid=r.id) }}" target="_blank" rel="noopener">Open card</a>{% endif %}</div>
+<div class="flex-1 overflow-x-auto"><table class="w-full text-sm mt-3 sm:mt-0"><thead><tr class="text-left text-xs text-slate-400"><th></th><th>Typed by the person</th><th>Read from the card</th></tr></thead><tbody>
+{% for k, lb, v in [('name','Name',r.name),('id_number','ID number',r.id_number),('dept_name','Department',r.dept_name),('designation','Designation',r.designation)] %}{% if v or r.ex.get(k) %}<tr><td class="text-slate-400 pr-3">{{ lb }}</td><td class="pr-3">{{ v or '—' }}</td><td class="{{ 'text-rose-300' if k in r.diff else 'text-slate-300' }}">{{ r.ex.get(k) or '—' }}</td></tr>{% endif %}{% endfor %}</tbody></table></div></div>
+{% if r.diff %}<p class="text-xs text-rose-300 mt-2">The card and the typed details do not match. Look at the card before deciding.</p>{% endif %}
+{% if r.same_id %}<p class="text-xs text-rose-300 mt-1">This ID number is also used by {{ r.same_id }} other account{{ '' if r.same_id==1 else 's' }}.</p>{% endif %}
+<div class="flex flex-wrap gap-2 mt-3"><form method="post" action="{{ url_for(ep, uid=r.id, act='verify') }}"><button class="btn !min-h-0 !py-2">Verify</button></form>
+<form method="post" action="{{ url_for(ep, uid=r.id, act='reject') }}" class="flex gap-2 flex-1 min-w-[15rem]"><input class="in !py-2" name="reason" maxlength="300" placeholder="Reason, shown to the person" required><button class="btn2 !min-h-0 !py-2">Reject</button></form></div></section>
+{% else %}<div class="g p-6 text-center text-sm text-slate-300">Nobody is waiting.</div>{% endfor %}</div></div>{% endblock %}

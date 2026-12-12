@@ -3,7 +3,7 @@
 <a href="{{ url_for('faculty_home') }}#c{{ c.id }}" class="acc text-sm">← Dashboard</a>
 <h1 class="text-[1.6rem] font-semibold leading-tight mt-2">{{ c.course }}</h1>
 <p class="text-sm text-slate-300">Class code {{ c.code }} · {{ studs|length }} student{{ '' if studs|length==1 else 's' }}</p>
-<nav class="chips mt-4 overflow-x-auto flex-nowrap pb-1">{% for t, lb in [('materials','Materials'),('assignments','Assignments'),('exams','Exams'),('attendance','Attendance'),('marks','Internal marks'),('doubts','Doubts'),('insights','Insights')] %}
+<nav class="chips mt-4 overflow-x-auto flex-nowrap pb-1">{% for t, lb in [('materials','Materials'),('assignments','Assignments'),('exams','Exams'),('marks','Internal marks'),('doubts','Doubts'),('insights','Insights')] %}
 <a href="{{ url_for('faculty_work', cid=c.id, tab=t) }}" class="chip shrink-0 {{ 'ol' if tab==t }}">{{ lb }}</a>{% endfor %}</nav>
 
 {% if tab=='materials' %}
@@ -54,16 +54,6 @@
 <form method="post" action="{{ url_for('faculty_exam_delete', eid=e.id) }}" onsubmit="return confirm('Remove this exam?')"><button class="ib" aria-label="Remove">{{ icon('x','w-4 h-4') }}</button></form></div>
 {% else %}<p class="text-sm text-slate-400">No exams added.</p>{% endfor %}</div>
 
-{% elif tab=='attendance' %}
-<form method="get" class="g p-4 mt-4 grid grid-cols-2 gap-2"><input type="hidden" name="tab" value="attendance">
-<input class="in" type="date" name="day" value="{{ day }}" onchange="this.form.submit()"><select class="in" name="subject" onchange="this.form.submit()">{% for s in subs or [''] %}<option {{ 'selected' if s==subject }} value="{{ s }}">{{ s or 'Class' }}</option>{% endfor %}</select></form>
-{% if studs %}<form method="post" action="{{ url_for('faculty_attendance', cid=c.id) }}" class="g p-4 mt-3"><input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="subject" value="{{ subject }}">
-<div class="flex items-center justify-between gap-2"><b class="text-sm">{{ 'Already marked: edit and save again' if marked is not none else 'Tap to mark absent' }}</b>
-<button type="button" class="chip" onclick="document.querySelectorAll('.pr').forEach(function(x){x.checked=true})">All present</button></div>
-<div class="mt-3 grid sm:grid-cols-2 gap-1.5">{% for s in studs %}<label class="flex items-center gap-3 rounded-xl bg-slate-900 border border-slate-700 p-2.5 cursor-pointer"><input type="checkbox" class="pr w-5 h-5 accent-[#39FF14]" name="present" value="{{ s.id }}" {{ 'checked' if marked is none or marked.get(s.id) }}><span class="text-sm truncate">{{ s.name }}</span></label>{% endfor %}</div>
-<button class="btn w-full mt-3">Save attendance</button></form>{% else %}<p class="text-sm text-slate-400 mt-3">No students in this class yet.</p>{% endif %}
-{% if recent %}<h2 class="font-semibold mt-5">Recent</h2><div class="mt-2 space-y-1">{% for r in recent %}<a class="flex justify-between text-sm g p-2.5 hv" href="{{ url_for('faculty_work', cid=c.id, tab='attendance', day=r.day.isoformat(), subject=r.subject_name) }}"><span>{{ r.day.strftime('%d %b') }} · {{ r.subject_name or 'Class' }}</span><span class="text-slate-300">{{ r.p }}/{{ r.n }} present</span></a>{% endfor %}</div>{% endif %}
-
 {% elif tab=='marks' %}
 <form method="get" class="g p-4 mt-4 grid grid-cols-2 gap-2"><input type="hidden" name="tab" value="marks">
 <select class="in" name="subject">{% for s in subs %}<option {{ 'selected' if s==subject }}>{{ s }}</option>{% endfor %}</select>
@@ -77,23 +67,22 @@
 {% if exams_done %}<h2 class="font-semibold mt-5">Entered so far</h2><div class="mt-2 space-y-1">{% for e in exams_done %}<a class="flex justify-between text-sm g p-2.5 hv" href="{{ url_for('faculty_work', cid=c.id, tab='marks', subject=e.subject_name, exam=e.exam_name) }}"><span class="truncate">{{ e.subject_name }} · {{ e.exam_name }}</span><span class="text-slate-300 shrink-0">{{ e.n }} entered · avg {{ e.avg }}/{{ '%g'|format(e.max_marks) }}</span></a>{% endfor %}</div>{% endif %}
 
 {% elif tab=='doubts' %}
-<div class="mt-4 space-y-3">{% for d in doubts %}<div class="g p-4" id="d{{ d.id }}"><div class="flex justify-between gap-2 text-xs text-slate-400"><span>{{ d.name }}{% if d.subject_name %} · {{ d.subject_name }}{% endif %}</span><span>{{ d.created.strftime('%d %b %H:%M') }}</span></div>
-<p class="mt-1 whitespace-pre-line">{{ d.question }}</p>
-<form method="post" action="{{ url_for('faculty_doubt_answer', did=d.id) }}" class="mt-2 space-y-2"><textarea class="in" name="answer" rows="{{ 2 if d.answer else 3 }}" maxlength="4000" placeholder="Your answer">{{ d.answer }}</textarea>
-<button class="{{ 'btn2' if d.answer else 'btn' }} !min-h-0 !py-2">{{ 'Update answer' if d.answer else 'Send answer' }}</button></form></div>
+<div class="mt-4 space-y-3">{% for d in doubts %}<a href="{{ url_for('faculty_doubt', did=d.id) }}" class="g hv p-4 block" id="d{{ d.id }}"><span class="flex justify-between gap-2 text-xs text-slate-400"><span>{{ d.name }}{% if d.subject_name %} · {{ d.subject_name }}{% endif %} · {{ d.created.strftime('%d %b %H:%M') }}</span><span class="dst {{ d.status }}">{{ dstat[d.status] }}</span></span>
+<span class="block mt-1 whitespace-pre-line line-clamp-4">{{ d.question }}</span>
+{% if d.n_files %}<span class="block text-xs text-slate-400 mt-1">{% if qfiles.get(d.id) %}{{ qfiles[d.id]|length }} file{{ '' if qfiles[d.id]|length==1 else 's' }} attached · {{ (qfiles[d.id][0].left_s // 3600) }}h left{% else %}Attachment deleted after 24 hours{% endif %}</span>{% endif %}
+<span class="block acc text-sm mt-2">{{ 'Open' if d.status in ('answered','closed') else 'Open and answer' }}</span></a>
 {% else %}<p class="text-sm text-slate-400">No questions from students yet. They can ask you from their study centre.</p>{% endfor %}</div>
 
 {% else %}
 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
-<div class="tile"><span class="tv">{{ ins.att_avg if ins.att_avg is not none else '—' }}{% if ins.att_avg is not none %}%{% endif %}</span><span class="tl">Average attendance</span></div>
+<div class="tile"><span class="tv">{{ studs|length }}</span><span class="tl">Students</span></div>
 <div class="tile"><span class="tv">{{ (ins.asg.sub_rate*100)|round|int if ins.asg.n else '—' }}{% if ins.asg.n %}%{% endif %}</span><span class="tl">Assignments submitted</span></div>
 <div class="tile"><span class="tv">{{ ins.asg.avg_pct|round|int if ins.asg.avg_pct is not none else '—' }}{% if ins.asg.avg_pct is not none %}%{% endif %}</span><span class="tl">Average assignment score</span></div>
 <div class="tile"><span class="tv">{{ ins.mat.dl }}</span><span class="tl">Material downloads</span></div></div>
 <section class="g p-4 mt-4"><h2 class="font-semibold">Students who may need help</h2>
-<p class="text-sm text-slate-300 mt-1">{{ ins.low|length }} below 75% attendance · {{ ins.missing|length }} missed 2 or more assignments.</p>
-{% if (ins.low or ins.missing) and not show_names %}<a class="acc text-sm inline-block mt-2" href="{{ url_for('faculty_work', cid=c.id, tab='insights', names=1) }}">Show their names</a>{% endif %}
-{% if show_names %}<div class="grid sm:grid-cols-2 gap-3 mt-3"><div><div class="text-xs text-slate-400">Attendance below 75%</div>{% for r in ins.low %}<div class="text-sm">{{ r.name }} · {{ r.pct|round|int }}%</div>{% else %}<div class="text-sm text-slate-400">None</div>{% endfor %}</div>
-<div><div class="text-xs text-slate-400">Missed 2+ assignments</div>{% for r in ins.missing %}<div class="text-sm">{{ r.name }} · {{ r.n }} missed</div>{% else %}<div class="text-sm text-slate-400">None</div>{% endfor %}</div></div>{% endif %}</section>
+<p class="text-sm text-slate-300 mt-1">{{ ins.missing|length }} missed 2 or more assignments.</p>
+{% if ins.missing and not show_names %}<a class="acc text-sm inline-block mt-2" href="{{ url_for('faculty_work', cid=c.id, tab='insights', names=1) }}">Show their names</a>{% endif %}
+{% if show_names %}<div class="grid sm:grid-cols-2 gap-3 mt-3"><div><div class="text-xs text-slate-400">Missed 2+ assignments</div>{% for r in ins.missing %}<div class="text-sm">{{ r.name }} · {{ r.n }} missed</div>{% else %}<div class="text-sm text-slate-400">None</div>{% endfor %}</div></div>{% endif %}</section>
 <section class="g p-4 mt-3"><h2 class="font-semibold">Doubts</h2><p class="text-sm text-slate-300 mt-1">{{ ins.doubts.open }} waiting for an answer, {{ ins.doubts.n }} in total.</p>
 {% if ins.doubt_subjects %}<div class="chips mt-2 flex-wrap">{% for s in ins.doubt_subjects %}<span class="chip !cursor-default text-xs">{{ s.s }} · {{ s.n }}</span>{% endfor %}</div>{% endif %}</section>
 <p class="text-xs text-slate-400 mt-3">{{ ins.mat.pub }} of {{ ins.mat.n }} materials published.</p>

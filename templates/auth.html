@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_ui.html" import icon %}{% block c %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_upload.html" import upbox %}{% block c %}
 {% set fac = mode in ('flogin','fregister') %}
 <div class="max-w-md mx-auto mt-2 fade-up">
 {% if mode in ('login','flogin') %}
@@ -7,13 +7,18 @@
 <div class="grid grid-cols-2 gap-1 p-1 rounded-full bg-slate-900 border border-slate-700 mb-5 text-sm"><a href="{{ url_for('register') }}" class="text-center py-2 rounded-full font-medium {{ 'text-slate-300' if fac else 'bg-cyan-300 text-black' }}">Student sign-up</a><a href="{{ url_for('fregister') }}" class="text-center py-2 rounded-full font-medium {{ 'bg-cyan-300 text-black' if fac else 'text-slate-300' }}">Faculty sign-up</a></div>
 {% endif %}
 
-<form method="post" class="g p-5 md:p-6 space-y-3" autocomplete="on">
+{% set signup = mode in ('register','fregister') %}
+<form method="post" class="g p-5 md:p-6 space-y-3 {{ 'upform' if signup }}" autocomplete="on" {% if signup %}enctype="multipart/form-data" data-scan data-kind="{{ 'faculty' if fac else 'student' }}"{% endif %}>
 {% if mode=='register' %}
 <h1 class="text-2xl font-semibold">Create your student account</h1>
 <p class="text-sm text-slate-300 -mt-1">Government Degree College, Khairatabad</p>
+<div class="idstep"><div class="mini acc">Start here</div>{{ upbox('id_card', 'image/png,image/jpeg,image/webp,image/bmp,image/tiff,.pdf', 'Upload your college identity card', required=True, temp=False, max_mb=5, hint='A clear photo or PDF (JPG, PNG, WEBP, PDF)') }}
+<p class="scan-note text-sm" aria-live="polite"></p><p class="text-xs text-slate-400">AI reads the card to fill in this form. It is kept privately and only the college{{ '' if fac else ' and your teacher' }} can open it.</p></div>
 <input class="in" name="name" placeholder="Full name" value="{{ f.get('name','') if f }}" required>
 <input class="in" type="email" name="email" placeholder="Email" value="{{ f.get('email','') if f }}" required>
 <input class="in" type="tel" inputmode="numeric" name="phone" placeholder="Contact number" value="{{ f.get('phone','') if f }}" required>
+<div class="grid sm:grid-cols-2 gap-3"><input class="in" name="id_number" placeholder="Roll / hall ticket number" maxlength="40" value="{{ f.get('id_number','') if f }}">
+<input class="in" name="dept_name" placeholder="Department" maxlength="80" value="{{ f.get('dept_name','') if f }}"></div>
 <div><input class="in uppercase tracking-[.3em]" name="class_code" placeholder="CLASS CODE" maxlength="10" value="{{ (f.get('class_code','') if f else '') or code }}" required>
 <p class="text-xs text-slate-300 mt-1.5 flex gap-1.5"><span class="acc shrink-0">{{ icon('shield','w-4 h-4') }}</span>The code is checked with your faculty's class. You join this one class for good and log in with this same code, so check it first.</p></div>
 <input class="in" type="password" name="password" placeholder="Create password (min 6 characters)" minlength="6" autocomplete="new-password" required>
@@ -41,12 +46,16 @@
 
 {% elif mode=='fregister' %}
 <h1 class="text-2xl font-semibold">Faculty registration</h1>
+<div class="idstep"><div class="mini acc">Start here</div>{{ upbox('id_card', 'image/png,image/jpeg,image/webp,image/bmp,image/tiff,.pdf', 'Upload your college identity card', required=True, temp=False, max_mb=5, hint='A clear photo or PDF (JPG, PNG, WEBP, PDF)') }}
+<p class="scan-note text-sm" aria-live="polite"></p><p class="text-xs text-slate-400">AI reads the card to fill in this form. It is kept privately and only the college{{ '' if fac else ' and your teacher' }} can open it.</p></div>
 <input class="in" name="name" placeholder="Your name" value="{{ f.get('name','') if f }}" required>
 <input class="in" type="email" name="email" placeholder="Your email" value="{{ f.get('email','') if f }}" required>
 <input class="in" type="tel" inputmode="numeric" name="phone" placeholder="Contact number" value="{{ f.get('phone','') if f }}" required>
+<div class="grid sm:grid-cols-2 gap-3"><input class="in" name="id_number" placeholder="Employee / faculty ID" maxlength="40" value="{{ f.get('id_number','') if f }}"><input class="in" name="dept_name" placeholder="Department" maxlength="80" value="{{ f.get('dept_name','') if f }}"></div>
+<input class="in" name="designation" placeholder="Designation, e.g. Assistant Professor" maxlength="60" value="{{ f.get('designation','') if f }}">
 <input class="in" type="password" name="password" placeholder="Create password (min 6 characters)" minlength="6" autocomplete="new-password" required>
 <input class="in" type="password" name="confirm" placeholder="Confirm password" minlength="6" autocomplete="new-password" required>
-<p class="text-sm text-slate-300 flex gap-2"><span class="acc shrink-0">{{ icon('shield','w-4 h-4') }}</span>After you submit, the admin verifies your registration. You can log in once it is approved.</p>
+<p class="text-sm text-slate-300 flex gap-2"><span class="acc shrink-0">{{ icon('shield','w-4 h-4') }}</span>After you submit, the admin checks your identity card. You can log in to see the status; the faculty tools open once you are verified.</p>
 <button class="btn w-full">Submit for verification</button>
 <p class="text-sm text-slate-300">Already registered? <a class="acc" href="{{ url_for('flogin') }}">Faculty login</a></p>
 
@@ -57,4 +66,4 @@
 <button class="btn w-full">Email me a new password</button>
 <p class="text-sm text-slate-300"><a class="acc" href="{{ url_for('login') }}">Back to login</a></p>
 {% endif %}
-</form></div>{% endblock %}
+</form></div>{% if mode in ("register","fregister") %}<script src="{{ url_for('static',filename='scan.js') }}"></script>{% endif %}{% endblock %}

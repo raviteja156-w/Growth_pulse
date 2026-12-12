@@ -18,3 +18,17 @@
 {% if d.device_id!=cur %}<form method="post" action="{{ url_for('device_remove',did=d.id) }}" onsubmit="return confirm('Remove this device?')"><button class="g px-3 py-1 text-xs border-rose-400">Remove</button></form>{% endif %}</div>
 {% else %}<p class="text-sm text-slate-400">No devices yet.</p>{% endfor %}</div></section>
 {% endmacro %}
+
+{% macro idbadge(st) %}<span class="idb {{ st }}" role="status">{{ {'verified':'✓ Verified','pending':'⏳ Pending Verification','rejected':'✕ Rejected'}[st] }}</span>{% endmacro %}
+
+{% macro twofa(on, left) %}
+<section id="twofa" class="g p-4 md:p-5 mt-6 scroll-mt-20">
+<h3 class="font-bold text-lg">🔐 Authenticator</h3>
+{% if on %}<p class="text-sm text-slate-300 mt-1">On. Every login needs a code from your app. {{ left }} recovery code{{ '' if left==1 else 's' }} left.</p>
+<form method="post" action="{{ url_for('totp_manage') }}" class="mt-3 grid md:grid-cols-2 gap-2">
+<input class="in" type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+<input class="in" name="code" placeholder="Code from the app, or a recovery code" autocomplete="one-time-code" maxlength="20" required>
+<button class="btn2" name="act" value="codes">Make new recovery codes</button>
+<button class="btn2" name="act" value="move">Move to a new phone</button></form>
+{% else %}<p class="text-sm text-slate-300 mt-1">You will be asked to set this up as soon as your identity is verified.</p>{% endif %}</section>
+{% endmacro %}

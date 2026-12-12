@@ -36,8 +36,11 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 {% if faculty %}
 <a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">{{ icon('home') }} Dashboard</a>
 <a class="{{ 'on' if ep=='faculty_class_new' }}" href="{{ url_for('faculty_class_new') }}">{{ icon('plus') }} Add course</a>
+<a class="{{ 'on' if ep in ('faculty_syllabus','faculty_syllabus_edit','faculty_syllabus_read') }}" href="{{ url_for('faculty_syllabus') }}">{{ icon('book') }} Syllabus</a>
+<a class="{{ 'on' if ep in ('faculty_tests','faculty_test') }}" href="{{ url_for('faculty_tests') }}">{{ icon('spark') }} Instant class test</a>
+<a class="{{ 'on' if ep in ('faculty_practice','faculty_practice_set') }}" href="{{ url_for('faculty_practice') }}">{{ icon('check') }} Practice sets</a>
 <a class="{{ 'on' if ep in ('faculty_papers','faculty_paper') }}" href="{{ url_for('faculty_papers') }}">{{ icon('book') }} Question papers</a>
-<a class="{{ 'on' if ep=='faculty_opps' }}" href="{{ url_for('faculty_opps') }}">{{ icon('rocket') }} Opportunities &amp; practice</a>
+<a class="{{ 'on' if ep=='faculty_opps' }}" href="{{ url_for('faculty_opps') }}">{{ icon('rocket') }} Opportunities</a>
 <a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
 <a href="{{ url_for('faculty_home') }}#password">{{ icon('key') }} Change password</a>
 <a href="{{ url_for('faculty_home') }}#devices">{{ icon('phone') }} My devices</a>
@@ -49,8 +52,11 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 <a class="{{ 'on' if ep in ('study','study_material','study_assignment') }}" href="{{ url_for('study') }}">{{ icon('cap') }} Study centre</a>
 <a class="{{ 'on' if ep in ('notes_gen','notes_view') }}" href="{{ url_for('notes_gen') }}">{{ icon('book') }} Notes generator</a>
 <a class="{{ 'on' if ep in ('opportunities','opportunity','hub','scholarship_check') }}" href="{{ url_for('opportunities') }}">{{ icon('rocket') }} Jobs &amp; opportunities</a>
-<a class="{{ 'on' if ep in ('practice','practice_daily','practice_cat') }}" href="{{ url_for('practice') }}">{{ icon('check') }} Practice &amp; daily challenge</a>
-<a class="{{ 'on' if ep=='tracker' }}" href="{{ url_for('tracker') }}">{{ icon('calendar') }} Attendance tracker</a>
+<a class="{{ 'on' if ep in ('practice','practice_set','practice_result') }}" href="{{ url_for('practice') }}">{{ icon('check') }} Practice</a>
+<a class="{{ 'on' if ep in ('class_test','class_test_list') }}" href="{{ url_for('class_test_list') }}">{{ icon('file') }} Class tests</a>
+<a class="{{ 'on' if ep in ('semester_home','semester_view','semester_review') }}" href="{{ url_for('semester_home') }}">{{ icon('chart') }} Semester analyzer</a>
+<a class="{{ 'on' if ep in ('battle','battle_subject','battle_topic') }}" href="{{ url_for('battle') }}">{{ icon('flame') }} Weak Subject Battle</a>
+<a class="{{ 'on' if ep=='tracker' }}" href="{{ url_for('tracker') }}">{{ icon('calendar') }} Internal marks</a>
 <a class="{{ 'on' if ep=='doubt' }}" href="{{ url_for('doubt') }}">{{ icon('chat') }} Doubts</a>
 <a class="{{ 'on' if ep=='pay' }}" href="{{ url_for('pay') }}">{{ icon('wallet') }} My plan</a>
 <a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
@@ -89,6 +95,6 @@ var css='';try{var r=await fetch('{{ url_for("static",filename="app.css") }}');c
 var h='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name+'</title><link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet"><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Segoe UI,system-ui,sans-serif;max-width:780px;margin:0 auto;padding:16px;color:#0f172a;background:#fff;line-height:1.5}.g,section,article{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:12px 0}h1,h2,h3{margin:.6em 0 .3em}.pb{margin:12px 0}@media print{.pb{display:none}.paper{box-shadow:none}}'+css+'</style></head><body><div class="pb"><button onclick="window.print()" style="padding:8px 14px">🖨 Print / Save as PDF</button></div><h1>'+name+'</h1><p style="color:#64748b">Downloaded from GrowthPulse · GDC Khairatabad</p>'+c.innerHTML+'</body></html>';
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download=name.replace(/[^\w]+/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove()}
 </script>
-<script src="{{ url_for('static',filename='sound.js') }}"></script>
-{% include "_bot.html" %}
+<script src="{{ url_for('static',filename='sound.js') }}"></script><script src="{{ url_for('static',filename='upload.js') }}"></script>
+{% if not no_bot %}{% include "_bot.html" %}{% endif %}
 <script>setTimeout(()=>document.querySelectorAll('.toast:not(.keep)').forEach(e=>e.remove()),6000)</script></body></html>

@@ -4,5 +4,5 @@
 <style>.ck-c{stroke-dasharray:152;stroke-dashoffset:152;animation:ckd .7s ease forwards}.ck-p{stroke-dasharray:40;stroke-dashoffset:40;animation:ckd .5s .6s ease forwards}@keyframes ckd{to{stroke-dashoffset:0}}</style>
 <h2 class="text-2xl font-bold text-emerald-300 mt-3">Registration submitted</h2>
 <div class="mt-2 inline-block rounded-full bg-amber-400/15 border border-amber-400 text-amber-300 px-4 py-1 text-sm font-semibold">⏳ Awaiting verification by admin</div>
-<p class="text-slate-300 mt-4 text-sm">Thank you, {{ name }}. The admin will verify your details ({{ email }}). After approval you can log in with your email and password.</p>
+<p class="text-slate-300 mt-4 text-sm">Thank you, {{ name }}. The admin will verify your details ({{ email }}). You can log in at any time to see the status. The faculty tools open after approval, and the first login then asks you to set up Google Authenticator.</p>
 <a class="btn mt-5 inline-block" href="{{ url_for('flogin') }}">Go to faculty login</a></div>{% endblock %}
