@@ -274,7 +274,7 @@ def register(app, helpers):
     # ---------- own account: new phone, new recovery codes ----------
     @user
     def totp_manage(u):
-        back = url_for("faculty_home") + "#twofa" if H.is_faculty(u) else url_for("profile") + "#twofa"; key = "totp|%d" % u["id"]
+        back = url_for("faculty_account") + "#twofa" if H.is_faculty(u) else url_for("profile") + "#twofa"; key = "totp|%d" % u["id"]
         if session.get("imp") or not u.get("totp_on"): abort(404)
         if H.throttled(key): flash("Too many wrong attempts. Please wait 10 minutes.", "err"); return redirect(back)
         act = request.form.get("act")

@@ -6,7 +6,7 @@ Rules kept here:
 * Nothing AI-made reaches students until the faculty member approves it; question papers are never shown to students.
 * Uploading a new version never overwrites the old file; materials are deleted only when their owner deletes them.
 * Mark changes are written to the audit log."""
-import json, re, datetime as dt
+import json, os, re, datetime as dt
 from flask import request, redirect, url_for, flash, render_template, abort, Response, session
 
 import file_vault as fv
@@ -59,8 +59,13 @@ DSTAT = {"open": "Submitted", "review": "Under Review", "answered": "Answered", 
 DOUBT_FILES = 3
 KINDS = {"notes": "Notes", "slides": "Slides", "lab": "Lab manual", "syllabus": "Syllabus", "question_paper": "Old question paper", "other": "Other"}
 DRAFTS = {"summary": "Summary", "mcq": "MCQs", "questions": "Important questions"}
-TABS = ("materials", "assignments", "exams", "marks", "doubts", "insights")
+# The college holds only instant tests. Internal exams, internal marks and exam papers are switched off for teachers: nothing new can be made, every old record stays in the database.
+# EXAM_FEATURES=1 on the server brings the old screens back.
+EXAMS = os.getenv("EXAM_FEATURES", "0") == "1"
+TABS = ("materials", "assignments") + (("exams", "marks") if EXAMS else ()) + ("insights",)
+FSTAT = {"open": "New", "review": "Waiting for answer", "answered": "Answered", "closed": "Closed"}      # the teacher's words for DSTAT
 
+import doc_viewer
 def q(*a, **k): return H.q(*a, **k)
 def clean(s, n): return re.sub(r"[ \t]+", " ", (s or "").replace("\r", "")).strip()[:n]
 
@@ -116,7 +121,7 @@ def make_draft(kind, m, text):
     if kind == "mcq":
         return H.ai(head + "Write 10 multiple-choice questions that test understanding of this material. Exactly this format, one blank line between questions:\n"
                     "Q: question\nA) option\nB) option\nC) option\nD) option\nAnswer: B\nWhy: one short line\n\nOnly one option may be correct. Plain text only.", 3500, task="general")
-    return H.ai(head + "Write the 12 most important exam questions from this material: a mix of 2-mark, 5-mark and 10-mark questions. "
+    return H.ai(head + "Write the 12 most important practice questions from this material: a mix of short (2 marks), medium (5 marks) and long (10 marks) questions. "
                 "One per line, exactly like: [5] question text\nPlain text only.", 2500, task="general")
 
 # =============== routes ===============
@@ -129,8 +134,10 @@ def register(app, helpers):
     @fo
     def faculty_work(cid):
         c = own_class(cid); tab = request.args.get("tab", "materials")
+        if tab == "doubts": return redirect(url_for("faculty_doubts", cid=cid))      # one page for all doubts
         if tab not in TABS: tab = "materials"
-        studs = students_of(cid); subs = subject_names(c); ctx = dict(c=c, tab=tab, studs=studs, subs=subs, kinds=KINDS, accept=sm.ACCEPT, max_mb=sm.max_mb())
+        studs = students_of(cid); subs = subject_names(c); ctx = dict(c=c, tab=tab, studs=studs, subs=subs, kinds=KINDS, accept=sm.ACCEPT, max_mb=sm.max_mb(), exams_on=EXAMS,
+                                                                               mine=q("select id, course from classes where faculty_id=? order by id", (H.me()["id"],)))
         if tab == "materials":
             ctx["mats"] = q("""select m.*, (select count(*) from ai_drafts d where d.material_id=m.id and d.status='approved') as n_ai
                                from materials m where m.class_id=? and m.status<>'archived' order by m.subject_name, m.unit_no nulls last, m.id desc""", (cid,))
@@ -148,10 +155,6 @@ def register(app, helpers):
             ctx["exams_done"] = q("""select subject_name, exam_name, max(max_marks) as max_marks, count(marks) as n, round(avg(marks),1) as avg
                                      from internal_marks where class_id=? group by subject_name, exam_name order by subject_name, exam_name""", (cid,))
             ctx.update(subject=subj, exam=exam, cur={r["user_id"]: r for r in q("select * from internal_marks where class_id=? and subject_name=? and exam_name=?", (cid, subj, exam))} if exam else {})
-        elif tab == "doubts":
-            ctx["doubts"] = q("""select d.*, u.name from class_doubts d join users u on u.id=d.user_id where d.class_id=?
-                                 order by (d.status in ('open','review')) desc, d.created desc limit 60""", (cid,)); ctx["dstat"] = DSTAT
-            ctx["qfiles"] = fv.temp_for("doubt", [d["id"] for d in ctx["doubts"]])
         else:
             ctx["ins"] = insights(cid, len(studs)); ctx["show_names"] = request.args.get("names") == "1"
         return render_template("faculty_work.html", **ctx)
@@ -162,7 +165,7 @@ def register(app, helpers):
     def faculty_material_new(cid):
         c = own_class(cid); f = request.form
         title = clean(f.get("title"), 140)
-        if len(title) < 3: flash("Give the material a title.", "err"); return redirect(url_for("faculty_work", cid=cid))
+        if len(title) < 3: flash("Type a title.", "err"); return redirect(url_for("faculty_work", cid=cid))
         row, err = sm.put(request.files.get("file"), H.me()["id"])
         if err: flash(err, "err"); return redirect(url_for("faculty_work", cid=cid))
         subj = clean(f.get("subject_name"), 100); s = next((x for x in H.ac.class_subjects(c) if x["name"] == subj), None)
@@ -171,7 +174,7 @@ def register(app, helpers):
                    clean(f.get("description"), 1000), f.get("kind") if f.get("kind") in KINDS else "notes", "published" if f.get("publish") else "draft"), one=True)["id"]
         q("insert into material_versions(material_id, version, file_id, filename, size) values(?,1,?,?,?)", (mid, row["id"], sm.safe_name(request.files["file"].filename), row["size"]))
         if f.get("publish"): announce_material(c, mid, title, 1)
-        flash("Uploaded and published to your students." if f.get("publish") else "Uploaded as a draft. Students see it only after you publish it.", "ok")
+        flash("Uploaded. Your students can see it now." if f.get("publish") else 'Uploaded. Only you can see it. Press "Show to students" when it is ready.', "ok")
         return redirect(url_for("faculty_material", mid=mid))
     rule("/faculty/class/<int:cid>/materials", "faculty_material_new", faculty_material_new, ["POST"])
 
@@ -194,7 +197,7 @@ def register(app, helpers):
                 q("update materials set version=?, updated=localtimestamp where id=?", (v, mid))
                 n = q("update ai_drafts set status='outdated', updated=localtimestamp where material_id=? and status<>'outdated' returning id", (mid,))
                 if m["status"] == "published" and m["class_id"]: announce_material(dict(id=m["class_id"]), mid, m["title"], v)
-                flash("Version %d uploaded. Version %d is kept.%s" % (v, v - 1, " %d AI draft(s) are now marked outdated: make them again from the new version." % len(n) if n else ""), "ok")
+                flash("New file uploaded. The old file is kept." + (" AI drafts made from the old file are marked: make them again." if n else ""), "ok")
             else:
                 q("update materials set title=?, description=?, kind=?, unit_no=?, updated=localtimestamp where id=?",
                   (clean(f.get("title"), 140) or m["title"], clean(f.get("description"), 1000), f.get("kind") if f.get("kind") in KINDS else m["kind"], f.get("unit_no", type=int), mid))
@@ -212,7 +215,7 @@ def register(app, helpers):
         if st not in ("draft", "published", "archived"): abort(400)
         q("update materials set status=?, updated=localtimestamp where id=?", (st, mid))
         if st == "published" and m["class_id"]: announce_material(dict(id=m["class_id"]), mid, m["title"], m["version"])
-        flash({"draft": "Unpublished: students no longer see it.", "published": "Published to your students.", "archived": "Archived: hidden from students, kept for you."}[st], "ok")
+        flash({"draft": "Hidden: students no longer see it.", "published": "Your students can see it now.", "archived": "Put away: hidden from students, kept for you."}[st], "ok")
         return redirect(request.form.get("back") or url_for("faculty_material", mid=mid))
     rule("/faculty/material/<int:mid>/status", "faculty_material_status", faculty_material_status, ["POST"])
 
@@ -220,16 +223,16 @@ def register(app, helpers):
     def faculty_material_delete(mid):
         m = own_material(mid)
         if request.form.get("confirm") != m["title"]:
-            flash("To delete, type the material's exact title. Archive it instead if you may need it later.", "err"); return redirect(url_for("faculty_material", mid=mid))
+            flash("To delete, type the exact title. Put it away instead if you may need it later.", "err"); return redirect(url_for("faculty_material", mid=mid))
         q("delete from materials where id=?", (mid,)); H.audit("material_deleted", "material #%d" % mid, m["title"])
-        flash("Deleted with all its versions.", "ok"); return redirect(url_for("faculty_work", cid=m["class_id"]) if m["class_id"] else url_for("faculty_home"))
+        flash("File deleted.", "ok"); return redirect(url_for("faculty_work", cid=m["class_id"]) if m["class_id"] else url_for("faculty_home"))
     rule("/faculty/material/<int:mid>/delete", "faculty_material_delete", faculty_material_delete, ["POST"])
 
     @fo
     def faculty_material_ai(mid, kind):
         m = own_material(mid)
         if kind not in DRAFTS: abort(404)
-        if ai_left() <= 0: flash("You have used today's AI drafts (%d). Try again tomorrow." % H.FACULTY_AI_PER_DAY, "err"); return redirect(url_for("faculty_material", mid=mid))
+        if ai_left() <= 0: flash("You have used today's AI drafts. Try again tomorrow.", "err"); return redirect(url_for("faculty_material", mid=mid))
         v = q("select file_id from material_versions where material_id=? order by version desc limit 1", (mid,), one=True)
         text = sm.text_of(v["file_id"]) if v else ""
         if len(text.strip()) < 200: flash("No readable text was found in this file (scanned images and spreadsheets can't be read). Upload a PDF, Word or PowerPoint file with text.", "err"); return redirect(url_for("faculty_material", mid=mid))
@@ -250,13 +253,13 @@ def register(app, helpers):
         else:
             text = (request.form.get("content") or d["content"]).strip()[:30000]
             if d["kind"] == "mcq" and act == "approve" and not parse_mcq(text):
-                flash("The MCQs are not in the expected format (Q:, A) to D), Answer:), so they can't be approved yet.", "err")
+                flash("The questions are not in the right format (Q:, A) to D), Answer:), so they can't be approved yet.", "err")
             elif act == "approve" and d["material_version"] != d["version"]:
-                flash("This draft was made from an older version of the file. Make a new one first.", "err")
+                flash("This draft was made from an old file. Make a new one first.", "err")
             else:
                 st = {"approve": "approved", "unapprove": "draft"}.get(act, d["status"] if d["status"] != "outdated" else "outdated")
                 q("update ai_drafts set content=?, status=?, updated=localtimestamp where id=?", (text, st, did))
-                flash({"approved": "Approved: students can now see it with the material.", "draft": "Saved as a draft."}.get(st, "Saved."), "ok")
+                flash({"approved": "Approved. Students can see it now.", "draft": "Saved as a draft."}.get(st, "Saved."), "ok")
         return redirect(url_for("faculty_material", mid=d["material_id"]) + "#drafts")
     rule("/faculty/draft/<int:did>", "faculty_draft", faculty_draft, ["POST"])
 
@@ -294,7 +297,7 @@ def register(app, helpers):
         if not u: return redirect(url_for("login"))
         a = q("select * from assignments where id=?", (aid,), one=True)
         if not a or not a["file_id"] or not (a["faculty_id"] == u["id"] or (not H.is_faculty(u) and a["class_id"] == u.get("class_id"))): abort(404)
-        return send(a["file_id"], "assignment-" + re.sub(r"\W+", "-", a["title"])[:40])
+        return send(a["file_id"], "assignment-" + re.sub(r"\W+", "-", a["title"])[:40], inline=request.args.get("view") == "1")
     rule("/file/a/<int:aid>", "file_assignment", file_assignment)
 
     # ---------- assignments ----------
@@ -305,8 +308,8 @@ def register(app, helpers):
     @fo
     def faculty_assignment_new(cid):
         c = own_class(cid); f = request.form; due = parse_due(f.get("due")); title = clean(f.get("title"), 140)
-        if len(title) < 3 or not due: flash("Give the assignment a title and a due date and time.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="assignments"))
-        if due < dt.datetime.now(): flash("The due date is in the past.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="assignments"))
+        if len(title) < 3 or not due: flash("Type a title and the last date and time.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="assignments"))
+        if due < dt.datetime.now(): flash("The last date is already over.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="assignments"))
         fid = None
         if request.files.get("file") and request.files["file"].filename:
             row, err = sm.put(request.files["file"], H.me()["id"])
@@ -317,7 +320,7 @@ def register(app, helpers):
                  bool(f.get("allow_late")), fid), one=True)["id"]
         H.nt.notify("New assignment: " + title, "Due " + due.strftime("%d %b, %I:%M %p"), kind="class", audience="class", class_id=cid, link="/study/assignment/%d" % aid,
                     dedupe_key="asg:%d" % aid, days=max(3, (due - dt.datetime.now()).days + 2), created_by=faculty_tag())
-        flash("Assignment published. Students were notified.", "ok"); return redirect(url_for("faculty_assignment", aid=aid))
+        flash("Homework sent. Students got a notification.", "ok"); return redirect(url_for("faculty_assignment", aid=aid))
     rule("/faculty/class/<int:cid>/assignments", "faculty_assignment_new", faculty_assignment_new, ["POST"])
 
     @fo
@@ -325,13 +328,13 @@ def register(app, helpers):
         a = own_assignment(aid)
         if request.method == "POST":
             f = request.form
-            if f.get("act") == "close": q("update assignments set status='closed' where id=?", (aid,)); flash("Closed: no more submissions.", "ok")
-            elif f.get("act") == "open": q("update assignments set status='open' where id=?", (aid,)); flash("Re-opened for submissions.", "ok")
+            if f.get("act") == "close": q("update assignments set status='closed' where id=?", (aid,)); flash("Closed. Students can't send answers any more.", "ok")
+            elif f.get("act") == "open": q("update assignments set status='open' where id=?", (aid,)); flash("Open again. Students can send answers.", "ok")
             elif f.get("act") == "delete":
-                if f.get("confirm") != a["title"]: flash("To delete, type the assignment's exact title.", "err")
+                if f.get("confirm") != a["title"]: flash("To delete, type the exact title of the homework.", "err")
                 else:
                     q("delete from assignments where id=?", (aid,)); H.audit("assignment_deleted", "assignment #%d" % aid, a["title"])
-                    flash("Assignment and its submissions deleted.", "ok"); return redirect(url_for("faculty_work", cid=a["class_id"], tab="assignments"))
+                    flash("Homework and its answers deleted.", "ok"); return redirect(url_for("faculty_work", cid=a["class_id"], tab="assignments"))
             else:
                 due = parse_due(f.get("due")) or a["due"]
                 q("update assignments set title=?, instructions=?, due=?, max_marks=?, allow_late=? where id=?", (clean(f.get("title"), 140) or a["title"],
@@ -346,20 +349,35 @@ def register(app, helpers):
     def faculty_grade(sid):
         s = q("select s.*, a.faculty_id, a.max_marks, a.title, a.id as aid from submissions s join assignments a on a.id=s.assignment_id where s.id=?", (sid,), one=True)
         if not s or s["faculty_id"] != H.me()["id"]: abort(404)
+        lst = request.form.get("back") == "list"; bad = redirect(url_for("faculty_submissions") if lst else url_for("faculty_assignment", aid=s["aid"]))
         try: mk = float(request.form.get("marks", ""))
-        except ValueError: flash("Enter the marks as a number.", "err"); return redirect(url_for("faculty_assignment", aid=s["aid"]))
-        if not 0 <= mk <= s["max_marks"]: flash("Marks must be between 0 and %d." % s["max_marks"], "err"); return redirect(url_for("faculty_assignment", aid=s["aid"]))
+        except ValueError: flash("Enter the marks as a number.", "err"); return bad
+        if not 0 <= mk <= s["max_marks"]: flash("Marks must be between 0 and %d." % s["max_marks"], "err"); return bad
         q("update submissions set marks=?, feedback=?, graded_at=localtimestamp where id=?", (mk, clean(request.form.get("feedback"), 2000), sid))
         H.audit("assignment_graded", "submission #%d" % sid, "%s -> %g/%d (was %s)" % (s["title"][:60], mk, s["max_marks"], s["marks"] if s["marks"] is not None else "not graded"))
         H.nt.notify("Marks given: " + s["title"], "You got %g out of %d." % (mk, s["max_marks"]), kind="class", user_id=s["user_id"], link="/study/assignment/%d" % s["aid"],
                     dedupe_key="grade:%d:%g" % (sid, mk), days=30)
-        flash("Marks saved and the student was told.", "ok"); return redirect(url_for("faculty_assignment", aid=s["aid"]) + "#s%d" % sid)
+        flash("Marks saved and the student was told.", "ok"); return redirect(url_for("faculty_submissions") if lst else url_for("faculty_assignment", aid=s["aid"]) + "#s%d" % sid)
     rule("/faculty/submission/<int:sid>/grade", "faculty_grade", faculty_grade, ["POST"])
 
-    # ---------- exams ----------
+    @fo
+    def faculty_submissions():
+        """Every homework answer of the teacher's classes in one list: first the ones without marks."""
+        st = "done" if request.args.get("st") == "done" else "todo"; u = H.me()["id"]
+        rows = q("""select s.*, a.title, a.max_marks, a.subject_name, a.id as aid, c.course, u.name, f.ext from submissions s join assignments a on a.id=s.assignment_id join classes c on c.id=a.class_id
+                    join users u on u.id=s.user_id left join files f on f.id=s.file_id where c.faculty_id=? and (s.marks is null)=? order by """ + ("s.submitted" if st == "todo" else "s.graded_at desc nulls last") + " limit 60", (u, st == "todo"))
+        n = q("select count(*) filter (where s.marks is null) todo, count(s.marks) done from submissions s join assignments a on a.id=s.assignment_id join classes c on c.id=a.class_id where c.faculty_id=?", (u,), one=True)
+        return render_template("faculty_submissions.html", rows=rows, n=n, st=st, cls=q("select id, course from classes where faculty_id=? order by id", (u,)))
+    rule("/faculty/submissions", "faculty_submissions", faculty_submissions)
+
+    def exams_off():
+        flash("This college uses only instant tests. Make an instant test instead.", "err"); return redirect(url_for("faculty_tests"))
+
+    # ---------- exams (switched off unless EXAM_FEATURES=1) ----------
     @fo
     def faculty_exam_new(cid):
         own_class(cid); f = request.form
+        if not EXAMS: return exams_off()
         try: day = dt.date.fromisoformat(f.get("on_date", ""))
         except ValueError: day = None
         title = clean(f.get("title"), 120)
@@ -384,7 +402,9 @@ def register(app, helpers):
     # ---------- internal marks ----------
     @fo
     def faculty_marks(cid):
-        own_class(cid); f = request.form; subj = clean(f.get("subject"), 100); exam = clean(f.get("exam"), 60)
+        own_class(cid)
+        if not EXAMS: return exams_off()
+        f = request.form; subj = clean(f.get("subject"), 100); exam = clean(f.get("exam"), 60)
         try: mx = float(f.get("max_marks", ""))
         except ValueError: mx = 0
         if not subj or not exam or not 0 < mx <= 1000: flash("Fill in the subject, the exam name and the maximum marks.", "err"); return redirect(url_for("faculty_work", cid=cid, tab="marks"))
@@ -427,12 +447,25 @@ def register(app, helpers):
         return n, " ".join(errs)
 
     @fo
+    def faculty_doubts():
+        """All doubts of the teacher's classes: waiting, answered, closed; one class or all."""
+        u = H.me()["id"]; st = request.args.get("st", "wait"); st = st if st in ("wait", "answered", "closed", "all") else "wait"; cid = request.args.get("cid", type=int)
+        cls = q("select id, course from classes where faculty_id=? order by id", (u,))
+        if cid and cid not in [c["id"] for c in cls]: abort(404)
+        want = dict(wait=["open", "review"], answered=["answered"], closed=["closed"]).get(st, list(DSTAT)); cids = [cid] if cid else [c["id"] for c in cls]
+        rows = q("""select d.*, u.name, c.course from class_doubts d join classes c on c.id=d.class_id join users u on u.id=d.user_id where d.class_id = any(?) and d.status = any(?)
+                    order by (d.status in ('open','review')) desc, d.created desc limit 100""", (cids, want))
+        n = q("select count(*) filter (where status in ('open','review')) wait, count(*) filter (where status='answered') answered, count(*) filter (where status='closed') closed, count(*) total from class_doubts where class_id = any(?)", (cids,), one=True)
+        return render_template("faculty_doubts.html", rows=rows, n=n, st=st, cid=cid, cls=cls, dstat=FSTAT, qfiles=fv.temp_for("doubt", [d["id"] for d in rows]))
+    rule("/faculty/doubts", "faculty_doubts", faculty_doubts)
+
+    @fo
     def faculty_doubt(did):
         """One doubt with the student's files, identity and contact details. Only the teacher of that student's class can open it, and it is recorded."""
         d = own_doubt(did)
         if d["status"] == "open": q("update class_doubts set status='review', review_at=localtimestamp where id=? and status='open'", (did,)); d["status"] = "review"
         H.audit("doubt_contact_viewed", "user #%d" % d["user_id"], "doubt #%d: name, ID number and contact details" % did)
-        return render_template("faculty_doubt.html", d=d, dstat=DSTAT, doc=fv.identity(d["user_id"]), qfiles=fv.temp_for("doubt", [did]).get(did, []), afiles=fv.temp_for("doubt_ans", [did]).get(did, []),
+        return render_template("faculty_doubt.html", d=d, dstat=FSTAT, doc=fv.identity(d["user_id"]), qfiles=fv.temp_for("doubt", [did]).get(did, []), afiles=fv.temp_for("doubt_ans", [did]).get(did, []),
                                accept=fv.DOC_ACCEPT, max_mb=fv.max_mb())
     rule("/faculty/doubt/<int:did>", "faculty_doubt", faculty_doubt)
 
@@ -448,16 +481,37 @@ def register(app, helpers):
 
     @fo
     def faculty_doubt_answer(did):
-        d = own_doubt(did); back = url_for("faculty_work", cid=d["class_id"], tab="doubts")
+        d = own_doubt(did); back = url_for("faculty_doubts")
         if request.form.get("act") == "close":
             q("update class_doubts set status='closed', closed_at=localtimestamp where id=?", (did,)); flash("Doubt closed.", "ok"); return redirect(back)
-        ans = clean(request.form.get("answer"), 4000); n, err = keep_files("doubt_ans", did, H.me()["id"])
+        ans = clean(request.form.get("answer"), 4000); has = any(x and x.filename for x in request.files.getlist("files")); again = redirect(url_for("faculty_doubt", did=did))
+        if len(ans) < 2 and not has: flash("Write an answer or attach a solution file.", "err"); return again
+        n, err = keep_files("doubt_ans", did, H.me()["id"])
         if err: flash(err, "err")
-        if len(ans) < 2 and not n: flash("Write an answer or attach a solution file.", "err"); return redirect(url_for("faculty_doubt", did=did))
-        q("update class_doubts set answer=?, status='answered', answered_at=localtimestamp, n_afiles=coalesce(n_afiles,0)+? where id=?", (ans or d["answer"] or "See the attached solution.", n, did))
-        H.nt.notify("Your teacher answered your doubt", d["question"][:120] + (" (solution file attached: download it within 24 hours)" if n else ""), kind="class", user_id=d["user_id"], link="/study#doubts",
-                    dedupe_key="dans:%d:%d:%d" % (did, len(ans), int(dt.datetime.now().timestamp()) if n else 0), days=30)
-        flash("Answer sent.", "ok"); return redirect(back)
+        if len(ans) < 2 and not n: flash("Write an answer or attach a solution file.", "err"); return again
+        try: saved = q("update class_doubts set answer=?, status='answered', answered_at=localtimestamp, n_afiles=coalesce(n_afiles,0)+? where id=? returning id", (ans or d["answer"] or "See the attached solution.", n, did), one=True)
+        except Exception as e: print("doubt answer", str(e)[:200]); saved = None
+        if not saved: flash("The answer could not be saved, so nothing was sent. The student's file is still here. Please try again.", "err"); return again
+        # only now, with the answer safely stored, the student's attachment of THIS doubt goes. The doubt, the answer and the teacher's solution file stay.
+        try: left = drop_question_files(did)
+        except Exception as e: print("doubt files", str(e)[:200]); left = -1
+        try:
+            H.nt.notify("Your teacher answered your doubt", d["question"][:120] + (" (solution file attached: download it within 24 hours)" if n else ""), kind="class", user_id=d["user_id"], link="/study#doubts",
+                        dedupe_key="dans:%d:%d:%d" % (did, len(ans), int(dt.datetime.now().timestamp()) if n else 0), days=30)
+        except Exception as e: print("doubt notify", str(e)[:200])
+        flash("Answer sent to the student.", "ok")
+        if left is True: flash("The student's attached file was deleted from storage.", "ok")
+        elif left: flash("The student's attached file could not be deleted right now. Nobody can open it any more and the app will try again by itself in a few minutes.", "err")
+        return redirect(back)
+
+    def drop_question_files(did):
+        """Delete the files the student attached to this one doubt. Returns None: there were none, True: all gone, a number: how many are left.
+        A file whose deletion failed is closed at once (its time is set to now); the clean-up that runs every few minutes deletes it later."""
+        ids = [r["id"] for r in q("select id from temp_files where kind='doubt' and ref_id=?", (did,))]
+        if not ids: return None
+        fv.temp_drop("kind='doubt' and ref_id=?", (did,)); doc_viewer.forget("t", ids)
+        n = len(q("update temp_files set expires=least(expires, localtimestamp) where kind='doubt' and ref_id=? returning id", (did,)))
+        return n or True
     rule("/faculty/doubt/<int:did>/answer", "faculty_doubt_answer", faculty_doubt_answer, ["POST"])
 
     # ---------- 24-hour files: one private download address for all of them ----------
@@ -467,6 +521,7 @@ def register(app, helpers):
             return bool(q("select 1 from class_doubts d join classes c on c.id=d.class_id where d.id=? and (d.user_id=? or c.faculty_id=?)", (f["ref_id"], u["id"], u["id"]), one=True))
         return False
 
+    H.may_open = may_open
     def temp_file(fid):
         u = H.me()
         if not u: return redirect(url_for("login"))
@@ -483,14 +538,15 @@ def register(app, helpers):
         cls = q("select * from classes where faculty_id=? order by id", (H.me()["id"],))
         papers = q("select id, title, subject_name, status, total_marks, updated from question_papers where faculty_id=? order by updated desc limit 50", (H.me()["id"],))
         subs = {c["id"]: subject_names(c) for c in cls}
-        return render_template("faculty_papers.html", cls=cls, papers=papers, subs=subs, left=ai_left())
+        return render_template("faculty_papers.html", cls=cls, papers=papers, subs=subs, left=ai_left(), exams_on=EXAMS)
     rule("/faculty/papers", "faculty_papers", faculty_papers)
 
     @fo
     def faculty_paper_new():
         f = request.form; c = own_class(f.get("class_id", type=int)); subj = clean(f.get("subject_name"), 100)
+        if not EXAMS: return exams_off()
         if not subj: flash("Pick a subject.", "err"); return redirect(url_for("faculty_papers"))
-        if ai_left() <= 0: flash("You have used today's AI drafts (%d). Try again tomorrow." % H.FACULTY_AI_PER_DAY, "err"); return redirect(url_for("faculty_papers"))
+        if ai_left() <= 0: flash("You have used today's AI drafts. Try again tomorrow.", "err"); return redirect(url_for("faculty_papers"))
         n2, n5, n10 = [max(0, min(f.get(k, type=int) or 0, 20)) for k in ("n2", "n5", "n10")]
         if n2 + n5 + n10 == 0: flash("Choose how many questions of each kind.", "err"); return redirect(url_for("faculty_papers"))
         s = next((x for x in H.ac.class_subjects(c) if x["name"] == subj), None)

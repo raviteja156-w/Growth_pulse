@@ -12,7 +12,7 @@ import os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres@localhost:55432/gp?sslmode=disable")
-ORDER = ["identity", "files", "syllabus", "practice", "semester", "viewas", "part14", "analytics", "scale", "jobs_admin", "opps", "faculty", "notesgen", "academics", "notifications", "security", "flows", "gateway"]
+ORDER = ["identity", "files", "syllabus", "practice", "semester", "viewas", "part14", "analytics", "scale", "jobs_admin", "opps", "faculty", "notesgen", "academics", "notifications", "security", "flows", "gateway", "facultyui"]
 
 m = re.match(r"postgres(?:ql)?://([^:@/]+)(?::([^@/]*))?@(localhost|127\.0\.0\.1)(?::(\d+))?/([A-Za-z0-9_]+)", URL)
 if not m:
@@ -28,7 +28,7 @@ def reset():
     c.close()
 
 wanted = [a.replace("test_", "").replace(".py", "") for a in sys.argv[1:]] or ORDER
-env = dict(os.environ, TEST_DATABASE_URL=URL, PYTHONIOENCODING="utf-8")
+env = dict(os.environ, TEST_DATABASE_URL=URL, PYTHONIOENCODING="utf-8", EXAM_FEATURES="1")      # the switched-off exam screens stay tested; test_facultyui turns them off
 total, failed = 0, []
 for name in wanted:
     path = os.path.join(HERE, f"test_{name}.py")

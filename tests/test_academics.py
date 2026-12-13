@@ -65,7 +65,7 @@ check("faculty can keep only the subjects they teach (+ free-text extras)", one(
 devi.post("/faculty/class/new", data={"course_0": "Old style class", "subjects_0": ["English"]})
 legacy = one("select * from classes where course='Old style class'")
 check("classes without a programme still work (old style)", legacy and legacy["program_id"] is None)
-r = rao.get("/faculty"); check("faculty card shows programme, year and semester", b"Year 2 \xc2\xb7 Semester 3" in r.data and b"Next semester" in r.data)
+r = rao.get("/faculty/classes"); check("faculty card shows programme, year and semester", b"Year 2 \xc2\xb7 Semester 3" in r.data and b"Move to next semester" in r.data)
 
 # ---- students ----
 def student(nm, em, ph, code):

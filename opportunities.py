@@ -319,7 +319,7 @@ def register(app, helpers):
             if cat not in QCATS: flash("Choose a section.", "err"); return redirect(url_for(back, st="questions"))
             items, bad = parse_bank(f.get("text", "")[:200_000])
             made = add_questions(cat, items[:500], "admin" if role == "admin" else "faculty #%s" % by)
-            flash("%d question(s) added%s%s." % (made, ", %d already in the bank" % (len(items) - made) if len(items) > made else "", ", %d block(s) not in the right format" % bad if bad else ""), "ok" if made else "err")
+            flash("%d questions added." % made + (" %d were already in the bank." % (len(items) - made) if len(items) > made else "") + (" %d parts were not in the right format." % bad if bad else ""), "ok" if made else "err")
             return redirect(url_for(back, st="questions"))
         if act == "q_toggle" and role == "admin":
             q("update question_bank set active = not active where category=? and lower(q)=lower(?)", (f.get("category"), f.get("q"))); return redirect(url_for(back, st="questions"))

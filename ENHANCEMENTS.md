@@ -41,7 +41,8 @@ Red and green limits for the Semester Analyzer (50% and 75%) are changed in Admi
 
 | What | When |
 |---|---|
-| Doubt attachments, solution files, marks memos, notes photos, syllabus uploads | 24 hours after upload |
+| Files a student attached to a doubt | As soon as the teacher's answer is saved, or 24 hours after upload, whichever comes first |
+| Solution files, marks memos, notes photos, syllabus uploads | 24 hours after upload |
 | Class test questions, answers and scores | 8 hours after the test closes; Top 3 names and scores stay |
 | Identity cards | Never by the clean-up; only when replaced or the account is deleted |
 
@@ -120,3 +121,25 @@ Also opened in a browser at phone and desktop size with a sample class of 30 stu
 **Changed templates:** `_acct`, `admin`, `auth`, `base`, `dashboard`, `faculty`, `faculty_class`, `faculty_work`, `fpending`, `hub`, `manage_opps`, `notes_gen`, `notes_lib`, `opportunities`, `practice`, `profile`, `quiz`, `study`, `tracker`
 
 **Changed styles and tests:** `static/app.css`, `static/tw.css`, `tests/run_all.py`, `test_faculty`, `test_jobs_admin`, `test_opps`, `test_part14`
+
+# Faculty pages: simpler, blue and black, four languages (13 December 2026)
+
+## What changed for teachers
+- **Look:** every page a teacher sees is blue and black. The rules are in `static/app.css` under `.fac`; that class is put on the page only for teachers, so student pages keep their design.
+- **Navigation:** fixed menu on computers, drawer and bottom menu on phones, a Back button and a path to the dashboard on every inner page. "Student doubts" opens its own page, `/faculty/doubts`, for all classes together. Classes moved to `/faculty/classes`, password and devices to `/faculty/account`.
+- **Check homework** (`/faculty/submissions`, earlier "Submissions to mark"): a submission is the homework answer a student sent; marks are the score the teacher gives for that homework. Both are explained on the page.
+- **Only instant tests:** question papers, exam dates and internal marks are switched off on the faculty side. No record was deleted; papers saved earlier can still be read. `EXAM_FEATURES=1` in the environment brings the screens back.
+- **Languages:** English, Telugu, Hindi and Tenglish on every faculty page, kept in a cookie for a year. All wording is in `lang_faculty.txt`, one sentence per line; correct a translation there and restart.
+- **Files open inside the app:** photos, PDF (page by page), text, and the words of Word / PowerPoint / Excel files. Zoom, pinch, close; download is optional.
+- **A student's doubt attachment is deleted when the answer is saved.** If saving fails, nothing is deleted. If deleting fails, the answer is kept, the file is closed at once and the regular clean-up tries again. Question, answer, solution file and all other files stay.
+
+## Database
+No table was added, changed or emptied.
+
+## New dependency
+`pypdfium2` (free, no service): shows PDF pages as pictures. Without it, the browser's own PDF viewer is used.
+
+## Limits
+- Word, PowerPoint and Excel files show their text only, not the layout.
+- What people typed (names, subjects, questions, messages) is not translated. Students and the admin see English.
+- The translations were written by AI. A Telugu and a Hindi speaker should read them once.

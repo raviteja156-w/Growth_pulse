@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_fac.html" import head, empty with context %}{% from "_ui.html" import icon %}{% block t %}{{ t("My classes") }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-5xl mx-auto mt-2 fade-up"><div class="flex items-end justify-between gap-3 flex-wrap"><div class="min-w-0">{{ head(t('My classes'), t('Each class has a code. Students type this code to join your class. From here you can share notes, give homework and send messages.')) }}</div><a class="btn2" href="{{ url_for('faculty_class_new') }}">{{ icon('plus','w-4 h-4') }} {{ t("Add a class") }}</a></div>
+{% if not classes %}<div class="mt-5">{{ empty('cap', t('No class yet'), t('Add the class you teach. You get a class code to share with your students.'), url_for('faculty_class_new'), t('Add a class')) }}</div>{% endif %}
+<div class="grid {{ 'xl:grid-cols-2' if classes|length > 1 }} gap-4 mt-5">
+{% for c in classes %}{% set open = c.active is not false %}{% set ns = c.students|length %}
+<section class="g p-4 md:p-5 scroll-mt-20" id="c{{ c.id }}">
+<div class="flex items-start justify-between gap-2"><div class="min-w-0"><h2 class="text-lg font-semibold truncate">{{ c.course }}</h2>
+{% if c.info %}<div class="text-xs fac-mut">{{ c.info.program }} · {{ t('Year {n}', n=c.info.year) }} · {{ t('Semester {n}', n=c.info.semester) }}</div>{% else %}<a class="text-xs acc" href="{{ url_for('faculty_class_edit',cid=c.id) }}">{{ t("Choose the course and semester") }}</a>{% endif %}</div>
+<span class="chip {{ 'ol' if open }} !py-1 !px-2.5 text-[11px] shrink-0">{{ t('New students can join' if open else 'Joining is closed') }}</span></div>
+<div class="fac-code"><div class="text-xs fac-mut">{{ t("Class code. Give this to your students.") }}</div>
+<div class="text-3xl font-bold tracking-[.3em] my-2 {{ 'acc' if open else 'fac-mut' }}" id="code{{ c.id }}">{{ c.code }}</div>
+<div class="flex gap-2 justify-center flex-wrap"><button type="button" class="chip" data-copy="{{ c.code }}">{{ t("Copy code") }}</button><button type="button" class="chip" data-copy="{{ url_for('register', code=c.code) }}">{{ t("Copy joining link") }}</button>
+<form method="post" action="{{ url_for('faculty_class_joining',cid=c.id) }}" data-ask="{{ t('Close this code? Students already in the class stay, but nobody new can join.') if open else t('Open this code again for new students?') }}"><button class="chip">{{ t('Stop new joining' if open else 'Allow joining again') }}</button></form></div></div>
+<div class="grid grid-cols-2 gap-2 mt-3">{% for tb, ic, lb in [('materials','book','Notes'),('assignments','calendar','Homework'),('doubts','chat','Doubts'),('insights','chart','Class report')] %}
+<a href="{{ url_for('faculty_doubts', cid=c.id) if tb=='doubts' else url_for('faculty_work', cid=c.id, tab=tb) }}" class="fac-row !py-2.5"><span class="fac-ic sm">{{ icon(ic,'w-4 h-4') }}</span><span class="text-sm">{{ t(lb) }}</span></a>{% endfor %}</div>
+<div class="mt-4 text-xs fac-mut">{{ t("Subjects you teach") }}</div>
+<div class="chips mt-1.5 !flex-wrap">{% for s in c.subs %}<span class="chip !cursor-default !whitespace-normal">{{ s }}</span>{% endfor %}</div>
+<div class="flex justify-between items-center mt-4 gap-3 flex-wrap"><span class="text-sm flex items-center gap-1.5">{{ icon('users','w-4 h-4') }} {{ tn(ns,'student','students') }}</span><span class="flex gap-3 items-center">{% if c.info and c.info.semester < c.info.years*2 %}<form method="post" action="{{ url_for('faculty_class_semester',cid=c.id) }}" data-ask="{{ t('Move the whole class to Semester {n}? Students will then see the subjects of the new semester.', n=c.info.semester+1) }}"><button class="text-sm acc">{{ t("Move to next semester") }}</button></form>{% endif %}<a class="acc text-sm" href="{{ url_for('faculty_class_edit',cid=c.id) }}">{{ t("Edit class") }}</a></span></div>
+{% if c.students %}<details class="mt-3"><summary class="acc text-sm py-1">{{ t("See the students") }}</summary>
+<div class="mt-1 space-y-1.5 text-sm">{% for s in c.students %}<div class="rounded-xl bg-slate-900 border border-slate-700 p-2.5"><b class="font-medium">{{ s.name }}</b><div class="text-xs fac-mut">{{ s.email }} · {{ s.phone }}</div></div>{% endfor %}</div></details>
+{% else %}<p class="text-xs fac-mut mt-2">{{ t("No student has joined yet. Send them the class code.") }}</p>{% endif %}
+<details class="mt-3 rounded-2xl bg-slate-900 border border-slate-700 p-3"><summary class="text-sm font-medium flex items-center gap-2 cursor-pointer">{{ icon('bell','w-4 h-4') }} {{ t("Send a message to this class") }}</summary>
+<form method="post" action="{{ url_for('faculty_announce', cid=c.id) }}" class="space-y-2 mt-3">
+<label class="lb">{{ t("Message title") }}<input class="in" name="title" maxlength="140" placeholder="{{ t('e.g. Bring your record books on Monday') }}" required></label>
+<textarea class="in" name="body" rows="3" maxlength="2000" placeholder="{{ t('Details (optional)') }}" aria-label="{{ t('Details (optional)') }}"></textarea>
+<div class="flex gap-2 flex-wrap items-center"><select class="in !w-auto" name="days" aria-label="{{ t('How long students see it') }}">{% for n in [3,7,14,30] %}<option value="{{n}}" {{ 'selected' if n==14 }}>{{ t('Show for {n} days', n=n) }}</option>{% endfor %}</select>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="important" value="1" class="w-5 h-5"> {{ t("Important") }}</label>
+<button class="btn !min-h-0 !py-2.5 ml-auto">{{ t("Send message") }}</button></div></form></details>
+{% set cn = notes|selectattr('class_id','equalto',c.id)|list %}{% if cn %}<div class="mt-3 space-y-1.5"><div class="text-xs fac-mut">{{ t("Messages you sent") }}</div>{% for n in cn[:5] %}
+<div class="flex items-center gap-2 text-sm"><span class="flex-1 min-w-0 truncate">{% if n.important %}<b class="acc">!</b> {% endif %}{{ n.title }}</span><span class="text-xs fac-mut shrink-0">{{ n.created.strftime('%d %b') }} · {{ t('seen by {n} of {m}', n=n.reads, m=ns) }}</span>
+<form method="post" action="{{ url_for('faculty_notice_delete', nid=n.id) }}" data-ask="{{ t('Remove this message?') }}"><button class="ib !w-8 !h-8" aria-label="{{ t('Remove') }}">{{ icon('x','w-4 h-4') }}</button></form></div>{% endfor %}</div>{% endif %}
+</section>{% endfor %}</div></div>{% endblock %}

@@ -1,0 +1,32 @@
+{# Shared parts of the faculty pages: navigation, page heading, language switcher, file viewer, small explanation box. Import "with context". #}
+{% from "_ui.html" import icon %}
+{% macro nav_links(n) %}{% set ep = request.endpoint or '' %}
+{% for group, items in [
+ ('Every day', [('faculty_home','home','Dashboard',('faculty_home',),0),('faculty_doubts','chat','Student doubts',('faculty_doubts','faculty_doubt'),n.doubts),('faculty_submissions','check','Check homework',('faculty_submissions',),n.grading),('faculty_tests','spark','Instant tests',('faculty_tests','faculty_test'),0),('notifications','bell','Notifications',('notifications',),notif_n)]),
+ ('Teaching', [('faculty_classes','cap','My classes',('faculty_classes','faculty_work','faculty_material','faculty_assignment','faculty_class_edit'),0),('faculty_syllabus','book','Syllabus',('faculty_syllabus','faculty_syllabus_edit','faculty_syllabus_read','faculty_syllabus_save'),0),('faculty_practice','layers','Practice sets',('faculty_practice','faculty_practice_set','faculty_practice_edit'),0),('faculty_opps','rocket','Jobs and opportunities',('faculty_opps',),0)]),
+ ('Students and account', [('faculty_verify','shield','Verify students',('faculty_verify',),n.ids),('faculty_class_new','plus','Add a class',('faculty_class_new',),0),('faculty_account','key','Password and devices',('faculty_account',),0)])] %}
+<p class="fac-cap">{{ t(group) }}</p>
+{% for e, ic, lb, on, k in items %}<a class="{{ 'on' if ep in on }}" href="{{ url_for(e) }}" {{ 'aria-current=page' if ep==e }}>{{ icon(ic,'w-5 h-5') }}<span class="flex-1">{{ t(lb) }}</span>{% if k %}<em>{{ k }}</em>{% endif %}</a>{% endfor %}{% endfor %}
+<a href="{{ url_for('logout') }}">{{ icon('logout','w-5 h-5') }}<span>{{ t('Log out') }}</span></a>{% endmacro %}
+
+{% macro lang_menu() %}<details class="lang"><summary aria-label="{{ t('Change language') }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>{% for c, nm, sh in LANGS if c==lang %}<span class="hidden sm:inline">{{ nm }}</span><span class="sm:hidden">{{ sh }}</span>{% endfor %}</summary>
+<div>{% for c, nm, sh in LANGS %}<a href="{{ url_for('set_lang', code=c, next=lang_back) }}" lang="{{ c if c!='tg' else 'te-Latn' }}" class="{{ 'on' if c==lang }}" {% if request.method!='GET' %}data-ask="{{ t('Changing the language now clears what you typed on this page. Continue?') }}"{% endif %}>{{ nm }}{% if c==lang %}{{ icon('check','w-4 h-4') }}{% endif %}</a>{% endfor %}</div></details>{% endmacro %}
+
+{# Page heading: Dashboard link, the page above this one, title and one or two plain sentences on what the page is for #}
+{% macro head(title, what='', up=None, up_label='') %}<nav class="fac-crumb" aria-label="{{ t('Where you are') }}"><a class="back" href="{{ up or url_for('faculty_home') }}">{{ icon('arrow','w-4 h-4') }}{{ t('Back') }}</a><a href="{{ url_for('faculty_home') }}">{{ t('Dashboard') }}</a>{% if up %}<span aria-hidden="true">/</span><a href="{{ up }}">{{ up_label }}</a>{% endif %}</nav>
+<h1 class="text-[1.6rem] md:text-[1.9rem] font-semibold leading-tight mt-3">{{ title }}</h1>{% if what %}<p class="fac-what">{{ what }}</p>{% endif %}{% endmacro %}
+
+{# "How it works": numbered steps #}
+{% macro steps(title, items, open=True) %}<details class="fac-how" {{ 'open' if open }}><summary>{{ icon('spark','w-4 h-4') }}{{ title }}</summary><ol>{% for x in items %}<li><b>{{ loop.index }}</b><span>{{ x }}</span></li>{% endfor %}</ol></details>{% endmacro %}
+
+{% macro empty(ic, title, text, href='', label='') %}<div class="fac-empty"><span>{{ icon(ic,'w-7 h-7') }}</span><b>{{ title }}</b><p>{{ text }}</p>{% if href %}<a class="btn mt-3" href="{{ href }}">{{ label }}</a>{% endif %}</div>{% endmacro %}
+
+{# 24-hour files of a doubt: open inside the app #}
+{% macro vfiles(files, gone=0) %}{% if files %}<div class="flex flex-wrap gap-3 mt-3">{% for f in files %}{% set pic = f.ext in ('png','jpg','webp') %}
+<a class="fac-file" href="{{ url_for('temp_file', fid=f.id, view=1) }}" data-view="{{ url_for('faculty_view', kind='t', i=f.id) }}" data-name="{{ f.filename }}">{% if pic %}<img src="{{ url_for('temp_file', fid=f.id, view=1) }}" alt="" loading="lazy">{% else %}<span class="ext">{{ f.ext|upper }}</span>{% endif %}
+<span class="min-w-0"><b class="block truncate">{{ f.filename }}</b><span class="block acc">{{ t('Open and view') }}</span><span class="block fac-mut">{{ t('{h} hours {m} minutes left', h=f.left_s // 3600, m=(f.left_s % 3600) // 60) }}</span></span></a>{% endfor %}</div>
+{% elif gone %}<p class="text-xs fac-mut mt-2">{{ t('The attached file is no longer stored. Files are deleted after the answer is sent, or after 24 hours.') }}</p>{% endif %}{% endmacro %}
+
+{% macro viewer() %}<div id="fv" class="fv nodl" role="dialog" aria-modal="true" aria-label="{{ t('File') }}" hidden><div class="fv-bar"><span class="fv-name"></span>
+<button type="button" class="fv-z" data-z="-" aria-label="{{ t('Smaller') }}">−</button><button type="button" class="fv-z fv-pct" aria-label="{{ t('Normal size') }}">100%</button><button type="button" class="fv-z" data-z="+" aria-label="{{ t('Bigger') }}">+</button>
+<a class="fv-down" href="#" aria-label="{{ t('Download') }}" title="{{ t('Download') }}" hidden>{{ icon('download','w-5 h-5') }}</a><button type="button" class="fv-x">{{ icon('x','w-5 h-5') }}<span>{{ t('Close') }}</span></button></div><div class="fv-body"><div class="fv-pad"></div></div></div>{% endmacro %}

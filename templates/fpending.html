@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block t %}Awaiting verification – GrowthPulse{% endblock %}{% block c %}
+{% extends "base.html" %}{% block t %}{{ t("Awaiting verification – GrowthPulse") }}{% endblock %}{% block c %}
 <div class="max-w-md mx-auto mt-10 g p-8 text-center border-emerald-400">
-<svg viewBox="0 0 52 52" class="w-24 h-24 mx-auto" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="#34d399" stroke-width="3" class="ck-c"/><path d="M14 27l8 8 16-17" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="ck-p"/></svg>
+<svg viewBox="0 0 52 52" class="w-24 h-24 mx-auto" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="var(--acc)" stroke-width="3" class="ck-c"/><path d="M14 27l8 8 16-17" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="ck-p"/></svg>
 <style>.ck-c{stroke-dasharray:152;stroke-dashoffset:152;animation:ckd .7s ease forwards}.ck-p{stroke-dasharray:40;stroke-dashoffset:40;animation:ckd .5s .6s ease forwards}@keyframes ckd{to{stroke-dashoffset:0}}</style>
-<h2 class="text-2xl font-bold text-emerald-300 mt-3">Registration submitted</h2>
-<div class="mt-2 inline-block rounded-full bg-amber-400/15 border border-amber-400 text-amber-300 px-4 py-1 text-sm font-semibold">⏳ Awaiting verification by admin</div>
-<p class="text-slate-300 mt-4 text-sm">Thank you, {{ name }}. The admin will verify your details ({{ email }}). You can log in at any time to see the status. The faculty tools open after approval, and the first login then asks you to set up Google Authenticator.</p>
-<a class="btn mt-5 inline-block" href="{{ url_for('flogin') }}">Go to faculty login</a></div>{% endblock %}
+<h2 class="text-2xl font-bold text-emerald-300 mt-3">{{ t("Registration submitted") }}</h2>
+<div class="mt-2 inline-block rounded-full bg-amber-400/15 border border-amber-400 text-amber-300 px-4 py-1 text-sm font-semibold">⏳ {{ t('Waiting for the admin') }}</div>
+<p class="text-slate-300 mt-4 text-sm">{{ t('Thank you, {name}. The admin will check your details. You can log in at any time to see the status. The faculty pages open after approval, and the first login then asks you to set up Google Authenticator.', name=name) }}<br>{{ email }}</p>
+<a class="btn mt-5 inline-block" href="{{ url_for('flogin') }}">{{ t("Go to faculty login") }}</a></div>{% endblock %}

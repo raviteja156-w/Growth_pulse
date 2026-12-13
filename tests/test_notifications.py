@@ -75,7 +75,7 @@ check("students cannot send class announcements", A.q("select 1 from notificatio
 check("students cannot open the admin announcements page", stu["Anil"].get("/admin/notify").status_code == 404 and stu["Anil"].post("/admin/notify", data=dict(title="x", audience="all")).status_code == 404)
 rao.post(f"/faculty/class/{cls['B.Com 2nd year']['id']}/announce", data=dict(title="Internal test Monday", body="Unit 2", days="7"))
 check("the same announcement sent twice is stored once", A.q("select count(*) n from notifications where title='Internal test Monday'", one=True)["n"] == 1)
-check("faculty dashboard shows sent announcements", b"Internal test Monday" in rao.get("/faculty").data)
+check("faculty dashboard shows sent announcements", b"Internal test Monday" in rao.get("/faculty/classes").data)
 check("faculty announcement is in the audit log", A.q("select 1 from audit_log where action='faculty_announce'", one=True) is not None)
 
 # ---- read state, bell, privacy ----

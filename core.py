@@ -281,7 +281,7 @@ def me():
 def inj():
     u = me(); cls = None
     if u and not is_faculty(u) and u.get("class_id"): cls = class_of(u)
-    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None)
+    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None, fac_counts=lambda: dash.counts(u["id"]))
 
 def notif_count(u):
     """Unread notifications for the bell. Cached for a minute in the session so each page view costs no extra query."""

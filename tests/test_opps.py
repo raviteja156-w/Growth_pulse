@@ -102,7 +102,7 @@ check("rule engine: wrong year is no; no rules is maybe", v == "no" and v2 == "m
 # ---------- question bank (teachers pick from it); the daily challenge and leaderboard are gone ----------
 bank = "\n\n".join("Q: What is %d + %d?\nA) %d\nB) %d\nC) %d\nD) %d\nAnswer: B\nWhy: Add them.\nTopic: Addition" % (i, i, i, 2 * i, 3 * i, 4 * i) for i in range(1, 13))
 r = fac.post("/faculty/opportunities", data=dict(act="questions", category="aptitude", text=bank + "\n\nQ: broken block without options\n\n" + bank.split("\n\n")[0]), follow_redirects=True)
-check("bulk add: 12 added, the duplicate and the broken block are skipped", one("select count(*) n from question_bank")["n"] == 12 and "12 question(s) added" in txt(r) and "1 block(s) not in the right format" in txt(r))
+check("bulk add: 12 added, the duplicate and the broken block are skipped", one("select count(*) n from question_bank")["n"] == 12 and "12 questions added" in txt(r) and "1 parts were not in the right format" in txt(r))
 check("no daily challenge, random section or leaderboard is left", all(anil.get(p).status_code == 404 for p in ("/practice/daily", "/practice/aptitude")) and "aily challenge" not in txt(anil.get("/practice")) + txt(anil.get("/dashboard")) + txt(anil.get("/hub/govt")))
 
 # ---------- hubs ----------

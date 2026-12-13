@@ -145,7 +145,8 @@ def register(app, helpers):
                     (select count(*) from users x where x.class_id=t.class_id and x.role='student') as size from class_tests t join classes c on c.id=t.class_id where c.faculty_id=? order by t.id desc""", (KEEP_HOURS, u["id"]))
         syl = {c["id"]: [dict(name=x["subject_name"], topics=[t for y in x["units"] for t in y["topics"]]) for x in H.sy.all_for(c)] for c in cls}
         for c in cls: syl[c["id"]] += [dict(name=n, topics=[]) for n in fm.subject_names(c) if n.lower() not in [x["name"].lower() for x in syl[c["id"]]]]
-        return render_template("faculty_tests.html", cls=cls, rows=rows, syl=syl, wins=winners(u["id"], 10), left=fm.ai_left(), max_mb=fv.max_mb(), photos=MAX_PHOTOS)
+        return render_template("faculty_tests.html", cls=cls, rows=rows, syl=syl, wins=winners(u["id"], 10), left=fm.ai_left(), max_mb=fv.max_mb(), photos=MAX_PHOTOS,
+                               n_papers=q("select count(*) n from question_papers where faculty_id=?", (u["id"],), one=True)["n"])
     rule("/faculty/class-tests", "faculty_tests", faculty_tests)
 
     @fo
@@ -171,7 +172,7 @@ def register(app, helpers):
     def faculty_test(tid):
         t = own(tid); size = q("select count(*) n from users where class_id=? and role='student'", (t["class_id"],), one=True)["n"]
         flags = {r["user_id"]: r for r in q("select user_id, retake, tries from class_test_subs where test_id=?", (tid,))}
-        return render_template("faculty_test.html", t=t, qs=qs_of(tid), rank=[dict(r, **flags[r["user_id"]]) for r in ranking(tid)] if t["status"] != "draft" else [], size=size, minutes=MINUTES,
+        return render_template("faculty_test.html", test=t, qs=qs_of(tid), rank=[dict(r, **flags[r["user_id"]]) for r in ranking(tid)] if t["status"] != "draft" else [], size=size, minutes=MINUTES,
                                photos=fv.temp_for("testphoto", [tid]).get(tid, []), left=fm.ai_left())
     rule("/faculty/class-tests/<int:tid>", "faculty_test", faculty_test)
 
