@@ -1,5 +1,6 @@
 """Public pages, register/login/logout, password, devices, payment, profile and the notification centre.
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
+import i18n
 import io
 import notifications as nt
 import identity
@@ -28,12 +29,15 @@ def bot():
     if not qn: return jsonify(answer="Please type a question."), 400
     key = session.get("uid") or request.remote_addr; now = time.time()
     hits = [t for t in _bot_hits.get(key, []) if now - t < 60]
-    if len(hits) >= 12: return jsonify(answer="You are asking very fast. Please wait a minute and try again."), 429
+    if len(hits) >= 12: return jsonify(answer=i18n.tm("You are asking very fast. Please wait a minute and try again.")), 429
     hits.append(now); _bot_hits[key] = hits
     hist = "\n".join(f"{'Student' if h.get('r') == 'user' else 'Assistant'}: {str(h.get('m', ''))[:400]}" for h in (j.get("hist") or [])[-6:] if isinstance(h, dict))
     u = me()
     ok = bool(u) and bool(q("select 1 from devices where user_id=? and device_id=? and sess_token=?", (u["id"], request.cookies.get("gp_dev", ""), session.get("tok", "")), one=True))
     focus = focus_ctx(u) if ok else ""
+    if u and is_faculty(u):      # a teacher is asking: explain the faculty pages, in the language chosen there
+        focus = ("The person asking is a TEACHER using the faculty pages, not a student. Explain the buttons and steps of the current page in very simple words, for someone who rarely uses apps."
+                 + {"te": " Answer in simple Telugu script.", "hi": " Answer in simple Hindi.", "tg": " Answer in Tenglish: natural spoken Telugu mixed with English words, written in English letters."}.get(j.get("lang"), ""))
     prompt = f"""{BOT_SYS}
 Student is {'logged in (' + ('fees paid' if u['pay_status'] == 'approved' else 'features locked until payment') + ')' if u else 'not logged in'}.
 {focus}
@@ -46,7 +50,7 @@ Assistant:"""
     try: a = ai(prompt, 2800, task="chat")      # quick help: a mid-size model is enough
     except Exception as e:
         print("bot error", str(e)[:150])
-        a = "Sorry, I could not reach the AI just now. Please try again in a moment. For study doubts you can also use the Doubts page."
+        a = i18n.tm("Sorry, I could not reach the AI just now. Please try again in a moment.") + ("" if i18n.is_fac_ui() else " For study doubts you can also use the Doubts page.")
     return jsonify(answer=a[:7000])
 
 @app.route("/")
@@ -182,7 +186,7 @@ def forgot():
 def change_password():
     u = me()
     if not u: return redirect(url_for("login"))
-    f = request.form; back = url_for("faculty_home") + "#password" if is_faculty(u) else url_for("profile") + "#password"; key = "pw|%s" % u["id"]
+    f = request.form; back = url_for("faculty_account") + "#password" if is_faculty(u) else url_for("profile") + "#password"; key = "pw|%s" % u["id"]
     if throttled(key): flash("Too many wrong attempts. Please wait 10 minutes.", "err"); return redirect(back)
     if not chk_pw(u["pw"], f.get("current", "")): note_fail(key); flash("Your current password is wrong.", "err"); return redirect(back)
     new = f.get("new", "")
@@ -199,7 +203,7 @@ def device_remove(did):
     row = q("select device_id from devices where id=? and user_id=?", (did, u["id"]), one=True)
     if row and row["device_id"] == request.cookies.get("gp_dev"): flash("That is the device you are using now. Use Logout instead.", "err")
     elif row: q("delete from devices where id=?", (did,)); flash("Device removed. You can now log in on a new device.", "ok")
-    return redirect(url_for("faculty_home") + "#devices" if is_faculty(u) else url_for("profile") + "#devices")
+    return redirect(url_for("faculty_account") + "#devices" if is_faculty(u) else url_for("profile") + "#devices")
 
 @app.route("/join-class", methods=["POST"])
 def join_class():

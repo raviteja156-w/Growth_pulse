@@ -1,0 +1,937 @@
+# Faculty pages in four languages. One sentence per line:  English || Telugu || Hindi || Tenglish
+# To correct a translation, change the text between the || signs and restart the app. Do not change the English part or the words in {curly brackets}.
+
+# ---- menu and shared parts ----
+Every day || ప్రతిరోజు || रोज़ का काम || Prathi roju
+Teaching || బోధన || पढ़ाई || Teaching
+Students and account || విద్యార్థులు, ఖాతా || छात्र और खाता || Students, account
+Dashboard || డాష్‌బోర్డ్ || डैशबोर्ड || Dashboard
+Student doubts || విద్యార్థుల సందేహాలు || छात्रों के सवाल || Students doubts
+Check homework || హోంవర్క్ చూడండి || होमवर्क जाँचें || Homework check cheyandi
+Instant tests || తక్షణ పరీక్షలు || तुरंत टेस्ट || Instant tests
+Instant test || తక్షణ పరీక్ష || तुरंत टेस्ट || Instant test
+Notifications || నోటిఫికేషన్లు || सूचनाएँ || Notifications
+My classes || నా తరగతులు || मेरी कक्षाएँ || Naa classes
+Syllabus || సిలబస్ || पाठ्यक्रम || Syllabus
+Practice sets || సాధన ప్రశ్నలు || अभ्यास प्रश्न || Practice sets
+Jobs and opportunities || ఉద్యోగాలు, అవకాశాలు || नौकरियाँ और अवसर || Jobs, opportunities
+Verify students || విద్యార్థులను ధృవీకరించండి || छात्रों की पुष्टि करें || Students ni verify cheyandi
+Add a class || తరగతిని చేర్చండి || कक्षा जोड़ें || Class add cheyandi
+Password and devices || పాస్‌వర్డ్, పరికరాలు || पासवर्ड और उपकरण || Password, devices
+Log out || లాగ్ అవుట్ || लॉग आउट || Log out
+Home || హోమ్ || होम || Home
+Doubts || సందేహాలు || सवाल || Doubts
+Tests || పరీక్షలు || टेस्ट || Tests
+Homework || హోంవర్క్ || होमवर्क || Homework
+Classes || తరగతులు || कक्षाएँ || Classes
+Change language || భాష మార్చండి || भाषा बदलें || Language marchandi
+Changing the language now clears what you typed on this page. Continue? || ఇప్పుడు భాష మారిస్తే ఈ పేజీలో మీరు టైప్ చేసినది పోతుంది. కొనసాగించాలా? || अभी भाषा बदलने पर इस पेज पर लिखा हुआ मिट जाएगा। आगे बढ़ें? || Ippudu language maristhe ee page lo type chesindi pothundi. Continue cheyala?
+Where you are || మీరు ఉన్న చోటు || आप यहाँ हैं || Meeru ekkada unnaru
+Back || వెనుకకు || वापस || Venakki
+Open and view || తెరిచి చూడండి || खोलकर देखें || Open chesi chudandi
+{h} hours {m} minutes left || ఇంకా {h} గంటల {m} నిమిషాలు ఉంది || {h} घंटे {m} मिनट बाकी || Inka {h} gantala {m} nimishalu undi
+The attached file is no longer stored. Files are deleted after the answer is sent, or after 24 hours. || జోడించిన ఫైల్ ఇప్పుడు లేదు. సమాధానం పంపిన తర్వాత లేదా 24 గంటల తర్వాత ఫైళ్లు తొలగిపోతాయి. || जोड़ी गई फ़ाइल अब नहीं है। जवाब भेजने के बाद या 24 घंटे बाद फ़ाइलें हटा दी जाती हैं। || Attach chesina file ippudu ledu. Answer pampaka, leda 24 gantala tarvata files delete avuthayi.
+File || ఫైల్ || फ़ाइल || File
+Smaller || చిన్నగా || छोटा || Chinnaga
+Bigger || పెద్దగా || बड़ा || Peddaga
+Normal size || మామూలు సైజు || सामान्य आकार || Normal size
+Download || డౌన్‌లోడ్ || डाउनलोड || Download
+Close || మూసివేయండి || बंद करें || Close
+Open menu || మెనూ తెరవండి || मेन्यू खोलें || Menu open cheyandi
+Close menu || మెనూ మూసివేయండి || मेन्यू बंद करें || Menu close cheyandi
+Menu || మెనూ || मेन्यू || Menu
+Sound on or off || శబ్దం ఆన్ లేదా ఆఫ్ || आवाज़ चालू या बंद || Sound on leda off
+My account || నా ఖాతా || मेरा खाता || Naa account
+Remove || తొలగించండి || हटाएँ || Teeseyandi
+Save || సేవ్ చేయండి || सेव करें || Save cheyandi
+Save changes || మార్పులు సేవ్ చేయండి || बदलाव सेव करें || Changes save cheyandi
+Cancel || వద్దు || रद्द करें || Cancel
+Delete || తొలగించండి || हटाएँ || Delete cheyandi
+Delete now || ఇప్పుడే తొలగించండి || अभी हटाएँ || Ippude delete cheyandi
+Delete permanently || శాశ్వతంగా తొలగించండి || हमेशा के लिए हटाएँ || Permanent ga delete cheyandi
+Edit || మార్చండి || बदलें || Edit
+Open || తెరవండి || खोलें || Open cheyandi
+Closed || మూసివేయబడింది || बंद || Close ayyindi
+None || ఏదీ లేదు || कोई नहीं || Evaru leru
+General || సాధారణం || सामान्य || General
+Class || తరగతి || कक्षा || Class
+Subject || సబ్జెక్టు || विषय || Subject
+Unit || యూనిట్ || इकाई || Unit
+Unit {n} || యూనిట్ {n} || इकाई {n} || Unit {n}
+Topic || అంశం || टॉपिक || Topic
+Semester || సెమిస్టర్ || सेमेस्टर || Semester
+Semester {n} || సెమిస్టర్ {n} || सेमेस्टर {n} || Semester {n}
+Year || సంవత్సరం || वर्ष || Year
+Year {n} || {n}వ సంవత్సరం || वर्ष {n} || Year {n}
+{n} student || {n} విద్యార్థి || {n} छात्र || {n} student
+{n} students || {n} విద్యార్థులు || {n} छात्र || {n} students
+{n} file || {n} ఫైల్ || {n} फ़ाइल || {n} file
+{n} files || {n} ఫైళ్లు || {n} फ़ाइलें || {n} files
+{n} question || {n} ప్రశ్న || {n} प्रश्न || {n} question
+{n} questions || {n} ప్రశ్నలు || {n} प्रश्न || {n} questions
+{n} download || {n} సారి తెరిచారు || {n} बार खोला गया || {n} sari open chesaru
+{n} downloads || {n} సార్లు తెరిచారు || {n} बार खोला गया || {n} sarlu open chesaru
+
+# ---- scripts ----
+Uploading || అప్‌లోడ్ అవుతోంది || अपलोड हो रहा है || Upload avuthondi
+Uploading… || అప్‌లోడ్ అవుతోంది… || अपलोड हो रहा है… || Upload avuthondi…
+Uploaded. Please wait… || అప్‌లోడ్ అయింది. దయచేసి ఆగండి… || अपलोड हो गया। कृपया रुकें… || Upload ayyindi. Konchem wait cheyandi…
+The upload was interrupted. Check your connection and try again. || అప్‌లోడ్ మధ్యలో ఆగిపోయింది. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి. || अपलोड बीच में रुक गया। इंटरनेट देखकर फिर कोशिश करें। || Upload madhyalo aagipoyindi. Internet chusi malli try cheyandi.
+The file is too large. || ఫైల్ చాలా పెద్దది. || फ़ाइल बहुत बड़ी है। || File chala peddadi.
+Too many requests. Wait a minute and try again. || చాలా ఎక్కువ సార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి. || बहुत बार कोशिश हुई। एक मिनट रुककर फिर कोशिश करें। || Chala sarlu try chesaru. Oka nimisham aagi malli try cheyandi.
+Something went wrong. Please try again. || ఏదో పొరపాటు జరిగింది. మళ్లీ ప్రయత్నించండి. || कुछ गड़बड़ हुई। फिर कोशिश करें। || Edo problem vachindi. Malli try cheyandi.
+Choose a smaller file. The limit is || చిన్న ఫైల్ ఎంచుకోండి. గరిష్ఠ పరిమితి || छोटी फ़ाइल चुनें। सीमा है || Chinna file select cheyandi. Limit
+Listen || వినండి || सुनें || Vinandi
+Stop || ఆపండి || रोकें || Aapandi
+Opening the file… || ఫైల్ తెరుస్తోంది… || फ़ाइल खुल रही है… || File open avuthondi…
+The file could not be opened. It may have been deleted already. || ఫైల్ తెరవలేకపోయాం. అది ఇప్పటికే తొలగించబడి ఉండవచ్చు. || फ़ाइल नहीं खुल सकी। शायद वह पहले ही हट चुकी है। || File open avvaledu. Adi already delete ayyi undochu.
+Page || పేజీ || पेज || Page
+Copied || కాపీ అయింది || कॉपी हो गया || Copy ayyindi
+Only the text of this file is shown here. Pictures and layout are in the original file. || ఈ ఫైల్‌లోని అక్షరాలు మాత్రమే ఇక్కడ కనిపిస్తాయి. బొమ్మలు అసలు ఫైల్‌లో ఉంటాయి. || यहाँ केवल फ़ाइल का लिखा हुआ भाग दिखता है। चित्र मूल फ़ाइल में हैं। || Ikkada file lo unna text matrame kanipisthundi. Photos original file lo untayi.
+This type of file cannot be shown here. You can download it. || ఈ రకం ఫైల్ ఇక్కడ చూపలేము. మీరు డౌన్‌లోడ్ చేసుకోవచ్చు. || इस प्रकार की फ़ाइल यहाँ नहीं दिखती। आप इसे डाउनलोड कर सकते हैं। || Ee type file ikkada chupinchalemu. Meeru download chesukovachu.
+Reading your card… || మీ కార్డును చదువుతోంది… || आपका कार्ड पढ़ा जा रहा है… || Mee card chaduvuthondi…
+The card could not be read right now. Please type your details; you can still submit. || కార్డును ఇప్పుడు చదవలేకపోయాం. మీ వివరాలు టైప్ చేయండి; అయినా పంపవచ్చు. || कार्ड अभी नहीं पढ़ा जा सका। अपनी जानकारी लिखें; आप फिर भी भेज सकते हैं। || Card ippudu chadavalekapoyam. Mee details type cheyandi; ayina submit cheyochu.
+
+# ---- assistant ----
+Open GrowthPulse assistant || GrowthPulse సహాయకుడిని తెరవండి || GrowthPulse सहायक खोलें || GrowthPulse assistant open cheyandi
+Assistant || సహాయకుడు || सहायक || Assistant
+Ask any concept or doubt… || ఏదైనా అడగండి… || कुछ भी पूछें… || Edaina adagandi…
+Send || పంపండి || भेजें || Pampandi
+Thinking… || ఆలోచిస్తోంది… || सोच रहा है… || Alochisthondi…
+Sorry, I could not answer that. Please try again. || క్షమించండి, సమాధానం ఇవ్వలేకపోయాను. మళ్లీ ప్రయత్నించండి. || माफ़ करें, जवाब नहीं दे सका। फिर कोशिश करें। || Sorry, answer ivvalekapoya. Malli try cheyandi.
+➤ More examples || ➤ మరిన్ని ఉదాహరణలు || ➤ और उदाहरण || ➤ Inka examples
+➤ Explain again from the beginning || ➤ మొదటి నుంచి మళ్లీ చెప్పండి || ➤ शुरू से फिर समझाएँ || ➤ Modati nunchi malli cheppandi
+➤ Go deeper || ➤ ఇంకా వివరంగా || ➤ और विस्तार से || ➤ Inka detail ga
+⚠️ Could not reach the assistant. Please check your internet and try again. || ⚠️ సహాయకుడిని చేరలేకపోయాం. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి. || ⚠️ सहायक तक नहीं पहुँच सके। इंटरनेट देखकर फिर कोशिश करें। || ⚠️ Assistant connect avvaledu. Internet chusi malli try cheyandi.
+Hi! I can explain what is on this page, help you study, or show you how to use GrowthPulse. || నమస్తే! ఈ పేజీలో ఏముందో, GrowthPulse ఎలా వాడాలో నేను చెప్పగలను. || नमस्ते! इस पेज पर क्या है और GrowthPulse कैसे चलाएँ, मैं बता सकता हूँ। || Hi! Ee page lo emundo, GrowthPulse ela vadalo nenu cheptha.
+What can I do on this page? || ఈ పేజీలో నేను ఏమి చేయవచ్చు? || इस पेज पर मैं क्या कर सकता हूँ? || Ee page lo nenu em cheyochu?
+Explain this simply || సులభంగా వివరించండి || आसान शब्दों में समझाएँ || Simple ga explain cheyandi
+How do I use GrowthPulse? || GrowthPulse ఎలా వాడాలి? || GrowthPulse कैसे चलाएँ? || GrowthPulse ela vadali?
+
+# ---- dashboard ----
+Faculty dashboard || అధ్యాపకుల డాష్‌బోర్డ్ || शिक्षक डैशबोर्ड || Faculty dashboard
+Good morning || శుభోదయం || सुप्रभात || Good morning
+Good afternoon || నమస్తే || नमस्ते || Good afternoon
+Good evening || శుభ సాయంత్రం || शुभ संध्या || Good evening
+What would you like to do today? || ఈరోజు ఏమి చేయాలనుకుంటున్నారు? || आज आप क्या करना चाहेंगे? || Ee roju em cheyali anukuntunnaru?
+Make an instant test || తక్షణ పరీక్ష తయారు చేయండి || तुरंत टेस्ट बनाएँ || Instant test cheyandi
+Answer doubts || సందేహాలకు సమాధానం ఇవ్వండి || सवालों के जवाब दें || Doubts ki answer ivvandi
+Waiting for you || మీ కోసం ఎదురుచూస్తున్నవి || आपका इंतज़ार || Mee kosam wait chesthunnavi
+These things need your attention. Touch a box to open it. || వీటిని మీరు చూడాలి. తెరవడానికి బాక్స్‌ను తాకండి. || इन पर ध्यान दें। खोलने के लिए बॉक्स छुएँ। || Ivi meeru chudali. Open cheyadaniki box ni touch cheyandi.
+Read the question and send an answer || ప్రశ్న చదివి సమాధానం పంపండి || सवाल पढ़ें और जवाब भेजें || Question chadivi answer pampandi
+Homework answers to check || చూడవలసిన హోంవర్క్ సమాధానాలు || जाँचने के लिए होमवर्क || Check cheyalsina homework
+See what students sent and give marks || విద్యార్థులు పంపినవి చూసి మార్కులు ఇవ్వండి || छात्रों का भेजा काम देखें और अंक दें || Students pampindi chusi marks ivvandi
+ID cards to check || చూడవలసిన ఐడీ కార్డులు || जाँचने के लिए आईडी कार्ड || Check cheyalsina ID cards
+Confirm that the student is yours || ఆ విద్యార్థి మీ తరగతివారేనని నిర్ధారించండి || पक्का करें कि छात्र आपकी कक्षा का है || Aa student mee class vare ani confirm cheyandi
+Subjects without a syllabus || సిలబస్ లేని సబ్జెక్టులు || बिना पाठ्यक्रम वाले विषय || Syllabus leni subjects
+Add the units and topics || యూనిట్లు, అంశాలు చేర్చండి || इकाइयाँ और टॉपिक जोड़ें || Units, topics add cheyandi
+Nothing waiting || ఏమీ మిగలలేదు || कुछ बाकी नहीं || Emi pending ledu
+Tests going on now || ఇప్పుడు జరుగుతున్న పరీక్షలు || अभी चल रहे टेस्ट || Ippudu jaruguthunna tests
+Open until {time} || {time} వరకు తెరిచి ఉంటుంది || {time} तक खुला है || {time} varaku open untundi
+{n} student finished || {n} విద్యార్థి పూర్తి చేశారు || {n} छात्र ने पूरा किया || {n} student complete chesaru
+{n} students finished || {n} విద్యార్థులు పూర్తి చేశారు || {n} छात्रों ने पूरा किया || {n} students complete chesaru
+students finished || విద్యార్థులు పూర్తి చేశారు || छात्रों ने पूरा किया || students complete chesaru
+Waiting for your check || మీరు చూడాలి || आपकी जाँच बाकी है || Meeru check cheyali
+What you can do here || ఇక్కడ మీరు ఏమి చేయవచ్చు || यहाँ आप क्या कर सकते हैं || Ikkada meeru em cheyochu
+Every box opens one tool. The line below the name tells you what it is for. || ప్రతి బాక్స్ ఒక పనిని తెరుస్తుంది. పేరు కింద ఉన్న వాక్యం అది దేనికో చెబుతుంది. || हर बॉक्स एक काम खोलता है। नाम के नीचे लिखा है कि वह किस लिए है। || Prathi box oka tool open chesthundi. Peru kinda unna line adi enduko cheppthundi.
+Create a quick test for your students. Take a photo of the notes, check the questions and start the test. || విద్యార్థుల కోసం త్వరిత పరీక్ష తయారు చేయండి. నోట్స్ ఫోటో తీయండి, ప్రశ్నలు చూడండి, పరీక్ష ప్రారంభించండి. || छात्रों के लिए छोटा टेस्ट बनाएँ। नोट्स की फ़ोटो लें, प्रश्न देखें और टेस्ट शुरू करें। || Students kosam quick test cheyandi. Notes photo teesi, questions chusi, test start cheyandi.
+Make a test || పరీక్ష తయారు చేయండి || टेस्ट बनाएँ || Test cheyandi
+Students can send their subject-related doubts here. Open a doubt, read the question and give your answer. || విద్యార్థులు తమ సబ్జెక్టు సందేహాలు ఇక్కడ పంపుతారు. సందేహం తెరిచి, ప్రశ్న చదివి, సమాధానం ఇవ్వండి. || छात्र अपने विषय के सवाल यहाँ भेजते हैं। सवाल खोलें, पढ़ें और जवाब दें। || Students pampina doubts ikkada chudachu. Doubt open chesi, question chadivi, answer ivvandi.
+See doubts || సందేహాలు చూడండి || सवाल देखें || Doubts chudandi
+See the answers students sent for the homework you gave, and give marks. || మీరు ఇచ్చిన హోంవర్క్‌కు విద్యార్థులు పంపిన సమాధానాలు చూసి మార్కులు ఇవ్వండి. || आपके दिए होमवर्क के जवाब देखें और अंक दें। || Meeru ichina homework ki students pampina answers chusi marks ivvandi.
+Check answers || సమాధానాలు చూడండి || जवाब जाँचें || Answers check cheyandi
+Notes for students || విద్యార్థుల కోసం నోట్స్ || छात्रों के लिए नोट्स || Students kosam notes
+Upload your notes, slides or PDF. Your students can read them on their phone. || మీ నోట్స్, స్లైడ్లు లేదా PDF అప్‌లోడ్ చేయండి. విద్యార్థులు ఫోన్‌లో చదువుకోవచ్చు. || अपने नोट्स, स्लाइड या PDF अपलोड करें। छात्र फ़ोन पर पढ़ सकते हैं। || Mee notes, slides leda PDF upload cheyandi. Students phone lo chaduvukovachu.
+Upload notes || నోట్స్ అప్‌లోడ్ చేయండి || नोट्स अपलोड करें || Notes upload cheyandi
+Give homework || హోంవర్క్ ఇవ్వండి || होमवर्क दें || Homework ivvandi
+Write what students must do and the last date. They send their answers to you. || విద్యార్థులు ఏమి చేయాలో, చివరి తేదీ రాయండి. వారు సమాధానాలు మీకు పంపుతారు. || छात्रों को क्या करना है और अंतिम तारीख लिखें। वे जवाब आपको भेजेंगे। || Students em cheyalo, last date rayandi. Vallu answers meeku pampistharu.
+Make questions that students can practise again and again. No time limit. || విద్యార్థులు మళ్లీ మళ్లీ సాధన చేసే ప్రశ్నలు తయారు చేయండి. సమయ పరిమితి లేదు. || ऐसे प्रश्न बनाएँ जिनका छात्र बार-बार अभ्यास करें। समय की सीमा नहीं। || Students malli malli practice chese questions cheyandi. Time limit ledu.
+Make a set || సెట్ తయారు చేయండి || सेट बनाएँ || Set cheyandi
+Add the units and topics of your subject. Notes and tests will follow them. || మీ సబ్జెక్టు యూనిట్లు, అంశాలు చేర్చండి. నోట్స్, పరీక్షలు వాటి ప్రకారం ఉంటాయి. || अपने विषय की इकाइयाँ और टॉपिक जोड़ें। नोट्स और टेस्ट उन्हीं के अनुसार होंगे। || Mee subject units, topics add cheyandi. Notes, tests vati prakaram untayi.
+Add syllabus || సిలబస్ చేర్చండి || पाठ्यक्रम जोड़ें || Syllabus add cheyandi
+Message to your class || మీ తరగతికి సందేశం || अपनी कक्षा को संदेश || Mee class ki message
+Send a short message to all students of a class. || తరగతిలోని విద్యార్థులందరికీ చిన్న సందేశం పంపండి. || कक्षा के सभी छात्रों को छोटा संदेश भेजें। || Class lo students andariki chinna message pampandi.
+Send a message || సందేశం పంపండి || संदेश भेजें || Message pampandi
+Share jobs, internships and scholarships with students. || ఉద్యోగాలు, ఇంటర్న్‌షిప్‌లు, స్కాలర్‌షిప్‌లు విద్యార్థులకు తెలియజేయండి. || नौकरियाँ, इंटर्नशिप और छात्रवृत्तियाँ छात्रों को बताएँ। || Jobs, internships, scholarships students tho share cheyandi.
+New here? Start with these 4 steps || కొత్తగా వచ్చారా? ఈ 4 పనులతో మొదలుపెట్టండి || नए हैं? इन 4 कामों से शुरू करें || Kotha ga vachara? Ee 4 steps tho start cheyandi
+Add your class and the subjects you teach. || మీ తరగతి, మీరు బోధించే సబ్జెక్టులు చేర్చండి. || अपनी कक्षा और पढ़ाए जाने वाले विषय जोड़ें। || Mee class, meeru cheppe subjects add cheyandi.
+Give the class code to your students. They use it to join. || తరగతి కోడ్‌ను విద్యార్థులకు ఇవ్వండి. దానితో వారు చేరుతారు. || कक्षा कोड छात्रों को दें। वे उसी से जुड़ेंगे। || Class code students ki ivvandi. Daanitho vallu join avutharu.
+Add the syllabus and upload your notes. || సిలబస్ చేర్చి, నోట్స్ అప్‌లోడ్ చేయండి. || पाठ्यक्रम जोड़ें और नोट्स अपलोड करें। || Syllabus add chesi, notes upload cheyandi.
+After a lesson, make an instant test and see the results at once. || పాఠం తర్వాత తక్షణ పరీక్ష పెట్టి, వెంటనే ఫలితాలు చూడండి. || पाठ के बाद तुरंत टेस्ट लें और परिणाम उसी समय देखें। || Lesson ayyaka instant test petti, results ventane chudandi.
+See all || అన్నీ చూడండి || सब देखें || Anni chudandi
+Give the class code to new students. || కొత్త విద్యార్థులకు తరగతి కోడ్ ఇవ్వండి. || नए छात्रों को कक्षा कोड दें। || Kotha students ki class code ivvandi.
+New student doubts || విద్యార్థుల కొత్త సందేహాలు || छात्रों के नए सवाल || Students kotha doubts
+Answer || సమాధానం || जवाब || Answer
+No doubts are waiting. When a student asks one, it appears here. || సందేహాలు ఏవీ లేవు. విద్యార్థి అడిగితే ఇక్కడ కనిపిస్తుంది. || कोई सवाल बाकी नहीं। छात्र पूछेगा तो यहाँ दिखेगा। || Doubts emi levu. Student adigithe ikkada kanipisthundi.
+Top 3 in your tests || మీ పరీక్షల్లో టాప్ 3 || आपके टेस्ट के टॉप 3 || Mee tests lo Top 3
+Top 3 winners || టాప్ 3 విజేతలు || टॉप 3 विजेता || Top 3 winners
+The best three students of every instant test appear here when the test closes. || పరీక్ష ముగిశాక ఉత్తమ ముగ్గురు విద్యార్థులు ఇక్కడ కనిపిస్తారు. || टेस्ट बंद होने पर सबसे अच्छे तीन छात्र यहाँ दिखेंगे। || Test close ayyaka best mugguru students ikkada kanipistharu.
+How your students are doing || మీ విద్యార్థులు ఎలా చదువుతున్నారు || आपके छात्र कैसे पढ़ रहे हैं || Mee students ela chesthunnaru
+Average score of the class in each subject. || ప్రతి సబ్జెక్టులో తరగతి సగటు మార్కులు. || हर विषय में कक्षा का औसत। || Prathi subject lo class average score.
+Practice || సాధన || अभ्यास || Practice
+Scores appear here after students practise or you give homework marks. || విద్యార్థులు సాధన చేశాక లేదా మీరు హోంవర్క్ మార్కులు ఇచ్చాక ఇక్కడ కనిపిస్తాయి. || छात्र अभ्यास करेंगे या आप होमवर्क के अंक देंगे, तब यहाँ दिखेगा। || Students practice chesaka, leda meeru homework marks ichaka ikkada kanipisthayi.
+First place || మొదటి స్థానం || पहला स्थान || First place
+Second place || రెండవ స్థానం || दूसरा स्थान || Second place
+Third place || మూడవ స్థానం || तीसरा स्थान || Third place
+
+# ---- classes ----
+Each class has a code. Students type this code to join your class. From here you can share notes, give homework and send messages. || ప్రతి తరగతికి ఒక కోడ్ ఉంటుంది. ఆ కోడ్‌తో విద్యార్థులు చేరుతారు. ఇక్కడి నుంచి నోట్స్, హోంవర్క్ ఇవ్వవచ్చు, సందేశాలు పంపవచ్చు. || हर कक्षा का एक कोड होता है। छात्र इसी कोड से जुड़ते हैं। यहाँ से नोट्स, होमवर्क और संदेश भेजें। || Prathi class ki oka code untundi. Aa code type chesi students join avutharu. Ikkada nunchi notes, homework, messages pampochu.
+No class yet || ఇంకా తరగతి లేదు || अभी कोई कक्षा नहीं || Inka class ledu
+Add the class you teach. You get a class code to share with your students. || మీరు బోధించే తరగతిని చేర్చండి. విద్యార్థులకు ఇవ్వడానికి ఒక కోడ్ వస్తుంది. || जो कक्षा आप पढ़ाते हैं उसे जोड़ें। छात्रों को देने के लिए कोड मिलेगा। || Meeru cheppe class add cheyandi. Students ki ivvadaniki oka code vasthundi.
+Choose the course and semester || కోర్సు, సెమిస్టర్ ఎంచుకోండి || कोर्स और सेमेस्टर चुनें || Course, semester select cheyandi
+New students can join || కొత్త విద్యార్థులు చేరవచ్చు || नए छात्र जुड़ सकते हैं || Kotha students join avvochu
+Joining is closed || చేరడం ఆపబడింది || जुड़ना बंद है || Joining close ayyindi
+Class code || తరగతి కోడ్ || कक्षा कोड || Class code
+Class code. Give this to your students. || తరగతి కోడ్. దీన్ని విద్యార్థులకు ఇవ్వండి. || कक्षा कोड। इसे छात्रों को दें। || Class code. Idi mee students ki ivvandi.
+Copy code || కోడ్ కాపీ చేయండి || कोड कॉपी करें || Code copy cheyandi
+Copy joining link || చేరే లింక్ కాపీ చేయండి || जुड़ने का लिंक कॉपी करें || Joining link copy cheyandi
+Close this code? Students already in the class stay, but nobody new can join. || ఈ కోడ్‌ను మూసివేయాలా? ఉన్న విద్యార్థులు ఉంటారు, కొత్తవారు చేరలేరు. || यह कोड बंद करें? पुराने छात्र रहेंगे, नए नहीं जुड़ पाएँगे। || Ee code close cheyala? Unna students untaru, kotha vallu join avvaleru.
+Open this code again for new students? || కొత్త విద్యార్థుల కోసం కోడ్ మళ్లీ తెరవాలా? || नए छात्रों के लिए कोड फिर खोलें? || Kotha students kosam code malli open cheyala?
+Stop new joining || కొత్తవారు చేరడం ఆపండి || नया जुड़ना रोकें || Kotha joining aapandi
+Allow joining again || మళ్లీ చేరనివ్వండి || फिर जुड़ने दें || Malli join avvanivvandi
+Notes || నోట్స్ || नोट्स || Notes
+Class report || తరగతి నివేదిక || कक्षा रिपोर्ट || Class report
+Subjects you teach || మీరు బోధించే సబ్జెక్టులు || आपके विषय || Meeru cheppe subjects
+Move the whole class to Semester {n}? Students will then see the subjects of the new semester. || తరగతి మొత్తాన్ని సెమిస్టర్ {n}కి మార్చాలా? విద్యార్థులకు కొత్త సెమిస్టర్ సబ్జెక్టులు కనిపిస్తాయి. || पूरी कक्षा को सेमेस्टर {n} में ले जाएँ? छात्रों को नए सेमेस्टर के विषय दिखेंगे। || Class mottham Semester {n} ki marchala? Students ki kotha semester subjects kanipisthayi.
+Move to next semester || తర్వాతి సెమిస్టర్‌కు మార్చండి || अगले सेमेस्टर में ले जाएँ || Next semester ki marchandi
+Edit class || తరగతి వివరాలు మార్చండి || कक्षा बदलें || Class edit cheyandi
+See the students || విద్యార్థులను చూడండి || छात्रों को देखें || Students ni chudandi
+No student has joined yet. Send them the class code. || ఇంకా ఎవరూ చేరలేదు. వారికి తరగతి కోడ్ పంపండి. || अभी कोई छात्र नहीं जुड़ा। उन्हें कक्षा कोड भेजें। || Inka evaru join avvaledu. Vallaki class code pampandi.
+Send a message to this class || ఈ తరగతికి సందేశం పంపండి || इस कक्षा को संदेश भेजें || Ee class ki message pampandi
+Message title || సందేశం శీర్షిక || संदेश का शीर्षक || Message title
+e.g. Bring your record books on Monday || ఉదా: సోమవారం రికార్డు పుస్తకాలు తీసుకురండి || जैसे: सोमवार को रिकॉर्ड बुक लाएँ || e.g. Monday record books teesukurandi
+Details (optional) || వివరాలు (అవసరమైతే) || विवरण (ज़रूरी नहीं) || Details (optional)
+How long students see it || విద్యార్థులకు ఎన్ని రోజులు కనిపించాలి || छात्रों को कितने दिन दिखे || Students ki enni rojulu kanipinchali
+Show for {n} days || {n} రోజులు చూపించండి || {n} दिन दिखाएँ || {n} rojulu chupinchandi
+Important || ముఖ్యం || ज़रूरी || Important
+Send message || సందేశం పంపండి || संदेश भेजें || Message pampandi
+Messages you sent || మీరు పంపిన సందేశాలు || आपके भेजे संदेश || Meeru pampina messages
+seen by {n} of {m} || {m} మందిలో {n} మంది చూశారు || {m} में से {n} ने देखा || {m} lo {n} mandi chusaru
+Remove this message? || ఈ సందేశం తొలగించాలా? || यह संदेश हटाएँ? || Ee message teeseyala?
+Change the name or the subjects. The class code stays the same. || పేరు లేదా సబ్జెక్టులు మార్చండి. తరగతి కోడ్ మారదు. || नाम या विषय बदलें। कक्षा कोड वही रहेगा। || Peru leda subjects marchandi. Class code maradu.
+Choose the course and semester, then the subjects you teach. A class code is made for you. Students use it to join. || కోర్సు, సెమిస్టర్, తర్వాత మీరు బోధించే సబ్జెక్టులు ఎంచుకోండి. మీకు ఒక తరగతి కోడ్ వస్తుంది. దానితో విద్యార్థులు చేరుతారు. || कोर्स और सेमेस्टर चुनें, फिर अपने विषय। आपके लिए एक कक्षा कोड बनेगा। छात्र उसी से जुड़ेंगे। || Course, semester select chesi, meeru cheppe subjects pettandi. Meeku oka class code vasthundi. Daanitho students join avutharu.
+Add one more class || ఇంకొక తరగతి చేర్చండి || एक और कक्षा जोड़ें || Inko class add cheyandi
+Create classes and get codes || తరగతులు తయారు చేసి కోడ్‌లు పొందండి || कक्षाएँ बनाएँ और कोड पाएँ || Classes create chesi codes teesukondi
+Subject name || సబ్జెక్టు పేరు || विषय का नाम || Subject peru
+Remove subject || సబ్జెక్టు తొలగించండి || विषय हटाएँ || Subject teeseyandi
+Not in this list || ఈ జాబితాలో లేదు || इस सूची में नहीं || Ee list lo ledu
+Course || కోర్సు || कोर्स || Course
+Class name students see || విద్యార్థులకు కనిపించే తరగతి పేరు || छात्रों को दिखने वाला कक्षा का नाम || Students ki kanipinche class peru
+Subjects you teach in this class || ఈ తరగతిలో మీరు బోధించే సబ్జెక్టులు || इस कक्षा में आपके विषय || Ee class lo meeru cheppe subjects
++ Add subject || + సబ్జెక్టు చేర్చండి || + विषय जोड़ें || + Subject add cheyandi
+e.g. B.Com CA · Semester 3 || ఉదా: B.Com CA · సెమిస్టర్ 3 || जैसे: B.Com CA · सेमेस्टर 3 || e.g. B.Com CA · Semester 3
+Fill in all subjects of this semester, then remove the ones you do not teach || ఈ సెమిస్టర్ సబ్జెక్టులన్నీ నింపి, మీరు బోధించనివి తొలగించండి || इस सेमेस्टर के सभी विषय भरें, फिर जो नहीं पढ़ाते उन्हें हटाएँ || Ee semester subjects anni fill chesi, meeru cheppanivi teeseyandi
+
+# ---- doubts ----
+Students can send their subject-related doubts here. Open a doubt, read the question, view any attached document, and provide your answer. || విద్యార్థులు తమ సబ్జెక్టు సందేహాలను ఇక్కడ పంపుతారు. సందేహం తెరిచి, ప్రశ్న చదివి, జోడించిన ఫైల్ చూసి, సమాధానం ఇవ్వండి. || छात्र अपने विषय के सवाल यहाँ भेजते हैं। सवाल खोलें, पढ़ें, साथ की फ़ाइल देखें और जवाब दें। || Students pampina doubts ikkada chudachu. Doubt open chesi, question chadivi, attach chesina file chusi, answer ivvandi.
+How to answer a doubt || సందేహానికి సమాధానం ఎలా ఇవ్వాలి || सवाल का जवाब कैसे दें || Doubt ki answer ela ivvali
+Touch a doubt to open it. || సందేహం తెరవడానికి దాన్ని తాకండి. || सवाल खोलने के लिए उसे छुएँ। || Doubt ni touch chesi open cheyandi.
+Read the question. If there is a photo or PDF, touch it to see it. || ప్రశ్న చదవండి. ఫోటో లేదా PDF ఉంటే దాన్ని తాకి చూడండి. || सवाल पढ़ें। फ़ोटो या PDF हो तो उसे छूकर देखें। || Question chadavandi. Photo leda PDF unte touch chesi chudandi.
+Type your answer and press "Send answer". The student gets a notification. || మీ సమాధానం టైప్ చేసి "సమాధానం పంపండి" నొక్కండి. విద్యార్థికి నోటిఫికేషన్ వెళుతుంది. || जवाब लिखकर "जवाब भेजें" दबाएँ। छात्र को सूचना मिलेगी। || Mee answer type chesi "Answer pampandi" press cheyandi. Student ki notification velthundi.
+Choose which doubts to see || ఏ సందేహాలు చూడాలో ఎంచుకోండి || कौन से सवाल देखने हैं चुनें || Ye doubts chudalo select cheyandi
+Waiting for answer || సమాధానం కోసం ఎదురుచూస్తున్నవి || जवाब बाकी || Answer ivvalsinavi
+New || కొత్తది || नया || Kothadi
+Answered || సమాధానం ఇచ్చినవి || जवाब दिया || Answer ichinavi
+All || అన్నీ || सभी || Anni
+All classes || అన్ని తరగతులు || सभी कक्षाएँ || Anni classes
+Open and answer || తెరిచి సమాధానం ఇవ్వండి || खोलें और जवाब दें || Open chesi answer ivvandi
+{n} file attached || {n} ఫైల్ జోడించారు || {n} फ़ाइल साथ है || {n} file attach chesaru
+{n} files attached || {n} ఫైళ్లు జోడించారు || {n} फ़ाइलें साथ हैं || {n} files attach chesaru
+No doubts here || ఇక్కడ సందేహాలు లేవు || यहाँ कोई सवाल नहीं || Ikkada doubts levu
+When a student of your class sends a doubt, it appears on this page and you get a notification. || మీ విద్యార్థి సందేహం పంపితే ఈ పేజీలో కనిపిస్తుంది, మీకు నోటిఫికేషన్ వస్తుంది. || आपकी कक्षा का छात्र सवाल भेजेगा तो यहाँ दिखेगा और आपको सूचना मिलेगी। || Mee class student doubt pampithe ee page lo kanipisthundi, meeku notification vasthundi.
+Student doubt || విద్యార్థి సందేహం || छात्र का सवाल || Student doubt
+Doubt || సందేహం || सवाल || Doubt
+Question || ప్రశ్న || प्रश्न || Question
+Your answer || మీ సమాధానం || आपका जवाब || Mee answer
+Type the answer in simple words. You can also attach a photo of the solution. || సులభమైన మాటల్లో సమాధానం టైప్ చేయండి. పరిష్కారం ఫోటో కూడా జోడించవచ్చు. || आसान शब्दों में जवाब लिखें। हल की फ़ोटो भी जोड़ सकते हैं। || Simple words lo answer type cheyandi. Solution photo kuda attach cheyochu.
+Write your answer here || మీ సమాధానం ఇక్కడ రాయండి || अपना जवाब यहाँ लिखें || Mee answer ikkada rayandi
+Attach a solution file (optional) || పరిష్కారం ఫైల్ జోడించండి (అవసరమైతే) || हल की फ़ाइल जोड़ें (ज़रूरी नहीं) || Solution file attach cheyandi (optional)
+Up to 3 files, {n} MB each: photo, PDF, Word, PowerPoint, text || 3 ఫైళ్ల వరకు, ఒక్కొక్కటి {n} MB: ఫోటో, PDF, Word, PowerPoint, text || 3 फ़ाइलों तक, हर एक {n} MB: फ़ोटो, PDF, Word, PowerPoint, text || 3 files varaku, okkokkati {n} MB: photo, PDF, Word, PowerPoint, text
+When your answer is sent, the file of the student is deleted from storage. The question and your answer stay. || మీ సమాధానం పంపగానే విద్యార్థి ఫైల్ తొలగిపోతుంది. ప్రశ్న, మీ సమాధానం అలాగే ఉంటాయి. || जवाब भेजते ही छात्र की फ़ाइल हट जाएगी। सवाल और आपका जवाब रहेंगे। || Meeru answer pampagane student file delete avuthundi. Question, mee answer alage untayi.
+Send answer || సమాధానం పంపండి || जवाब भेजें || Answer pampandi
+Update answer || సమాధానం మార్చండి || जवाब बदलें || Answer update cheyandi
+Close this doubt? The student can ask again if needed. || ఈ సందేహాన్ని మూసివేయాలా? అవసరమైతే విద్యార్థి మళ్లీ అడగవచ్చు. || यह सवाल बंद करें? ज़रूरत हो तो छात्र फिर पूछ सकता है। || Ee doubt close cheyala? Avasaram aithe student malli adagochu.
+Close this doubt || ఈ సందేహాన్ని మూసివేయండి || यह सवाल बंद करें || Ee doubt close cheyandi
+Close without an answer || సమాధానం లేకుండా మూసివేయండి || बिना जवाब बंद करें || Answer lekunda close cheyandi
+Student || విద్యార్థి || छात्र || Student
+Students || విద్యార్థులు || छात्र || Students
+Name || పేరు || नाम || Peru
+ID number || ఐడీ నంబర్ || आईडी नंबर || ID number
+Department || విభాగం || विभाग || Department
+Phone || ఫోన్ || फ़ोन || Phone
+Email || ఈమెయిల్ || ईमेल || Email
+Open verified ID card || ధృవీకరించిన ఐడీ కార్డు చూడండి || पुष्ट आईडी कार्ड देखें || Verify ayina ID card chudandi
+This student has no identity card on file. || ఈ విద్యార్థి ఐడీ కార్డు ఇవ్వలేదు. || इस छात्र का आईडी कार्ड नहीं है। || Ee student ID card ivvaledu.
+The identity card is not verified yet. || ఐడీ కార్డు ఇంకా ధృవీకరించలేదు. || आईडी कार्ड की पुष्टि अभी नहीं हुई। || ID card inka verify avvaledu.
+Opening this page and the card is recorded. Use these details only to help with the doubt. || ఈ పేజీ, కార్డు తెరిస్తే నమోదు అవుతుంది. ఈ వివరాలు సందేహం తీర్చడానికి మాత్రమే వాడండి. || यह पेज और कार्ड खोलना दर्ज होता है। जानकारी केवल सवाल हल करने में लगाएँ। || Ee page, card open chesthe record avuthundi. Ee details doubt kosam matrame vadandi.
+Verified || ధృవీకరించబడింది || पुष्टि हो गई || Verify ayyindi
+Pending Verification || ధృవీకరణ పెండింగ్‌లో ఉంది || पुष्टि बाकी || Verification pending
+Rejected || తిరస్కరించబడింది || अस्वीकार || Reject ayyindi
+
+# ---- homework answers (submissions) ----
+Check the answers submitted by students and complete the available evaluation process. || విద్యార్థులు పంపిన సమాధానాలు చూసి మార్కులు ఇవ్వండి. || छात्रों के भेजे जवाब देखें और अंक दें। || Students pampina answers chusi marks ivvandi.
+What is a submission? || సబ్మిషన్ అంటే ఏమిటి? || सबमिशन क्या है? || Submission ante enti?
+It is the homework answer a student sent you: a photo, a file or typed text. || విద్యార్థి మీకు పంపిన హోంవర్క్ సమాధానం: ఫోటో, ఫైల్ లేదా టైప్ చేసిన అక్షరాలు. || छात्र का भेजा होमवर्क का जवाब: फ़ोटो, फ़ाइल या लिखा हुआ। || Student meeku pampina homework answer: photo, file leda type chesina text.
+What are marks? || మార్కులు అంటే ఏమిటి? || अंक क्या हैं? || Marks ante enti?
+It is the score you give for that homework, for example 8 out of 10. These are only homework marks, not exam marks. || ఆ హోంవర్క్‌కు మీరు ఇచ్చే స్కోరు, ఉదాహరణకు 10కి 8. ఇవి హోంవర్క్ మార్కులు మాత్రమే, పరీక్ష మార్కులు కావు. || उस होमवर्क के लिए आपके दिए अंक, जैसे 10 में 8। ये केवल होमवर्क के अंक हैं, परीक्षा के नहीं। || Aa homework ki meeru iche score, example 10 ki 8. Ivi homework marks matrame, exam marks kaadu.
+What you do here || మీరు ఇక్కడ చేయవలసింది || आपको यहाँ क्या करना है || Ikkada meeru cheyalsindi
+Open the answer of the student and read it. || విద్యార్థి సమాధానం తెరిచి చదవండి. || छात्र का जवाब खोलकर पढ़ें। || Student answer open chesi chadavandi.
+Type the marks. You can also write a short remark. || మార్కులు టైప్ చేయండి. చిన్న వ్యాఖ్య కూడా రాయవచ్చు. || अंक लिखें। छोटी टिप्पणी भी लिख सकते हैं। || Marks type cheyandi. Chinna remark kuda rayochu.
+Press "Give marks". The student sees the marks at once. || "మార్కులు ఇవ్వండి" నొక్కండి. విద్యార్థికి వెంటనే కనిపిస్తాయి. || "अंक दें" दबाएँ। छात्र को अंक तुरंत दिखेंगे। || "Marks ivvandi" press cheyandi. Student ki marks ventane kanipisthayi.
+Choose which answers to see || ఏ సమాధానాలు చూడాలో ఎంచుకోండి || कौन से जवाब देखने हैं चुनें || Ye answers chudalo select cheyandi
+To check || చూడవలసినవి || जाँचना बाकी || Check cheyalsinavi
+Checked || చూసినవి || जाँचे हुए || Check chesinavi
+Sent late || ఆలస్యంగా పంపారు || देर से भेजा || Late ga pampinchaaru
+Answer file || సమాధానం ఫైల్ || जवाब की फ़ाइल || Answer file
+Marks || మార్కులు || अंक || Marks
+Marks out of {n} || {n}కి మార్కులు || {n} में से अंक || {n} ki marks
+Remark (optional) || వ్యాఖ్య (అవసరమైతే) || टिप्पणी (ज़रूरी नहीं) || Remark (optional)
+e.g. Good work || ఉదా: బాగా చేశారు || जैसे: अच्छा काम || e.g. Baaga chesav
+Give marks || మార్కులు ఇవ్వండి || अंक दें || Marks ivvandi
+Change marks || మార్కులు మార్చండి || अंक बदलें || Marks marchandi
+Nothing checked yet || ఇంకా ఏదీ చూడలేదు || अभी कुछ नहीं जाँचा || Inka edi check cheyaledu
+Answers you gave marks for are listed here. || మీరు మార్కులు ఇచ్చిన సమాధానాలు ఇక్కడ ఉంటాయి. || जिन जवाबों को अंक दिए वे यहाँ दिखेंगे। || Meeru marks ichina answers ikkada untayi.
+Nothing to check || చూడవలసినవి లేవు || जाँचने को कुछ नहीं || Check cheyadaniki emi ledu
+When students send their homework answers, they appear here. First give homework to a class. || విద్యార్థులు హోంవర్క్ సమాధానాలు పంపితే ఇక్కడ కనిపిస్తాయి. ముందుగా తరగతికి హోంవర్క్ ఇవ్వండి. || छात्र होमवर्क के जवाब भेजेंगे तो यहाँ दिखेंगे। पहले कक्षा को होमवर्क दें। || Students homework answers pampithe ikkada kanipisthayi. Mundu class ki homework ivvandi.
+Homework answers of this class. Open each answer, then type the marks. || ఈ తరగతి హోంవర్క్ సమాధానాలు. ఒక్కొక్కటి తెరిచి, మార్కులు టైప్ చేయండి. || इस कक्षा के होमवर्क के जवाब। हर जवाब खोलें और अंक लिखें। || Ee class homework answers. Okkokkati open chesi, marks type cheyandi.
+Last date || చివరి తేదీ || अंतिम तारीख || Last date
+Last date and time || చివరి తేదీ, సమయం || अंतिम तारीख और समय || Last date, time
+{n} of {m} sent answers || {m} మందిలో {n} మంది పంపారు || {m} में से {n} ने भेजा || {m} lo {n} mandi pamparu
+{n} checked || {n} చూశారు || {n} जाँचे || {n} check chesaru
+See the question sheet || ప్రశ్న పత్రం చూడండి || प्रश्न शीट देखें || Question sheet chudandi
+Not sent yet || ఇంకా పంపలేదు || अभी नहीं भेजा || Inka pampaledu
+Edit this homework || ఈ హోంవర్క్ మార్చండి || यह होमवर्क बदलें || Ee homework edit cheyandi
+Accept answers after the last date || చివరి తేదీ తర్వాత కూడా సమాధానాలు తీసుకోండి || अंतिम तारीख के बाद भी जवाब लें || Last date tarvata kuda answers teesukondi
+Accept answers after the last date (shown as late) || చివరి తేదీ తర్వాత కూడా తీసుకోండి (ఆలస్యం అని చూపుతుంది) || अंतिम तारीख के बाद भी जवाब लें (देर से दिखेगा) || Last date tarvata kuda teesukondi (late ani chupisthundi)
+Accept answers again || మళ్లీ సమాధానాలు తీసుకోండి || फिर से जवाब लें || Malli answers teesukondi
+Stop accepting answers || సమాధానాలు తీసుకోవడం ఆపండి || जवाब लेना बंद करें || Answers teesukovadam aapandi
+Delete this homework || ఈ హోంవర్క్ తొలగించండి || यह होमवर्क हटाएँ || Ee homework delete cheyandi
+This also deletes {n} student answers and their marks. It cannot be undone. Type the title to confirm: || దీనితో {n} విద్యార్థుల సమాధానాలు, మార్కులు కూడా పోతాయి. తిరిగి రావు. నిర్ధారణకు శీర్షిక టైప్ చేయండి: || इससे {n} छात्रों के जवाब और अंक भी हट जाएँगे। वापस नहीं आएँगे। पक्का करने के लिए शीर्षक लिखें: || Deenitho {n} students answers, marks kuda delete avuthayi. Malli raavu. Confirm cheyadaniki title type cheyandi:
+
+# ---- notes and homework of a class ----
+Parts of this class || ఈ తరగతి భాగాలు || इस कक्षा के भाग || Ee class parts
+Upload notes, slides or PDF. Your students can open them on their phone. || నోట్స్, స్లైడ్లు లేదా PDF అప్‌లోడ్ చేయండి. విద్యార్థులు ఫోన్‌లో తెరవవచ్చు. || नोट्स, स्लाइड या PDF अपलोड करें। छात्र फ़ोन पर खोल सकते हैं। || Notes, slides leda PDF upload cheyandi. Students phone lo open cheyochu.
+Homework: write what students must do and the last date. They send their answers to you. || హోంవర్క్: విద్యార్థులు ఏమి చేయాలో, చివరి తేదీ రాయండి. వారు సమాధానాలు మీకు పంపుతారు. || होमवर्क: छात्रों को क्या करना है और अंतिम तारीख लिखें। वे जवाब आपको भेजेंगे। || Homework: students em cheyalo, last date rayandi. Vallu answers meeku pampistharu.
+A short report of this class: homework, notes and doubts. || ఈ తరగతి చిన్న నివేదిక: హోంవర్క్, నోట్స్, సందేహాలు. || इस कक्षा की छोटी रिपोर्ट: होमवर्क, नोट्स और सवाल। || Ee class chinna report: homework, notes, doubts.
+Upload notes or a file || నోట్స్ లేదా ఫైల్ అప్‌లోడ్ చేయండి || नोट्स या फ़ाइल अपलोड करें || Notes leda file upload cheyandi
+Title, e.g. Unit 2 notes: Lists and tuples || శీర్షిక, ఉదా: యూనిట్ 2 నోట్స్ || शीर्षक, जैसे: इकाई 2 के नोट्स || Title, e.g. Unit 2 notes
+Subject (optional) || సబ్జెక్టు (అవసరమైతే) || विषय (ज़रूरी नहीं) || Subject (optional)
+Unit (optional) || యూనిట్ (అవసరమైతే) || इकाई (ज़रूरी नहीं) || Unit (optional)
+Short description (optional) || చిన్న వివరణ (అవసరమైతే) || छोटा विवरण (ज़रूरी नहीं) || Chinna description (optional)
+PDF, Word, PowerPoint, Excel, text or image, up to {n} MB. Your original file is kept exactly as uploaded. || PDF, Word, PowerPoint, Excel, text లేదా ఫోటో, {n} MB వరకు. మీ ఫైల్ మార్పు లేకుండా అలాగే ఉంటుంది. || PDF, Word, PowerPoint, Excel, text या फ़ोटो, {n} MB तक। आपकी फ़ाइल वैसी ही रहेगी। || PDF, Word, PowerPoint, Excel, text leda photo, {n} MB varaku. Mee file alage untundi.
+Show it to students now (if not ticked, only you can see it) || ఇప్పుడే విద్యార్థులకు చూపించండి (టిక్ చేయకపోతే మీకు మాత్రమే కనిపిస్తుంది) || अभी छात्रों को दिखाएँ (टिक न करें तो केवल आप देखेंगे) || Ippude students ki chupinchandi (tick cheyakapothe meeku matrame kanipisthundi)
+Upload || అప్‌లోడ్ చేయండి || अपलोड करें || Upload cheyandi
+No notes yet || ఇంకా నోట్స్ లేవు || अभी नोट्स नहीं || Inka notes levu
+Use the box above to upload your first file. Students of this class will find it in their study centre. || పై బాక్స్‌లో మీ మొదటి ఫైల్ అప్‌లోడ్ చేయండి. ఈ తరగతి విద్యార్థులు దాన్ని చూడగలరు. || ऊपर के बॉक्स से पहली फ़ाइल अपलोड करें। इस कक्षा के छात्र उसे देख सकेंगे। || Paina unna box lo mee first file upload cheyandi. Ee class students daanni chudagalaru.
+Hidden files || దాచిన ఫైళ్లు || छिपी फ़ाइलें || Hide chesina files
+Students can see it || విద్యార్థులకు కనిపిస్తుంది || छात्र देख सकते हैं || Students ki kanipisthundi
+Only you can see it || మీకు మాత్రమే కనిపిస్తుంది || केवल आप देख सकते हैं || Meeku matrame kanipisthundi
+Hidden || దాచబడింది || छिपा हुआ || Hide ayyindi
+published || ప్రచురించబడింది || प्रकाशित || publish ayyindi
+draft || డ్రాఫ్ట్ || ड्राफ़्ट || draft
+Give new homework || కొత్త హోంవర్క్ ఇవ్వండి || नया होमवर्क दें || Kotha homework ivvandi
+Title, e.g. Write the 5 steps of book keeping || శీర్షిక, ఉదా: బుక్ కీపింగ్ 5 దశలు రాయండి || शीर्षक, जैसे: बुक कीपिंग के 5 चरण लिखें || Title, e.g. Book keeping 5 steps rayandi
+What should students do? || విద్యార్థులు ఏమి చేయాలి? || छात्रों को क्या करना है? || Students em cheyali?
+Marks for this homework || ఈ హోంవర్క్‌కు మార్కులు || इस होमवर्क के अंक || Ee homework ki marks
+You can attach a question sheet (optional). || ప్రశ్న పత్రం జోడించవచ్చు (అవసరమైతే). || प्रश्न शीट जोड़ सकते हैं (ज़रूरी नहीं)। || Question sheet attach cheyochu (optional).
+Send homework to the class || తరగతికి హోంవర్క్ పంపండి || कक्षा को होमवर्क भेजें || Class ki homework pampandi
+Date over || తేదీ ముగిసింది || तारीख बीत गई || Date ayipoyindi
+No homework yet || ఇంకా హోంవర్క్ లేదు || अभी होमवर्क नहीं || Inka homework ledu
+Use the box above to give homework to this class. || పై బాక్స్‌లో ఈ తరగతికి హోంవర్క్ ఇవ్వండి. || ऊपर के बॉक्स से इस कक्षा को होमवर्क दें। || Paina unna box lo ee class ki homework ivvandi.
+Homework sent by students || విద్యార్థులు పంపిన హోంవర్క్ || छात्रों का भेजा होमवर्क || Students pampina homework
+Average homework marks || సగటు హోంవర్క్ మార్కులు || होमवर्क के औसत अंक || Average homework marks
+Times notes were opened || నోట్స్ తెరిచిన సార్లు || नोट्स कितनी बार खुले || Notes enni sarlu open chesaru
+Students who may need help || సహాయం అవసరమైన విద్యార్థులు || जिन्हें मदद चाहिए || Help avasaram unna students
+{n} students did not send 2 or more homeworks. || {n} మంది విద్యార్థులు 2 లేదా ఎక్కువ హోంవర్క్‌లు పంపలేదు. || {n} छात्रों ने 2 या अधिक होमवर्क नहीं भेजे। || {n} students 2 leda ekkuva homeworks pampaledu.
+Show their names || పేర్లు చూపించండి || नाम दिखाएँ || Perlu chupinchandi
+Hide || దాచండి || छिपाएँ || Hide cheyandi
+Did not send 2 or more homeworks || 2 లేదా ఎక్కువ హోంవర్క్‌లు పంపనివారు || 2 या अधिक होमवर्क नहीं भेजे || 2 leda ekkuva homeworks pampanivaru
+{n} not sent || {n} పంపలేదు || {n} नहीं भेजे || {n} pampaledu
+{n} waiting for an answer, {m} in total. || {n} సమాధానం కోసం ఎదురుచూస్తున్నాయి, మొత్తం {m}. || {n} का जवाब बाकी, कुल {m}। || {n} answer kosam wait chesthunnayi, mottham {m}.
+{n} of {m} files are shown to students. || {m} ఫైళ్లలో {n} విద్యార్థులకు కనిపిస్తున్నాయి. || {m} में से {n} फ़ाइलें छात्रों को दिखती हैं। || {m} files lo {n} students ki kanipisthunnayi.
+
+# ---- one file ----
+Slides || స్లైడ్లు || स्लाइड || Slides
+Lab manual || ల్యాబ్ మాన్యువల్ || लैब मैनुअल || Lab manual
+Old question paper || పాత ప్రశ్న పత్రం || पुराना प्रश्न पत्र || Patha question paper
+Other || ఇతరం || अन्य || Vere
+Summary || సారాంశం || सारांश || Summary
+MCQs || బహుళైచ్ఛిక ప్రశ్నలు || बहुविकल्पी प्रश्न || MCQs
+Important questions || ముఖ్యమైన ప్రశ్నలు || महत्वपूर्ण प्रश्न || Important questions
+Show to students || విద్యార్థులకు చూపించండి || छात्रों को दिखाएँ || Students ki chupinchandi
+Hide from students || విద్యార్థులకు దాచండి || छात्रों से छिपाएँ || Students ki hide cheyandi
+Put away || పక్కన పెట్టండి || हटाकर रखें || Pakkana pettandi
+Files || ఫైళ్లు || फ़ाइलें || Files
+Replace with a new file || కొత్త ఫైల్‌తో మార్చండి || नई फ़ाइल से बदलें || Kotha file tho replace cheyandi
+What changed? (optional) || ఏమి మారింది? (అవసరమైతే) || क्या बदला? (ज़रूरी नहीं) || Em marindi? (optional)
+Old files are kept. Students always get the newest one. || పాత ఫైళ్లు ఉంటాయి. విద్యార్థులకు ఎప్పుడూ కొత్తదే కనిపిస్తుంది. || पुरानी फ़ाइलें रहती हैं। छात्रों को हमेशा नई मिलती है। || Patha files untayi. Students ki eppudu kothade kanipisthundi.
+Upload new file || కొత్త ఫైల్ అప్‌లోడ్ చేయండి || नई फ़ाइल अपलोड करें || Kotha file upload cheyandi
+AI helper || AI సహాయకుడు || AI सहायक || AI helper
+AI can write a summary or questions from this file. Students see it only after you check and approve it. || ఈ ఫైల్ నుంచి AI సారాంశం లేదా ప్రశ్నలు రాయగలదు. మీరు చూసి ఆమోదించాకే విద్యార్థులకు కనిపిస్తుంది. || AI इस फ़ाइल से सारांश या प्रश्न लिख सकता है। आपके जाँचने और मंज़ूरी के बाद ही छात्र देखेंगे। || Ee file nunchi AI summary leda questions rasthundi. Meeru chusi approve chesake students ki kanipisthundi.
+{n} AI drafts left today || ఈరోజు ఇంకా {n} AI డ్రాఫ్ట్‌లు చేయవచ్చు || आज {n} AI ड्राफ़्ट बाकी || Ee roju inka {n} AI drafts cheyochu
+Writing… || రాస్తోంది… || लिख रहा है… || Rasthondi…
+Draft: please check || డ్రాఫ్ట్: దయచేసి చూడండి || ड्राफ़्ट: कृपया जाँचें || Draft: check cheyandi
+Made from an old file || పాత ఫైల్ నుంచి తయారైంది || पुरानी फ़ाइल से बना || Patha file nunchi chesindi
+Keep this format: Q: question, A) to D) options, Answer: B, Why: reason. Leave one empty line between questions. || ఈ పద్ధతి పాటించండి: Q: ప్రశ్న, A) నుంచి D) ఎంపికలు, Answer: B, Why: కారణం. ప్రశ్నల మధ్య ఒక ఖాళీ గీత వదలండి. || यह तरीका रखें: Q: प्रश्न, A) से D) विकल्प, Answer: B, Why: कारण। प्रश्नों के बीच एक खाली पंक्ति छोड़ें। || Ee format pettandi: Q: question, A) to D) options, Answer: B, Why: reason. Questions madhya oka khali line vadalandi.
+One question in each line, with the marks in front: [5] question || ఒక్కో గీతలో ఒక ప్రశ్న, ముందు మార్కులు: [5] ప్రశ్న || हर पंक्ति में एक प्रश्न, आगे अंक: [5] प्रश्न || Okko line lo oka question, mundu marks: [5] question
+Approve || ఆమోదించండి || मंज़ूर करें || Approve cheyandi
+Save draft || డ్రాఫ్ట్ సేవ్ చేయండి || ड्राफ़्ट सेव करें || Draft save cheyandi
+Delete this draft? || ఈ డ్రాఫ్ట్ తొలగించాలా? || यह ड्राफ़्ट हटाएँ? || Ee draft delete cheyala?
+Edit details || వివరాలు మార్చండి || विवरण बदलें || Details edit cheyandi
+Unit no. || యూనిట్ నం. || इकाई नं. || Unit no.
+Save details || వివరాలు సేవ్ చేయండి || विवरण सेव करें || Details save cheyandi
+Delete this file || ఈ ఫైల్ తొలగించండి || यह फ़ाइल हटाएँ || Ee file delete cheyandi
+This deletes the file and its AI drafts for good. "Put away" hides it from students but keeps it. Type the title to confirm || ఫైల్, AI డ్రాఫ్ట్‌లు శాశ్వతంగా పోతాయి. "పక్కన పెట్టండి" నొక్కితే దాగి ఉంటుంది, పోదు. నిర్ధారణకు శీర్షిక టైప్ చేయండి || फ़ाइल और AI ड्राफ़्ट हमेशा के लिए हट जाएँगे। "हटाकर रखें" से वह छिपेगी, मिटेगी नहीं। पक्का करने के लिए शीर्षक लिखें || File, AI drafts permanent ga pothayi. "Pakkana pettandi" ante hide avuthundi kani untundi. Confirm cheyadaniki title type cheyandi
+
+# ---- instant tests ----
+Create a quick test for your students. Add questions, set the required details, and publish it. || మీ విద్యార్థుల కోసం త్వరిత పరీక్ష తయారు చేయండి. ప్రశ్నలు చేర్చి, వివరాలు పెట్టి, ప్రారంభించండి. || छात्रों के लिए छोटा टेस्ट बनाएँ। प्रश्न जोड़ें, ज़रूरी जानकारी भरें और शुरू करें। || Mee students kosam quick test cheyandi. Questions add chesi, details petti, publish cheyandi.
+How to make an instant test || తక్షణ పరీక్ష ఎలా తయారు చేయాలి || तुरंत टेस्ट कैसे बनाएँ || Instant test ela cheyali
+Choose the class and type the topic you taught today. || తరగతి ఎంచుకుని, ఈరోజు చెప్పిన అంశం టైప్ చేయండి. || कक्षा चुनें और आज पढ़ाया टॉपिक लिखें। || Class select chesi, ee roju cheppina topic type cheyandi.
+Take a clear photo of the notes. AI writes 10 questions from it. || నోట్స్ స్పష్టమైన ఫోటో తీయండి. దాని నుంచి AI 10 ప్రశ్నలు రాస్తుంది. || नोट्स की साफ़ फ़ोटो लें। AI उससे 10 प्रश्न लिखेगा। || Notes clear photo teeyandi. Daani nunchi AI 10 questions rasthundi.
+Check every question and correct it if needed. || ప్రతి ప్రశ్న చూసి, అవసరమైతే సరిచేయండి. || हर प्रश्न देखें और ज़रूरत हो तो ठीक करें। || Prathi question chusi, avasaram aithe correct cheyandi.
+Press "Start the test now". Students answer on their phones and you see the marks at once. || "ఇప్పుడే పరీక్ష ప్రారంభించండి" నొక్కండి. విద్యార్థులు ఫోన్‌లో రాస్తారు, మార్కులు వెంటనే కనిపిస్తాయి. || "अभी टेस्ट शुरू करें" दबाएँ। छात्र फ़ोन पर जवाब देंगे और अंक तुरंत दिखेंगे। || "Ippude test start cheyandi" press cheyandi. Students phone lo rastharu, marks ventane kanipisthayi.
+Reading the notes and writing 10 questions. This can take a minute… || నోట్స్ చదివి 10 ప్రశ్నలు రాస్తోంది. ఒక నిమిషం పట్టవచ్చు… || नोट्स पढ़कर 10 प्रश्न लिखे जा रहे हैं। एक मिनट लग सकता है… || Notes chadivi 10 questions rasthondi. Oka nimisham pattochu…
+Topic taught || చెప్పిన అంశం || पढ़ाया गया टॉपिक || Cheppina topic
+e.g. Bank reconciliation || ఉదా: Bank reconciliation || जैसे: Bank reconciliation || e.g. Bank reconciliation
+Photo of the notes || నోట్స్ ఫోటో || नोट्स की फ़ोटो || Notes photo
+Up to {n} clear photos, or a PDF || {n} స్పష్టమైన ఫోటోల వరకు, లేదా ఒక PDF || {n} साफ़ फ़ोटो तक, या एक PDF || {n} clear photos varaku, leda oka PDF
+Make the test || పరీక్ష తయారు చేయండి || टेस्ट बनाएँ || Test tayaru cheyandi
+{n} AI tests can still be made today || ఈరోజు ఇంకా {n} AI పరీక్షలు చేయవచ్చు || आज {n} AI टेस्ट और बन सकते हैं || Ee roju inka {n} AI tests cheyochu
+Your tests || మీ పరీక్షలు || आपके टेस्ट || Mee tests
+{n} of {m} finished || {m} మందిలో {n} మంది పూర్తి చేశారు || {m} में से {n} ने पूरा किया || {m} lo {n} mandi complete chesaru
+Check and start || చూసి ప్రారంభించండి || जाँचें और शुरू करें || Check chesi start cheyandi
+Deleted on || తొలగించే సమయం || हटाया जाएगा || Delete ayye time
+See the question papers you saved earlier || ఇంతకు ముందు సేవ్ చేసిన ప్రశ్న పత్రాలు చూడండి || पहले सेव किए प्रश्न पत्र देखें || Mundu save chesina question papers chudandi
+Another subject || వేరే సబ్జెక్టు || दूसरा विषय || Vere subject
+Check every question. Correct the words or the right answer if needed, then start the test. || ప్రతి ప్రశ్న చూడండి. అవసరమైతే సరిచేసి, పరీక్ష ప్రారంభించండి. || हर प्रश्न देखें। ज़रूरत हो तो ठीक करें, फिर टेस्ट शुरू करें। || Prathi question chudandi. Avasaram aithe correct chesi, test start cheyandi.
+Results of this test. The list shows the best marks first. || ఈ పరీక్ష ఫలితాలు. ఎక్కువ మార్కులు ముందు కనిపిస్తాయి. || इस टेस्ट के परिणाम। सबसे अच्छे अंक पहले। || Ee test results. Ekkuva marks mundu kanipisthayi.
+Question {n} || ప్రశ్న {n} || प्रश्न {n} || Question {n}
+Option {x} || ఎంపిక {x} || विकल्प {x} || Option {x}
+Option {x} is right || ఎంపిక {x} సరైనది || विकल्प {x} सही है || Option {x} correct
+Reason, shown after the test closes || కారణం, పరీక్ష ముగిశాక కనిపిస్తుంది || कारण, टेस्ट बंद होने के बाद दिखेगा || Reason, test close ayyaka kanipisthundi
+Reason || కారణం || कारण || Reason
+Start the test || పరీక్ష ప్రారంభించండి || टेस्ट शुरू करें || Test start cheyandi
+Time || సమయం || समय || Time
+{n} minutes || {n} నిమిషాలు || {n} मिनट || {n} nimishalu
+Students may take it again || విద్యార్థులు మళ్లీ రాయవచ్చు || छात्र दोबारा दे सकते हैं || Students malli rayochu
+I checked every question and its answer against my notes. || ప్రతి ప్రశ్న, సమాధానం నా నోట్స్‌తో సరిచూశాను. || मैंने हर प्रश्न और उत्तर अपने नोट्स से जाँच लिया है। || Prathi question, answer naa notes tho check chesanu.
+Start the test now || ఇప్పుడే పరీక్ష ప్రారంభించండి || अभी टेस्ट शुरू करें || Ippude test start cheyandi
+Save changes only || మార్పులు మాత్రమే సేవ్ చేయండి || केवल बदलाव सेव करें || Changes matrame save cheyandi
+Make 10 new questions || 10 కొత్త ప్రశ్నలు తయారు చేయండి || 10 नए प्रश्न बनाएँ || 10 kotha questions cheyandi
+Replace all 10 questions? This uses one AI request. || 10 ప్రశ్నలూ మార్చాలా? దీనికి ఒక AI అవకాశం ఖర్చవుతుంది. || सभी 10 प्रश्न बदलें? इसमें एक AI अनुरोध लगेगा। || 10 questions anni marchala? Deeniki oka AI request use avuthundi.
+Delete this test? || ఈ పరీక్ష తొలగించాలా? || यह टेस्ट हटाएँ? || Ee test delete cheyala?
+Your photo || మీ ఫోటో || आपकी फ़ोटो || Mee photo
+Close now || ఇప్పుడే ముగించండి || अभी बंद करें || Ippude close cheyandi
+Close the test for everyone? || అందరికీ పరీక్ష ముగించాలా? || सबके लिए टेस्ट बंद करें? || Andariki test close cheyala?
+Refresh || మళ్లీ చూడండి || ताज़ा करें || Refresh
+Delete the questions and all submissions now? The Top 3 stay. || ప్రశ్నలు, సమాధానాలు ఇప్పుడే తొలగించాలా? టాప్ 3 ఉంటాయి. || प्रश्न और सभी जवाब अभी हटाएँ? टॉप 3 रहेंगे। || Questions, answers ippude delete cheyala? Top 3 untayi.
+The questions and marks are deleted by themselves on {date}. Only the Top 3 names and marks stay. || ప్రశ్నలు, మార్కులు {date}న తామే తొలగిపోతాయి. టాప్ 3 పేర్లు, మార్కులు మాత్రమే ఉంటాయి. || प्रश्न और अंक {date} को अपने आप हट जाएँगे। केवल टॉप 3 के नाम और अंक रहेंगे। || Questions, marks {date} ki automatic ga delete avuthayi. Top 3 perlu, marks matrame untayi.
+Marks so far || ఇప్పటివరకు మార్కులు || अब तक के अंक || Ippati varaku marks
+Marks list || మార్కుల జాబితా || अंक सूची || Marks list
+Higher marks first. With equal marks, who submitted earlier. || ఎక్కువ మార్కులు ముందు. సమాన మార్కులైతే ముందుగా పంపినవారు. || ज़्यादा अंक पहले। बराबर हों तो जिसने पहले भेजा। || Ekkuva marks mundu. Same marks aithe, mundu submit chesina vallu.
+attempt {n} || {n}వ ప్రయత్నం || प्रयास {n} || attempt {n}
+Allow retake || మళ్లీ రాయనివ్వండి || दोबारा देने दें || Malli rayanivvandi
+Can take it again || మళ్లీ రాయవచ్చు || दोबारा दे सकते हैं || Malli rayochu
+No student has finished the test yet. || ఇంకా ఎవరూ పరీక్ష పూర్తి చేయలేదు. || अभी किसी ने टेस्ट पूरा नहीं किया। || Inka evaru test complete cheyaledu.
+Questions and answers || ప్రశ్నలు, సమాధానాలు || प्रश्न और उत्तर || Questions, answers
+
+# ---- practice sets ----
+Make questions that students can practise again and again. Students of your class see only the sets you publish. || విద్యార్థులు మళ్లీ మళ్లీ సాధన చేసే ప్రశ్నలు తయారు చేయండి. మీరు ప్రచురించినవే వారికి కనిపిస్తాయి. || ऐसे प्रश्न बनाएँ जिनका छात्र बार-बार अभ्यास करें। छात्र केवल प्रकाशित सेट देखते हैं। || Students malli malli practice chese questions cheyandi. Meeru publish chesinavi matrame vallaki kanipisthayi.
+New practice set || కొత్త సాధన సెట్ || नया अभ्यास सेट || Kotha practice set
+Type the topic || అంశం టైప్ చేయండి || टॉपिक लिखें || Topic type cheyandi
+Title (optional) || శీర్షిక (అవసరమైతే) || शीर्षक (ज़रूरी नहीं) || Title (optional)
+Topic name is used if empty || ఖాళీగా ఉంటే అంశం పేరు వాడబడుతుంది || खाली हो तो टॉपिक का नाम लगेगा || Khali ga unte topic peru vasthundi
+Create and add questions || తయారు చేసి ప్రశ్నలు చేర్చండి || बनाएँ और प्रश्न जोड़ें || Create chesi questions add cheyandi
+Whole subject || మొత్తం సబ్జెక్టు || पूरा विषय || Mottham subject
+Whole unit or another topic || మొత్తం యూనిట్ లేదా వేరే అంశం || पूरी इकाई या दूसरा टॉपिक || Mottham unit leda vere topic
+Another topic || వేరే అంశం || दूसरा टॉपिक || Vere topic
+Create a class first. || ముందుగా తరగతి తయారు చేయండి. || पहले कक्षा बनाएँ। || Mundu class create cheyandi.
+Create a class || తరగతి తయారు చేయండి || कक्षा बनाएँ || Class create cheyandi
+Your sets || మీ సెట్లు || आपके सेट || Mee sets
+Published || ప్రచురించబడింది || प्रकाशित || Publish ayyindi
+Draft || డ్రాఫ్ట్ || ड्राफ़्ट || Draft
+No sets yet. || ఇంకా సెట్లు లేవు. || अभी कोई सेट नहीं। || Inka sets levu.
+Add questions, then press "Publish to the class". Students can practise as many times as they like. || ప్రశ్నలు చేర్చి "తరగతికి ప్రచురించండి" నొక్కండి. విద్యార్థులు ఎన్నిసార్లైనా సాధన చేయవచ్చు. || प्रश्न जोड़ें, फिर "कक्षा के लिए प्रकाशित करें" दबाएँ। छात्र जितनी बार चाहें अभ्यास कर सकते हैं। || Questions add chesi "Class ki publish cheyandi" press cheyandi. Students enni sarlu aina practice cheyochu.
+Publish to the class || తరగతికి ప్రచురించండి || कक्षा के लिए प्रकाशित करें || Class ki publish cheyandi
+Delete set || సెట్ తొలగించండి || सेट हटाएँ || Set delete cheyandi
+Delete this set with its questions and student results? || ప్రశ్నలు, విద్యార్థుల ఫలితాలతో సహా ఈ సెట్ తొలగించాలా? || प्रश्नों और छात्रों के परिणाम सहित यह सेट हटाएँ? || Questions, students results tho kalipi ee set delete cheyala?
+Why it is right (shown after submitting, optional) || ఇది ఎందుకు సరైనది (పంపాక కనిపిస్తుంది, అవసరమైతే) || यह क्यों सही है (भेजने के बाद दिखेगा, ज़रूरी नहीं) || Idi enduku correct (submit chesaka kanipisthundi, optional)
+Select the circle next to the right answer. || సరైన సమాధానం పక్కన ఉన్న వృత్తాన్ని ఎంచుకోండి. || सही उत्तर के पास का गोला चुनें। || Correct answer pakkana unna circle select cheyandi.
+Remove this question || ఈ ప్రశ్న తొలగించండి || यह प्रश्न हटाएँ || Ee question teeseyandi
+Type a question || ప్రశ్న టైప్ చేయండి || प्रश्न लिखें || Question type cheyandi
+Add question || ప్రశ్న చేర్చండి || प्रश्न जोड़ें || Question add cheyandi
+Add many questions together || ఒకేసారి చాలా ప్రశ్నలు చేర్చండి || एक साथ कई प्रश्न जोड़ें || Okesari chala questions add cheyandi
+AI draft, please check || AI డ్రాఫ్ట్, దయచేసి చూడండి || AI ड्राफ़्ट, कृपया जाँचें || AI draft, check cheyandi
+Copy questions in this format. Leave one empty line between questions. || ఈ పద్ధతిలో ప్రశ్నలు పెట్టండి. ప్రశ్నల మధ్య ఒక ఖాళీ గీత వదలండి. || इसी तरीके से प्रश्न लिखें। बीच में एक खाली पंक्ति छोड़ें। || Ee format lo questions pettandi. Questions madhya oka khali line vadalandi.
+Add these questions || ఈ ప్రశ్నలు చేర్చండి || ये प्रश्न जोड़ें || Ee questions add cheyandi
+Or let AI write questions for you. How many? || లేదా AI ప్రశ్నలు రాయనివ్వండి. ఎన్ని? || या AI से प्रश्न लिखवाएँ। कितने? || Leda AI tho questions rayinchandi. Enni?
+Write with AI || AIతో రాయించండి || AI से लिखवाएँ || AI tho rayinchandi
+Pick from the college question bank || కళాశాల ప్రశ్నల నిధి నుంచి ఎంచుకోండి || कॉलेज के प्रश्न बैंक से चुनें || College question bank nunchi select cheyandi
+Bank section || నిధి విభాగం || बैंक का भाग || Bank section
+Choose a section || విభాగం ఎంచుకోండి || भाग चुनें || Section select cheyandi
+No questions in this section. || ఈ విభాగంలో ప్రశ్నలు లేవు. || इस भाग में प्रश्न नहीं। || Ee section lo questions levu.
+Add the ticked questions || టిక్ చేసిన ప్రశ్నలు చేర్చండి || टिक किए प्रश्न जोड़ें || Tick chesina questions add cheyandi
+Results || ఫలితాలు || परिणाम || Results
+best of {n} || {n} ప్రయత్నాలలో ఉత్తమం || {n} में सबसे अच्छा || {n} lo best
+
+# ---- syllabus ----
+Add the units and topics of each subject. The notes of students, your practice sets and instant tests follow this list. || ప్రతి సబ్జెక్టు యూనిట్లు, అంశాలు చేర్చండి. విద్యార్థుల నోట్స్, మీ సాధన సెట్లు, పరీక్షలు ఈ జాబితా ప్రకారం ఉంటాయి. || हर विषय की इकाइयाँ और टॉपिक जोड़ें। छात्रों के नोट्स, अभ्यास और टेस्ट इसी सूची से बनते हैं। || Prathi subject units, topics add cheyandi. Students notes, mee practice sets, tests ee list prakaram untayi.
+{n} units, {m} topics || {n} యూనిట్లు, {m} అంశాలు || {n} इकाइयाँ, {m} टॉपिक || {n} units, {m} topics
+Syllabus from the college, {n} units. Add your own below to use it for this class. || కళాశాల సిలబస్, {n} యూనిట్లు. ఈ తరగతికి మీ సొంత సిలబస్ కావాలంటే కింద చేర్చండి. || कॉलेज का पाठ्यक्रम, {n} इकाइयाँ। इस कक्षा के लिए अपना चाहिए तो नीचे जोड़ें। || College syllabus, {n} units. Ee class ki mee own syllabus kavali ante kinda add cheyandi.
+No syllabus yet for this class. || ఈ తరగతికి ఇంకా సిలబస్ లేదు. || इस कक्षा का पाठ्यक्रम अभी नहीं। || Ee class ki inka syllabus ledu.
+Add a syllabus || సిలబస్ చేర్చండి || पाठ्यक्रम जोड़ें || Syllabus add cheyandi
+Reading the syllabus. This can take a minute… || సిలబస్ చదువుతోంది. ఒక నిమిషం పట్టవచ్చు… || पाठ्यक्रम पढ़ा जा रहा है। एक मिनट लग सकता है… || Syllabus chaduvuthondi. Oka nimisham pattochu…
+Group or section || గ్రూపు లేదా సెక్షన్ || ग्रुप या सेक्शन || Group leda section
+e.g. B.Com CA, Section A || ఉదా: B.Com CA, సెక్షన్ A || जैसे: B.Com CA, सेक्शन A || e.g. B.Com CA, Section A
+Upload the syllabus || సిలబస్ అప్‌లోడ్ చేయండి || पाठ्यक्रम अपलोड करें || Syllabus upload cheyandi
+PDF, Word, PowerPoint, text or a clear photo, up to {n} MB. Only the text is kept, not the file. || PDF, Word, PowerPoint, text లేదా స్పష్టమైన ఫోటో, {n} MB వరకు. అక్షరాలు మాత్రమే ఉంచుతాం, ఫైల్ కాదు. || PDF, Word, PowerPoint, text या साफ़ फ़ोटो, {n} MB तक। केवल लिखा हुआ रखा जाता है, फ़ाइल नहीं। || PDF, Word, PowerPoint, text leda clear photo, {n} MB varaku. Text matrame untundi, file kaadu.
+Or paste it || లేదా ఇక్కడ పేస్ట్ చేయండి || या यहाँ पेस्ट करें || Leda ikkada paste cheyandi
+Read the syllabus || సిలబస్ చదవండి || पाठ्यक्रम पढ़ें || Syllabus read cheyandi
+Check the units and topics. Correct anything that is wrong, then save. || యూనిట్లు, అంశాలు చూడండి. తప్పులుంటే సరిచేసి సేవ్ చేయండి. || इकाइयाँ और टॉपिक देखें। गलती ठीक करें, फिर सेव करें। || Units, topics chudandi. Thappulu unte correct chesi save cheyandi.
+Check that every unit and topic is here, then save. Students' notes will cover exactly this list. || అన్ని యూనిట్లు, అంశాలు ఉన్నాయో చూసి సేవ్ చేయండి. విద్యార్థుల నోట్స్ ఈ జాబితా ప్రకారమే ఉంటాయి. || देखें कि सभी इकाइयाँ और टॉपिक हैं, फिर सेव करें। छात्रों के नोट्स इसी सूची पर होंगे। || Anni units, topics unnayo chusi save cheyandi. Students notes ee list prakarame untayi.
+Units and topics || యూనిట్లు, అంశాలు || इकाइयाँ और टॉपिक || Units, topics
+Each unit starts with a line like "Unit 1: title". Write one topic per line, starting with "-". || ప్రతి యూనిట్ "Unit 1: title" లాంటి గీతతో మొదలవుతుంది. ఒక్కో గీతలో ఒక అంశం "-"తో రాయండి. || हर इकाई "Unit 1: title" जैसी पंक्ति से शुरू होती है। हर पंक्ति में एक टॉपिक "-" से लिखें। || Prathi unit "Unit 1: title" line tho start avuthundi. Okko line lo oka topic "-" tho rayandi.
+Tell the students || విద్యార్థులకు తెలియజేయండి || छात्रों को बताएँ || Students ki cheppandi
+Save syllabus || సిలబస్ సేవ్ చేయండి || पाठ्यक्रम सेव करें || Syllabus save cheyandi
+Remove this syllabus? Notes already made stay available. || ఈ సిలబస్ తొలగించాలా? ఇప్పటికే తయారైన నోట్స్ ఉంటాయి. || यह पाठ्यक्रम हटाएँ? बने हुए नोट्स रहेंगे। || Ee syllabus teeseyala? Already chesina notes untayi.
+Remove this syllabus || ఈ సిలబస్ తొలగించండి || यह पाठ्यक्रम हटाएँ || Ee syllabus teeseyandi
+
+# ---- saved question papers ----
+Question papers || ప్రశ్న పత్రాలు || प्रश्न पत्र || Question papers
+Saved question papers || సేవ్ చేసిన ప్రశ్న పత్రాలు || सेव किए प्रश्न पत्र || Save chesina question papers
+Papers you saved earlier. New papers are not made here: this college uses only instant tests. || ఇంతకు ముందు సేవ్ చేసిన పత్రాలు. కొత్తవి ఇక్కడ చేయరు: ఈ కళాశాలలో తక్షణ పరీక్షలు మాత్రమే ఉంటాయి. || पहले सेव किए पत्र। नए यहाँ नहीं बनते: इस कॉलेज में केवल तुरंत टेस्ट होते हैं। || Mundu save chesina papers. Kothavi ikkada cheyaru: ee college lo instant tests matrame untayi.
+Your papers || మీ పత్రాలు || आपके पत्र || Mee papers
+{n} marks || {n} మార్కులు || {n} अंक || {n} marks
+No papers yet. || ఇంకా పత్రాలు లేవు. || अभी कोई पत्र नहीं। || Inka papers levu.
+Only you can see this paper. || ఈ పత్రం మీకు మాత్రమే కనిపిస్తుంది. || यह पत्र केवल आप देख सकते हैं। || Ee paper meeku matrame kanipisthundi.
+Approved || ఆమోదించబడింది || मंज़ूर || Approve ayyindi
+Draft: check before use || డ్రాఫ్ట్: వాడే ముందు చూడండి || ड्राफ़्ट: उपयोग से पहले जाँचें || Draft: vade mundu check cheyandi
+Print / save as PDF || ప్రింట్ / PDFగా సేవ్ చేయండి || प्रिंट / PDF सेव करें || Print / PDF ga save cheyandi
+Duration || వ్యవధి || अवधि || Duration
+Total marks || మొత్తం మార్కులు || कुल अंक || Total marks
+AI can make mistakes. Read every question; editing after approval turns it back into a draft until you approve again. || AI తప్పులు చేయవచ్చు. ప్రతి ప్రశ్న చదవండి; ఆమోదించాక మారిస్తే మళ్లీ ఆమోదించాలి. || AI गलती कर सकता है। हर प्रश्न पढ़ें; मंज़ूरी के बाद बदलने पर फिर मंज़ूर करना होगा। || AI mistakes cheyochu. Prathi question chadavandi; approve chesaka edit chesthe malli approve cheyali.
+Save and approve || సేవ్ చేసి ఆమోదించండి || सेव करें और मंज़ूर करें || Save chesi approve cheyandi
+Delete this paper? || ఈ పత్రం తొలగించాలా? || यह पत्र हटाएँ? || Ee paper delete cheyala?
+
+# ---- verify students ----
+New students send a photo of their college ID card. Open the card, see that it is really your student, then press Verify. || కొత్త విద్యార్థులు కళాశాల ఐడీ కార్డు ఫోటో పంపుతారు. కార్డు తెరిచి, మీ విద్యార్థేనని చూసి, ధృవీకరించండి నొక్కండి. || नए छात्र कॉलेज आईडी कार्ड की फ़ोटो भेजते हैं। कार्ड खोलें, देखें कि वह आपका ही छात्र है, फिर पुष्टि करें दबाएँ। || Kotha students college ID card photo pampistharu. Card open chesi, mee student ee na ani chusi, Verify press cheyandi.
+Opening a card is recorded in the security log. || కార్డు తెరిస్తే భద్రతా రికార్డులో నమోదు అవుతుంది. || कार्ड खोलना सुरक्षा रिकॉर्ड में दर्ज होता है। || Card open chesthe security log lo record avuthundi.
+No card uploaded yet. || ఇంకా కార్డు అప్‌లోడ్ చేయలేదు. || अभी कार्ड अपलोड नहीं किया। || Inka card upload cheyaledu.
+Open card || కార్డు తెరవండి || कार्ड खोलें || Card open cheyandi
+Typed by the person || వారు టైప్ చేసినవి || उनका लिखा || Vallu type chesinavi
+Read from the card || కార్డు నుంచి చదివినవి || कार्ड से पढ़ा || Card nunchi chadivinavi
+The card and the typed details do not match. Look at the card before deciding. || కార్డు, టైప్ చేసిన వివరాలు సరిపోలడం లేదు. నిర్ణయించే ముందు కార్డు చూడండి. || कार्ड और लिखी जानकारी मेल नहीं खाती। फ़ैसले से पहले कार्ड देखें। || Card, type chesina details match avvaledu. Decide chese mundu card chudandi.
+This ID number is also used by {n} other accounts. || ఈ ఐడీ నంబర్‌ను మరో {n} ఖాతాలు వాడుతున్నాయి. || यह आईडी नंबर {n} और खातों में है। || Ee ID number inko {n} accounts lo undi.
+This ID number is also used by one other account. || ఈ ఐడీ నంబర్‌ను మరొక ఖాతా వాడుతోంది. || यह आईडी नंबर एक और खाते में है। || Ee ID number inko account lo undi.
+Verify || ధృవీకరించండి || पुष्टि करें || Verify cheyandi
+Reason, shown to the person || కారణం, వారికి కనిపిస్తుంది || कारण, उन्हें दिखेगा || Reason, vallaki kanipisthundi
+Reject || తిరస్కరించండి || अस्वीकार करें || Reject cheyandi
+Ask for the card again || కార్డు మళ్లీ అడగండి || कार्ड फिर माँगें || Card malli adagandi
+Nobody is waiting || ఎవరూ ఎదురుచూడడం లేదు || कोई इंतज़ार में नहीं || Evaru wait cheyatledu
+When a new student sends an ID card, it appears here. || కొత్త విద్యార్థి ఐడీ కార్డు పంపితే ఇక్కడ కనిపిస్తుంది. || नया छात्र आईडी कार्ड भेजेगा तो यहाँ दिखेगा। || Kotha student ID card pampithe ikkada kanipisthundi.
+Faculty || అధ్యాపకులు || शिक्षक || Faculty
+Designation || హోదా || पद || Designation
+
+# ---- jobs and opportunities ----
+Share jobs, internships and scholarships with students, check what students suggest, and add questions to the shared question bank. || ఉద్యోగాలు, ఇంటర్న్‌షిప్‌లు, స్కాలర్‌షిప్‌లు తెలియజేయండి. విద్యార్థుల సూచనలు చూడండి. ప్రశ్నల నిధికి ప్రశ్నలు చేర్చండి. || नौकरियाँ, इंटर्नशिप और छात्रवृत्तियाँ बताएँ, छात्रों के सुझाव देखें और प्रश्न बैंक में प्रश्न जोड़ें। || Jobs, internships, scholarships share cheyandi. Students suggestions chudandi. Question bank ki questions add cheyandi.
+My posts || నా పోస్టులు || मेरी पोस्ट || Naa posts
+Student suggestions ({n}) || విద్యార్థుల సూచనలు ({n}) || छात्रों के सुझाव ({n}) || Students suggestions ({n})
+Question bank || ప్రశ్నల నిధి || प्रश्न बैंक || Question bank
+Hub links || ఉపయోగకర లింకులు || उपयोगी लिंक || Useful links
+Add questions to the bank || నిధికి ప్రశ్నలు చేర్చండి || बैंक में प्रश्न जोड़ें || Bank ki questions add cheyandi
+One blank line between questions. "Why" and "Topic" are optional. Questions already in the bank are skipped. || ప్రశ్నల మధ్య ఒక ఖాళీ గీత వదలండి. "Why", "Topic" తప్పనిసరి కాదు. ఇప్పటికే ఉన్న ప్రశ్నలు మళ్లీ చేరవు. || प्रश्नों के बीच एक खाली पंक्ति छोड़ें। "Why" और "Topic" ज़रूरी नहीं। पहले से मौजूद प्रश्न दोबारा नहीं जुड़ते। || Questions madhya oka khali line vadalandi. "Why", "Topic" optional. Already unna questions malli add avvavu.
+Add to bank || నిధికి చేర్చండి || बैंक में जोड़ें || Bank ki add cheyandi
+In the bank || నిధిలో ఉన్నవి || बैंक में || Bank lo unnavi
+{n} switched off || {n} ఆపివేయబడ్డాయి || {n} बंद हैं || {n} off lo unnayi
+Empty. Teachers can pick from these questions when they make a practice set. || ఖాళీగా ఉంది. సాధన సెట్ తయారు చేసేటప్పుడు ఇక్కడి ప్రశ్నలు వాడవచ్చు. || खाली है। अभ्यास सेट बनाते समय यहाँ के प्रश्न चुन सकते हैं। || Khali ga undi. Practice set chesetappudu ikkada questions vadochu.
+Add a link to a hub || ఉపయోగకర లింక్ చేర్చండి || उपयोगी लिंक जोड़ें || Useful link add cheyandi
+Title, e.g. TSPSC official website || శీర్షిక, ఉదా: TSPSC అధికారిక వెబ్‌సైట్ || शीर्षक, जैसे: TSPSC की आधिकारिक वेबसाइट || Title, e.g. TSPSC official website
+One line (optional) || ఒక వాక్యం (అవసరమైతే) || एक पंक्ति (ज़रूरी नहीं) || Oka line (optional)
+Add link || లింక్ చేర్చండి || लिंक जोड़ें || Link add cheyandi
+Remove this link? || ఈ లింక్ తొలగించాలా? || यह लिंक हटाएँ? || Ee link teeseyala?
+Post a new opportunity || కొత్త అవకాశం పోస్ట్ చేయండి || नया अवसर डालें || Kotha opportunity post cheyandi
+Job || ఉద్యోగం || नौकरी || Job
+Internship || ఇంటర్న్‌షిప్ || इंटर्नशिप || Internship
+Apprenticeship || అప్రెంటిస్‌షిప్ || अप्रेंटिसशिप || Apprenticeship
+Walk-in || వాక్-ఇన్ ఇంటర్వ్యూ || वॉक-इन || Walk-in
+Scholarship || స్కాలర్‌షిప్ || छात्रवृत्ति || Scholarship
+Government scheme || ప్రభుత్వ పథకం || सरकारी योजना || Government scheme
+Government exam || ప్రభుత్వ ఉద్యోగ పరీక్ష || सरकारी नौकरी परीक्षा || Government job exam
+Workshop || వర్క్‌షాప్ || कार्यशाला || Workshop
+Hackathon || హ్యాకథాన్ || हैकाथॉन || Hackathon
+Quantitative aptitude || గణిత సామర్థ్యం || गणितीय योग्यता || Aptitude
+Logical reasoning || తార్కిక ఆలోచన || तर्क शक्ति || Logical reasoning
+English || ఇంగ్లీష్ || अंग्रेज़ी || English
+General knowledge || సాధారణ జ్ఞానం || सामान्य ज्ञान || General knowledge
+Computer basics || కంప్యూటర్ ప్రాథమికాలు || कंप्यूटर की बुनियाद || Computer basics
+Programming || ప్రోగ్రామింగ్ || प्रोग्रामिंग || Programming
+Accounting & commerce || అకౌంటింగ్, కామర్స్ || लेखा और वाणिज्य || Accounting, commerce
+Government exams || ప్రభుత్వ ఉద్యోగ పరీక్షలు || सरकारी नौकरी परीक्षाएँ || Government job exams
+Placement preparation || ఉద్యోగ సన్నద్ధత || नौकरी की तैयारी || Placement preparation
+Skills centre || నైపుణ్య కేంద్రం || कौशल केंद्र || Skills centre
+Mode || విధానం || तरीका || Mode
+Online || ఆన్‌లైన్ || ऑनलाइन || Online
+Offline || ఆఫ్‌లైన్ || ऑफ़लाइन || Offline
+Hybrid || రెండూ || दोनों || Hybrid
+All departments || అన్ని విభాగాలు || सभी विभाग || Anni departments
+Title || శీర్షిక || शीर्षक || Title
+Organisation || సంస్థ || संस्था || Organisation
+Location || ప్రదేశం || स्थान || Location
+Official link (https://…) || అధికారిక లింక్ (https://…) || आधिकारिक लिंक (https://…) || Official link (https://…)
+Apply by || దరఖాస్తు చివరి తేదీ || आवेदन की अंतिम तारीख || Apply last date
+Starts (optional) || ప్రారంభం (అవసరమైతే) || शुरू (ज़रूरी नहीं) || Starts (optional)
+Details || వివరాలు || विवरण || Details
+Who can apply (as written on the official site) || ఎవరు దరఖాస్తు చేయవచ్చు (అధికారిక సైట్‌లో ఉన్నట్లు) || कौन आवेदन कर सकता है (आधिकारिक साइट के अनुसार) || Evaru apply cheyochu (official site lo unnattu)
+Eligibility rules for the checker || అర్హత నియమాలు || पात्रता के नियम || Eligibility rules
+Copy these from the official rules. Leave a box empty if there is no such rule. || అధికారిక నియమాల నుంచి రాయండి. ఆ నియమం లేకపోతే ఖాళీగా వదలండి. || आधिकारिक नियमों से लिखें। नियम न हो तो खाली छोड़ें। || Official rules nunchi rayandi. Aa rule lekapothe khali ga vadileyandi.
+Max family income ₹ || గరిష్ఠ కుటుంబ ఆదాయం ₹ || अधिकतम पारिवारिक आय ₹ || Max family income ₹
+Min marks % || కనీస మార్కులు % || न्यूनतम अंक % || Min marks %
+Domicile, e.g. Telangana || నివాసం, ఉదా: తెలంగాణ || निवास, जैसे: तेलंगाना || Domicile, e.g. Telangana
+Any gender || అందరూ || सभी || Evaraina
+Female only || మహిళలకు మాత్రమే || केवल महिलाएँ || Female only
+Male only || పురుషులకు మాత్రమే || केवल पुरुष || Male only
+Disability only || దివ్యాంగులకు మాత్రమే || केवल दिव्यांग || Disability only
+Notify all students || విద్యార్థులందరికీ తెలియజేయండి || सभी छात्रों को सूचना दें || Students andariki notification pampandi
+Save and publish || సేవ్ చేసి ప్రచురించండి || सेव करें और प्रकाशित करें || Save chesi publish cheyandi
+Publish || ప్రచురించండి || प्रकाशित करें || Publish cheyandi
+posted by || పోస్ట్ చేసినవారు || डालने वाले || post chesindi
+faculty || అధ్యాపకులు || शिक्षक || faculty
+student || విద్యార్థి || छात्र || student
+admin || అడ్మిన్ || एडमिन || admin
+checked || చూసిన తేదీ || जाँचा || check chesindi
+Reported by || ఫిర్యాదు చేసినవారు || शिकायत || Report chesinavaru
+approved || ఆమోదించబడింది || मंज़ूर || approve ayyindi
+pending || ఎదురుచూస్తోంది || बाकी || pending
+rejected || తిరస్కరించబడింది || अस्वीकार || reject ayyindi
+Checked today || ఈరోజు చూశాను || आज जाँचा || Ee roju check chesa
+Clear reports || ఫిర్యాదులు తీసివేయండి || शिकायतें हटाएँ || Reports clear cheyandi
+notify || తెలియజేయండి || सूचना दें || notify cheyandi
+Delete this entry? || ఇది తొలగించాలా? || यह हटाएँ? || Idi delete cheyala?
+Nothing here. || ఇక్కడ ఏమీ లేదు. || यहाँ कुछ नहीं। || Ikkada emi ledu.
+
+# ---- notifications ----
+News from your students and the college. Touch one to open it. || మీ విద్యార్థులు, కళాశాల నుంచి సమాచారం. తెరవడానికి తాకండి. || छात्रों और कॉलेज की ख़बरें। खोलने के लिए छुएँ। || Mee students, college nunchi news. Open cheyadaniki touch cheyandi.
+{n} unread || {n} చదవనివి || {n} नए || {n} chadavanivi
+Mark all read || అన్నీ చదివినట్లు గుర్తించండి || सब पढ़ा हुआ करें || Anni chadivinattu mark cheyandi
+unread || చదవనిది || नया || chadavanidi
+Unread || చదవనివి || नए || Chadavanivi
+from the college || కళాశాల నుంచి || कॉलेज से || college nunchi
+No unread notifications. || చదవని నోటిఫికేషన్లు లేవు. || कोई नई सूचना नहीं। || Kotha notifications levu.
+No notifications yet. || ఇంకా నోటిఫికేషన్లు లేవు. || अभी कोई सूचना नहीं। || Inka notifications levu.
+What to show me || నాకు ఏమి చూపించాలి || मुझे क्या दिखाएँ || Naaku em chupinchali
+Payment, account and important notices always reach you. || ఖాతా, ముఖ్యమైన సమాచారం ఎప్పుడూ మీకు వస్తుంది. || खाते और ज़रूरी सूचनाएँ हमेशा मिलेंगी। || Account, important notices eppudu meeku vasthayi.
+Notifications disappear on their own after they expire (usually 2–4 weeks). || నోటిఫికేషన్లు 2–4 వారాల తర్వాత తామే పోతాయి. || सूचनाएँ 2–4 हफ़्ते बाद अपने आप हट जाती हैं। || Notifications 2–4 weeks tarvata automatic ga pothayi.
+College || కళాశాల || कॉलेज || College
+New students || కొత్త విద్యార్థులు || नए छात्र || Kotha students
+Account || ఖాతా || खाता || Account
+College announcements || కళాశాల ప్రకటనలు || कॉलेज की घोषणाएँ || College announcements
+Opportunities and deadlines || అవకాశాలు, చివరి తేదీలు || अवसर और अंतिम तारीखें || Opportunities, last dates
+New students in my class || నా తరగతిలో కొత్త విద్యార్థులు || मेरी कक्षा में नए छात्र || Naa class lo kotha students
+New doubt from {name} || {name} నుంచి కొత్త సందేహం || {name} का नया सवाल || {name} nunchi kotha doubt
+{name} joined {course} || {name} {course}లో చేరారు || {name} {course} में जुड़े || {name} {course} lo join ayyaru
+{name} signed up with your class code {code}. || {name} మీ తరగతి కోడ్ {code}తో నమోదయ్యారు. || {name} ने आपके कक्षा कोड {code} से पंजीकरण किया। || {name} mee class code {code} tho sign up chesaru.
+Please check their identity card. || దయచేసి వారి ఐడీ కార్డు చూడండి. || कृपया उनका आईडी कार्ड जाँचें। || Valla ID card check cheyandi.
+Identity card: {name} || ఐడీ కార్డు: {name} || आईडी कार्ड: {name} || ID card: {name}
+Your identity is verified || మీ గుర్తింపు ధృవీకరించబడింది || आपकी पहचान की पुष्टि हो गई || Mee identity verify ayyindi
+Set up Google Authenticator, then add the course you teach and share the class code. || Google Authenticator సెటప్ చేసి, మీ తరగతి చేర్చి, కోడ్ ఇవ్వండి. || Google Authenticator सेट करें, फिर अपनी कक्षा जोड़ें और कोड दें। || Google Authenticator setup chesi, mee class add chesi, code share cheyandi.
+Your identity card was not accepted || మీ ఐడీ కార్డు ఆమోదించలేదు || आपका आईडी कार्ड स्वीकार नहीं हुआ || Mee ID card accept avvaledu
+
+# ---- account ----
+Change your password, see the phones and computers you use, and manage your login code app. || పాస్‌వర్డ్ మార్చండి, మీరు వాడే ఫోన్లు, కంప్యూటర్లు చూడండి, లాగిన్ కోడ్ యాప్ చూసుకోండి. || पासवर्ड बदलें, अपने फ़ोन और कंप्यूटर देखें, और लॉगिन कोड ऐप संभालें। || Password marchandi, meeru vade phones, computers chudandi, login code app manage cheyandi.
+Change password || పాస్‌వర్డ్ మార్చండి || पासवर्ड बदलें || Password marchandi
+Current password || ప్రస్తుత పాస్‌వర్డ్ || अभी का पासवर्ड || Ippati password
+New password (min 6) || కొత్త పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు) || नया पासवर्ड (कम से कम 6) || Kotha password (min 6)
+Confirm new password || కొత్త పాస్‌వర్డ్ మళ్లీ టైప్ చేయండి || नया पासवर्ड फिर लिखें || Kotha password malli type cheyandi
+Save new password || కొత్త పాస్‌వర్డ్ సేవ్ చేయండి || नया पासवर्ड सेव करें || Kotha password save cheyandi
+Your other devices will be logged out after you change it. || మార్చాక మీ ఇతర పరికరాలు లాగ్ అవుట్ అవుతాయి. || बदलने पर बाकी उपकरण लॉग आउट हो जाएँगे। || Marchaka mee vere devices log out avuthayi.
+My devices || నా పరికరాలు || मेरे उपकरण || Naa devices
+{n} of {m} used || {m}లో {n} వాడుతున్నారు || {m} में से {n} उपयोग में || {m} lo {n} vaduthunnaru
+You can log in on {n} devices only. Remove one here if you changed your phone or computer. || {n} పరికరాల్లో మాత్రమే లాగిన్ కావచ్చు. ఫోన్ లేదా కంప్యూటర్ మారిస్తే పాతది తొలగించండి. || केवल {n} उपकरणों पर लॉगिन हो सकता है। फ़ोन या कंप्यूटर बदला हो तो पुराना हटाएँ। || {n} devices lo matrame login avvochu. Phone leda computer maristhe, pathadi teeseyandi.
+Device || పరికరం || उपकरण || Device
+this device || ఈ పరికరం || यही उपकरण || ee device
+last active || చివరిసారి వాడింది || आख़िरी बार || last vadindi
+never || ఎప్పుడూ లేదు || कभी नहीं || eppudu ledu
+Remove this device? || ఈ పరికరం తొలగించాలా? || यह उपकरण हटाएँ? || Ee device teeseyala?
+No devices yet. || ఇంకా పరికరాలు లేవు. || अभी कोई उपकरण नहीं। || Inka devices levu.
+Authenticator || లాగిన్ కోడ్ యాప్ (Authenticator) || लॉगिन कोड ऐप (Authenticator) || Authenticator (login code app)
+On. Every login needs a code from your app. || ఆన్‌లో ఉంది. ప్రతి లాగిన్‌కు యాప్‌లోని కోడ్ కావాలి. || चालू है। हर लॉगिन में ऐप का कोड चाहिए। || On lo undi. Prathi login ki app lo unna code kavali.
+{n} recovery code left. || {n} రికవరీ కోడ్ మిగిలింది. || {n} रिकवरी कोड बाकी। || {n} recovery code undi.
+{n} recovery codes left. || {n} రికవరీ కోడ్‌లు మిగిలాయి. || {n} रिकवरी कोड बाकी। || {n} recovery codes unnayi.
+Your password || మీ పాస్‌వర్డ్ || आपका पासवर्ड || Mee password
+Code from the app, or a recovery code || యాప్ కోడ్ లేదా రికవరీ కోడ్ || ऐप का कोड या रिकवरी कोड || App code leda recovery code
+Make new recovery codes || కొత్త రికవరీ కోడ్‌లు తయారు చేయండి || नए रिकवरी कोड बनाएँ || Kotha recovery codes cheyandi
+Move to a new phone || కొత్త ఫోన్‌కు మార్చండి || नए फ़ोन पर ले जाएँ || Kotha phone ki marchandi
+You will be asked to set this up as soon as your identity is verified. || మీ గుర్తింపు ధృవీకరించాక దీన్ని సెటప్ చేయమని అడుగుతాం. || पहचान की पुष्टि होते ही इसे सेट करने को कहा जाएगा। || Mee identity verify ayyaka idi setup cheyamani adugutham.
+
+# ---- uploads ----
+Photos, PDF or documents, up to {n} MB each || ఫోటోలు, PDF లేదా పత్రాలు, ఒక్కొక్కటి {n} MB వరకు || फ़ोटो, PDF या दस्तावेज़, हर एक {n} MB तक || Photos, PDF leda documents, okkokkati {n} MB varaku
+Your uploaded file will be automatically deleted after 24 hours. Please download and save a copy before the deletion deadline. || మీరు అప్‌లోడ్ చేసిన ఫైల్ 24 గంటల తర్వాత తానే తొలగిపోతుంది. దయచేసి ఆ గడువుకు ముందే డౌన్‌లోడ్ చేసి ఒక కాపీ ఉంచుకోండి. || आपकी अपलोड की गई फ़ाइल 24 घंटे बाद अपने आप हट जाएगी। कृपया समय से पहले डाउनलोड करके एक कॉपी रख लें। || Meeru upload chesina file 24 gantala tarvata automatic ga delete avuthundi. Deadline mundu download chesi oka copy save chesukondi.
+
+# ---- login and registration ----
+Faculty login || అధ్యాపకుల లాగిన్ || शिक्षक लॉगिन || Faculty login
+Your name or email || మీ పేరు లేదా ఈమెయిల్ || आपका नाम या ईमेल || Mee peru leda email
+Password || పాస్‌వర్డ్ || पासवर्ड || Password
+Log in || లాగిన్ || लॉगिन || Log in
+New faculty? || కొత్త అధ్యాపకులా? || नए शिक्षक हैं? || Kotha faculty aa?
+Register || నమోదు చేసుకోండి || पंजीकरण करें || Register avvandi
+Forgot password? Ask the admin to set a new one. || పాస్‌వర్డ్ మర్చిపోయారా? కొత్తది పెట్టమని అడ్మిన్‌ను అడగండి. || पासवर्ड भूल गए? एडमिन से नया बनवाएँ। || Password marchipoyara? Kothadi pettamani admin ni adagandi.
+Faculty registration || అధ్యాపకుల నమోదు || शिक्षक पंजीकरण || Faculty registration
+Faculty sign-up || అధ్యాపకుల నమోదు || शिक्षक पंजीकरण || Faculty sign-up
+Government Degree College, Khairatabad || ప్రభుత్వ డిగ్రీ కళాశాల, ఖైరతాబాద్ || सरकारी डिग्री कॉलेज, खैरताबाद || Government Degree College, Khairatabad
+Upload your college identity card || మీ కళాశాల ఐడీ కార్డు అప్‌లోడ్ చేయండి || अपना कॉलेज आईडी कार्ड अपलोड करें || Mee college ID card upload cheyandi
+A clear photo or PDF (JPG, PNG, WEBP, PDF) || స్పష్టమైన ఫోటో లేదా PDF (JPG, PNG, WEBP, PDF) || साफ़ फ़ोटो या PDF (JPG, PNG, WEBP, PDF) || Clear photo leda PDF (JPG, PNG, WEBP, PDF)
+AI reads the card to fill in this form. It is kept privately and only the college can open it. || AI కార్డు చదివి ఈ ఫారం నింపుతుంది. అది గోప్యంగా ఉంటుంది, కళాశాల మాత్రమే తెరవగలదు. || AI कार्ड पढ़कर यह फ़ॉर्म भरता है। वह निजी रहता है और केवल कॉलेज खोल सकता है। || AI card chadivi ee form fill chesthundi. Adi private ga untundi, college matrame open cheyagaladu.
+Your name || మీ పేరు || आपका नाम || Mee peru
+Your email || మీ ఈమెయిల్ || आपका ईमेल || Mee email
+Contact number || ఫోన్ నంబర్ || फ़ोन नंबर || Phone number
+Employee / faculty ID || ఉద్యోగి / అధ్యాపక ఐడీ || कर्मचारी / शिक्षक आईडी || Employee / faculty ID
+Designation, e.g. Assistant Professor || హోదా, ఉదా: అసిస్టెంట్ ప్రొఫెసర్ || पद, जैसे: असिस्टेंट प्रोफ़ेसर || Designation, e.g. Assistant Professor
+Create password (min 6 characters) || పాస్‌వర్డ్ పెట్టుకోండి (కనీసం 6 అక్షరాలు) || पासवर्ड बनाएँ (कम से कम 6 अक्षर) || Password create cheyandi (min 6 characters)
+Confirm password || పాస్‌వర్డ్ మళ్లీ టైప్ చేయండి || पासवर्ड फिर लिखें || Password malli type cheyandi
+After you submit, the admin checks your identity card. You can log in to see the status; the faculty tools open once you are verified. || మీరు పంపాక అడ్మిన్ మీ ఐడీ కార్డు చూస్తారు. లాగిన్ అయి స్థితి చూడవచ్చు; ధృవీకరించాక అధ్యాపకుల పేజీలు తెరుచుకుంటాయి. || भेजने के बाद एडमिन आपका आईडी कार्ड जाँचेगा। लॉगिन करके स्थिति देख सकते हैं; पुष्टि के बाद शिक्षक पेज खुलेंगे। || Submit chesaka admin mee ID card check chestharu. Login ayyi status chudochu; verify ayyaka faculty pages open avuthayi.
+Submit for verification || ధృవీకరణకు పంపండి || पुष्टि के लिए भेजें || Verification ki pampandi
+Already registered? || ఇప్పటికే నమోదు చేశారా? || पहले से पंजीकृत हैं? || Already register ayyara?
+Awaiting verification – GrowthPulse || ధృవీకరణ కోసం ఎదురుచూస్తోంది – GrowthPulse || पुष्टि बाकी – GrowthPulse || Verification kosam waiting – GrowthPulse
+Registration submitted || నమోదు పంపబడింది || पंजीकरण भेज दिया गया || Registration submit ayyindi
+Waiting for the admin || అడ్మిన్ కోసం ఎదురుచూస్తోంది || एडमिन की जाँच बाकी || Admin kosam waiting
+Thank you, {name}. The admin will check your details. You can log in at any time to see the status. The faculty pages open after approval, and the first login then asks you to set up Google Authenticator. || ధన్యవాదాలు, {name}. అడ్మిన్ మీ వివరాలు చూస్తారు. ఎప్పుడైనా లాగిన్ అయి స్థితి చూడవచ్చు. ఆమోదించాక అధ్యాపకుల పేజీలు తెరుచుకుంటాయి; మొదటి లాగిన్‌లో Google Authenticator సెటప్ చేయాలి. || धन्यवाद, {name}। एडमिन आपकी जानकारी जाँचेगा। कभी भी लॉगिन करके स्थिति देखें। मंज़ूरी के बाद शिक्षक पेज खुलेंगे; पहली बार लॉगिन पर Google Authenticator सेट करना होगा। || Thank you, {name}. Admin mee details check chestharu. Eppudaina login ayyi status chudochu. Approve ayyaka faculty pages open avuthayi; first login lo Google Authenticator setup cheyali.
+Go to faculty login || అధ్యాపకుల లాగిన్‌కు వెళ్లండి || शिक्षक लॉगिन पर जाएँ || Faculty login ki vellandi
+Identity verification || గుర్తింపు ధృవీకరణ || पहचान की पुष्टि || Identity verification
+Card sent || కార్డు పంపారు || कार्ड भेजा || Card pampinchaaru
+Checked by the college || కళాశాల చూసింది || कॉलेज ने जाँचा || College check chesindi
+Authenticator set up || Authenticator సెటప్ || Authenticator सेट || Authenticator setup
+Your card is being checked || మీ కార్డును చూస్తున్నారు || आपका कार्ड जाँचा जा रहा है || Mee card check chesthunnaru
+Sent || పంపారు || भेजा || Pampinchaaru
+The admin checks faculty cards. || అధ్యాపకుల కార్డులను అడ్మిన్ చూస్తారు. || शिक्षकों के कार्ड एडमिन जाँचता है। || Faculty cards admin check chestharu.
+This page shows the result. || ఫలితం ఈ పేజీలో కనిపిస్తుంది. || परिणाम इसी पेज पर दिखेगा। || Result ee page lo kanipisthundi.
+Your account opens after the college has checked your card. || కళాశాల మీ కార్డు చూశాక మీ ఖాతా తెరుచుకుంటుంది. || कॉलेज के कार्ड जाँचने के बाद खाता खुलेगा। || College mee card check chesaka account open avuthundi.
+Your card was not accepted || మీ కార్డు ఆమోదించలేదు || आपका कार्ड स्वीकार नहीं हुआ || Mee card accept avvaledu
+Please upload a clear photo of your own identity card. || దయచేసి మీ సొంత ఐడీ కార్డు స్పష్టమైన ఫోటో అప్‌లోడ్ చేయండి. || कृपया अपने आईडी कार्ड की साफ़ फ़ोटो अपलोड करें। || Mee own ID card clear photo upload cheyandi.
+You are verified || మీరు ధృవీకరించబడ్డారు || आपकी पुष्टि हो गई || Meeru verify ayyaru
+Your account is older than the identity check, so it counts as verified. You can still add your card here. || మీ ఖాతా పాతది కాబట్టి ధృవీకరించినట్లే. అయినా మీ కార్డు ఇక్కడ చేర్చవచ్చు. || आपका खाता पुराना है, इसलिए उसे पुष्ट माना गया है। फिर भी कार्ड यहाँ जोड़ सकते हैं। || Mee account pathadi kabatti verify ayinatte. Ayina mee card ikkada add cheyochu.
+Your account works normally while the new card is checked. || కొత్త కార్డు చూసేటప్పుడు మీ ఖాతా మామూలుగా పనిచేస్తుంది. || नए कार्ड की जाँच के दौरान खाता सामान्य चलेगा। || Kotha card check chesetappudu mee account normal ga pani chesthundi.
+Nothing else to do. || ఇంకేమీ చేయనవసరం లేదు. || और कुछ नहीं करना। || Inkemi cheyalsina pani ledu.
+Set up authenticator || Authenticator సెటప్ చేయండి || Authenticator सेट करें || Authenticator setup cheyandi
+Card on file || మా దగ్గర ఉన్న కార్డు || हमारे पास का कार्ड || Maa daggara unna card
+Open my card (PDF) || నా కార్డు తెరవండి (PDF) || मेरा कार्ड खोलें (PDF) || Naa card open cheyandi (PDF)
+Your identity card || మీ ఐడీ కార్డు || आपका आईडी कार्ड || Mee ID card
+Stored privately. Only you and the college admin can open it. It is not part of the 24-hour deletion. || గోప్యంగా ఉంటుంది. మీరు, కళాశాల అడ్మిన్ మాత్రమే తెరవగలరు. 24 గంటల తొలగింపు దీనికి వర్తించదు. || निजी रखा गया है। केवल आप और कॉलेज एडमिन खोल सकते हैं। 24 घंटे वाला नियम इस पर नहीं लगता। || Private ga untundi. Meeru, college admin matrame open cheyagalaru. 24 gantala deletion deeniki ledu.
+Upload a different card || వేరే కార్డు అప్‌లోడ్ చేయండి || दूसरा कार्ड अपलोड करें || Vere card upload cheyandi
+Upload your card || మీ కార్డు అప్‌లోడ్ చేయండి || अपना कार्ड अपलोड करें || Mee card upload cheyandi
+Upload a new card || కొత్త కార్డు అప్‌లోడ్ చేయండి || नया कार्ड अपलोड करें || Kotha card upload cheyandi
+Choose a photo or PDF of your identity card || మీ ఐడీ కార్డు ఫోటో లేదా PDF ఎంచుకోండి || अपने आईडी कार्ड की फ़ोटो या PDF चुनें || Mee ID card photo leda PDF select cheyandi
+JPG, PNG, WEBP or PDF, up to {n} MB || JPG, PNG, WEBP లేదా PDF, {n} MB వరకు || JPG, PNG, WEBP या PDF, {n} MB तक || JPG, PNG, WEBP leda PDF, {n} MB varaku
+Employee or faculty ID || ఉద్యోగి లేదా అధ్యాపక ఐడీ || कर्मचारी या शिक्षक आईडी || Employee leda faculty ID
+Send for verification || ధృవీకరణకు పంపండి || पुष्टि के लिए भेजें || Verification ki pampandi
+Authenticator code || Authenticator కోడ్ || Authenticator कोड || Authenticator code
+Enter your code || మీ కోడ్ టైప్ చేయండి || अपना कोड लिखें || Mee code type cheyandi
+Hello {name}. Open Google Authenticator and type the 6-digit GrowthPulse code. This is asked at every login. || నమస్తే {name}. Google Authenticator తెరిచి, GrowthPulse 6 అంకెల కోడ్ టైప్ చేయండి. ప్రతి లాగిన్‌లో ఇది అడుగుతుంది. || नमस्ते {name}। Google Authenticator खोलें और GrowthPulse का 6 अंकों का कोड लिखें। यह हर लॉगिन पर पूछा जाता है। || Hello {name}. Google Authenticator open chesi, GrowthPulse 6-digit code type cheyandi. Prathi login lo idi adugutundi.
+No phone with you? Type one of your recovery codes instead. They look like ABCD-EFGH-JKMN. || ఫోన్ దగ్గర లేదా? ఒక రికవరీ కోడ్ టైప్ చేయండి. అవి ABCD-EFGH-JKMN లాగా ఉంటాయి. || फ़ोन पास नहीं? एक रिकवरी कोड लिखें। वे ABCD-EFGH-JKMN जैसे दिखते हैं। || Phone daggara leda? Oka recovery code type cheyandi. Avi ABCD-EFGH-JKMN laga untayi.
+Lost your phone and your recovery codes? || ఫోన్, రికవరీ కోడ్‌లు రెండూ పోయాయా? || फ़ोन और रिकवरी कोड दोनों खो गए? || Phone, recovery codes rendu poyaya?
+Your request is with the admin. Take your ID card to the college office. After the reset, log in and set up the new phone. || మీ అభ్యర్థన అడ్మిన్ దగ్గర ఉంది. ఐడీ కార్డుతో కళాశాల కార్యాలయానికి వెళ్లండి. తర్వాత లాగిన్ అయి కొత్త ఫోన్ సెటప్ చేయండి. || आपका अनुरोध एडमिन के पास है। आईडी कार्ड लेकर कॉलेज ऑफ़िस जाएँ। फिर लॉगिन करके नया फ़ोन सेट करें। || Mee request admin daggara undi. ID card tho college office ki vellandi. Reset ayyaka login ayyi kotha phone setup cheyandi.
+The admin checks your identity before the reset. || రీసెట్ ముందు అడ్మిన్ మీ గుర్తింపు చూస్తారు. || रीसेट से पहले एडमिन आपकी पहचान जाँचता है। || Reset mundu admin mee identity check chestharu.
+What happened? (optional) || ఏమి జరిగింది? (అవసరమైతే) || क्या हुआ? (ज़रूरी नहीं) || Em jarigindi? (optional)
+Ask the admin for a reset || రీసెట్ కోసం అడ్మిన్‌ను అడగండి || एडमिन से रीसेट माँगें || Reset kosam admin ni adagandi
+Set up Google Authenticator || Google Authenticator సెటప్ చేయండి || Google Authenticator सेट करें || Google Authenticator setup cheyandi
+Your identity is verified. From now on every login also asks for a code from your phone, so nobody else can open your account. || మీ గుర్తింపు ధృవీకరించబడింది. ఇకపై ప్రతి లాగిన్‌లో ఫోన్ కోడ్ కూడా అడుగుతుంది, కాబట్టి ఇతరులు మీ ఖాతా తెరవలేరు. || आपकी पहचान की पुष्टि हो गई। अब हर लॉगिन पर फ़ोन का कोड भी पूछा जाएगा, ताकि कोई और खाता न खोल सके। || Mee identity verify ayyindi. Ika prathi login lo phone code kuda adugutundi, kabatti vere vallu mee account open cheyaleru.
+Install Google Authenticator from the Play Store or App Store. || Play Store లేదా App Store నుంచి Google Authenticator ఇన్‌స్టాల్ చేయండి. || Play Store या App Store से Google Authenticator इंस्टॉल करें। || Play Store leda App Store nunchi Google Authenticator install cheyandi.
+Tap +, then "Scan a QR code". || + నొక్కి, "Scan a QR code" నొక్కండి. || + दबाएँ, फिर "Scan a QR code"। || + press chesi, "Scan a QR code" press cheyandi.
+Type the 6-digit code it shows. || అది చూపే 6 అంకెల కోడ్ టైప్ చేయండి. || जो 6 अंकों का कोड दिखे उसे लिखें। || Adi chupinche 6-digit code type cheyandi.
+QR code for your authenticator app || మీ యాప్ కోసం QR కోడ్ || आपके ऐप के लिए QR कोड || Mee authenticator app kosam QR code
+On your phone now? Open the app directly or type the key || ఇప్పుడు ఫోన్‌లోనే ఉన్నారా? యాప్ నేరుగా తెరవండి లేదా కీ టైప్ చేయండి || अभी फ़ोन पर हैं? ऐप सीधे खोलें या कुंजी लिखें || Ippudu phone lo ne unnara? App direct ga open cheyandi leda key type cheyandi
+Open authenticator app || Authenticator యాప్ తెరవండి || Authenticator ऐप खोलें || Authenticator app open cheyandi
+Turn on || ఆన్ చేయండి || चालू करें || On cheyandi
+This step is required for every account. || ప్రతి ఖాతాకూ ఇది తప్పనిసరి. || यह हर खाते के लिए ज़रूरी है। || Prathi account ki idi thappanisari.
+Save your recovery codes || మీ రికవరీ కోడ్‌లు దాచుకోండి || अपने रिकवरी कोड सँभाल कर रखें || Mee recovery codes save chesukondi
+If you lose your phone, each code logs you in once. They are shown only now. || ఫోన్ పోతే ఒక్కో కోడ్‌తో ఒకసారి లాగిన్ కావచ్చు. ఇవి ఇప్పుడే కనిపిస్తాయి. || फ़ोन खो जाए तो हर कोड से एक बार लॉगिन होगा। ये केवल अभी दिखेंगे। || Phone pothe okko code tho okasari login avvochu. Ivi ippude kanipisthayi.
+Download codes || కోడ్‌లు డౌన్‌లోడ్ చేయండి || कोड डाउनलोड करें || Codes download cheyandi
+I saved them || దాచుకున్నాను || मैंने सेव कर लिए || Save chesukunna
+
+# ---- messages after an action ----
+Type a title. || శీర్షిక టైప్ చేయండి. || शीर्षक लिखें। || Title type cheyandi.
+Uploaded. Your students can see it now. || అప్‌లోడ్ అయింది. విద్యార్థులు ఇప్పుడు చూడవచ్చు. || अपलोड हो गया। छात्र अब देख सकते हैं। || Upload ayyindi. Students ippudu chudachu.
+Uploaded. Only you can see it. Press "Show to students" when it is ready. || అప్‌లోడ్ అయింది. మీకు మాత్రమే కనిపిస్తుంది. సిద్ధమయ్యాక "విద్యార్థులకు చూపించండి" నొక్కండి. || अपलोड हो गया। केवल आप देख सकते हैं। तैयार होने पर "छात्रों को दिखाएँ" दबाएँ। || Upload ayyindi. Meeku matrame kanipisthundi. Ready ayyaka "Students ki chupinchandi" press cheyandi.
+That is the same file as the current version, so nothing changed. || ఇది ఇప్పుడు ఉన్న ఫైలే, కాబట్టి ఏమీ మారలేదు. || यह वही फ़ाइल है, इसलिए कुछ नहीं बदला। || Idi ippudu unna file ee, kabatti emi maraledu.
+New file uploaded. The old file is kept. || కొత్త ఫైల్ అప్‌లోడ్ అయింది. పాత ఫైల్ కూడా ఉంది. || नई फ़ाइल अपलोड हुई। पुरानी भी रखी है। || Kotha file upload ayyindi. Patha file kuda undi.
+AI drafts made from the old file are marked: make them again. || పాత ఫైల్ నుంచి చేసిన AI డ్రాఫ్ట్‌లు గుర్తించాం: మళ్లీ తయారు చేయండి. || पुरानी फ़ाइल से बने AI ड्राफ़्ट चिह्नित हैं: उन्हें फिर बनाएँ। || Patha file nunchi chesina AI drafts ni mark chesam: malli cheyandi.
+Hidden: students no longer see it. || దాచబడింది: విద్యార్థులకు ఇక కనిపించదు. || छिपा दिया: छात्रों को अब नहीं दिखेगा। || Hide ayyindi: students ki ika kanipinchadu.
+Your students can see it now. || విద్యార్థులకు ఇప్పుడు కనిపిస్తుంది. || अब छात्र देख सकते हैं। || Students ki ippudu kanipisthundi.
+Put away: hidden from students, kept for you. || పక్కన పెట్టాం: విద్యార్థులకు కనిపించదు, మీ దగ్గర ఉంటుంది. || हटाकर रखा: छात्रों को नहीं दिखेगा, आपके पास रहेगा। || Pakkana pettam: students ki kanipinchadu, mee daggara untundi.
+To delete, type the exact title. Put it away instead if you may need it later. || తొలగించడానికి శీర్షిక సరిగ్గా టైప్ చేయండి. తర్వాత కావాలంటే పక్కన పెట్టండి. || हटाने के लिए शीर्षक ठीक वैसा ही लिखें। बाद में चाहिए तो हटाकर रखें। || Delete cheyadaniki title correct ga type cheyandi. Tarvata kavali ante pakkana pettandi.
+File deleted. || ఫైల్ తొలగించబడింది. || फ़ाइल हट गई। || File delete ayyindi.
+You have used today's AI drafts. Try again tomorrow. || ఈరోజు AI డ్రాఫ్ట్‌లు అయిపోయాయి. రేపు ప్రయత్నించండి. || आज के AI ड्राफ़्ट पूरे हो गए। कल कोशिश करें। || Ee roju AI drafts ayipoyayi. Repu try cheyandi.
+You have used today's AI requests. Try again tomorrow. || ఈరోజు AI అవకాశాలు అయిపోయాయి. రేపు ప్రయత్నించండి. || आज के AI अनुरोध पूरे हो गए। कल कोशिश करें। || Ee roju AI requests ayipoyayi. Repu try cheyandi.
+No readable text was found in this file (scanned images and spreadsheets can't be read). Upload a PDF, Word or PowerPoint file with text. || ఈ ఫైల్‌లో చదవగలిగే అక్షరాలు లేవు. అక్షరాలు ఉన్న PDF, Word లేదా PowerPoint అప్‌లోడ్ చేయండి. || इस फ़ाइल में पढ़ने लायक लिखा नहीं मिला। लिखे हुए वाली PDF, Word या PowerPoint अपलोड करें। || Ee file lo chadavagalige text ledu. Text unna PDF, Word leda PowerPoint upload cheyandi.
+The AI service is busy right now. Please try again in a few minutes. || AI ఇప్పుడు బిజీగా ఉంది. కొన్ని నిమిషాల తర్వాత ప్రయత్నించండి. || AI अभी व्यस्त है। कुछ मिनट बाद कोशिश करें। || AI ippudu busy ga undi. Konni nimishala tarvata try cheyandi.
+Draft ready. Check and edit it, then approve it to show it to students. || డ్రాఫ్ట్ సిద్ధం. చూసి సరిచేసి, విద్యార్థులకు చూపడానికి ఆమోదించండి. || ड्राफ़्ट तैयार है। जाँचें, ठीक करें, फिर छात्रों को दिखाने के लिए मंज़ूर करें। || Draft ready. Chusi edit chesi, students ki chupinchadaniki approve cheyandi.
+Draft deleted. || డ్రాఫ్ట్ తొలగించబడింది. || ड्राफ़्ट हट गया। || Draft delete ayyindi.
+The questions are not in the right format (Q:, A) to D), Answer:), so they can't be approved yet. || ప్రశ్నలు సరైన పద్ధతిలో లేవు (Q:, A) నుంచి D), Answer:), కాబట్టి ఇంకా ఆమోదించలేం. || प्रश्न सही तरीके में नहीं हैं (Q:, A) से D), Answer:), इसलिए अभी मंज़ूर नहीं हो सकते। || Questions correct format lo levu (Q:, A) to D), Answer:), kabatti inka approve cheyalem.
+This draft was made from an old file. Make a new one first. || ఈ డ్రాఫ్ట్ పాత ఫైల్ నుంచి చేసింది. ముందు కొత్తది తయారు చేయండి. || यह ड्राफ़्ट पुरानी फ़ाइल से बना है। पहले नया बनाएँ। || Ee draft patha file nunchi chesindi. Mundu kothadi cheyandi.
+Approved. Students can see it now. || ఆమోదించబడింది. విద్యార్థులు ఇప్పుడు చూడవచ్చు. || मंज़ूर हो गया। छात्र अब देख सकते हैं। || Approve ayyindi. Students ippudu chudachu.
+Saved as a draft. || డ్రాఫ్ట్‌గా సేవ్ అయింది. || ड्राफ़्ट के रूप में सेव हुआ। || Draft ga save ayyindi.
+Saved. || సేవ్ అయింది. || सेव हो गया। || Save ayyindi.
+The file could not be loaded right now. Please try again. || ఫైల్ ఇప్పుడు తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి. || फ़ाइल अभी नहीं खुल सकी। फिर कोशिश करें। || File ippudu load avvaledu. Malli try cheyandi.
+Type a title and the last date and time. || శీర్షిక, చివరి తేదీ, సమయం టైప్ చేయండి. || शीर्षक, अंतिम तारीख और समय लिखें। || Title, last date, time type cheyandi.
+The last date is already over. || చివరి తేదీ ఇప్పటికే ముగిసింది. || अंतिम तारीख बीत चुकी है। || Last date already ayipoyindi.
+Homework sent. Students got a notification. || హోంవర్క్ పంపబడింది. విద్యార్థులకు నోటిఫికేషన్ వెళ్లింది. || होमवर्क भेज दिया। छात्रों को सूचना मिल गई। || Homework pampinchaam. Students ki notification vellindi.
+Closed. Students can't send answers any more. || మూసివేయబడింది. విద్యార్థులు ఇక సమాధానాలు పంపలేరు. || बंद हो गया। छात्र अब जवाब नहीं भेज सकते। || Close ayyindi. Students ika answers pampaleru.
+Open again. Students can send answers. || మళ్లీ తెరిచారు. విద్యార్థులు సమాధానాలు పంపవచ్చు. || फिर खुल गया। छात्र जवाब भेज सकते हैं। || Malli open ayyindi. Students answers pampochu.
+To delete, type the exact title of the homework. || తొలగించడానికి హోంవర్క్ శీర్షిక సరిగ్గా టైప్ చేయండి. || हटाने के लिए होमवर्क का शीर्षक ठीक वैसा ही लिखें। || Delete cheyadaniki homework title correct ga type cheyandi.
+Homework and its answers deleted. || హోంవర్క్, సమాధానాలు తొలగించబడ్డాయి. || होमवर्क और उसके जवाब हट गए। || Homework, answers delete ayyayi.
+Enter the marks as a number. || మార్కులు అంకెల్లో టైప్ చేయండి. || अंक संख्या में लिखें। || Marks number lo type cheyandi.
+Marks must be between 0 and {n}. || మార్కులు 0 నుంచి {n} మధ్య ఉండాలి. || अंक 0 और {n} के बीच होने चाहिए। || Marks 0 nunchi {n} madhya undali.
+Marks saved and the student was told. || మార్కులు సేవ్ అయ్యాయి, విద్యార్థికి తెలియజేశాం. || अंक सेव हुए और छात्र को बता दिया। || Marks save ayyayi, student ki cheppam.
+This college uses only instant tests. Make an instant test instead. || ఈ కళాశాలలో తక్షణ పరీక్షలు మాత్రమే ఉంటాయి. దయచేసి తక్షణ పరీక్ష పెట్టండి. || इस कॉलेज में केवल तुरंत टेस्ट होते हैं। तुरंत टेस्ट बनाएँ। || Ee college lo instant tests matrame untayi. Instant test cheyandi.
+Doubt closed. || సందేహం మూసివేయబడింది. || सवाल बंद हुआ। || Doubt close ayyindi.
+Write an answer or attach a solution file. || సమాధానం రాయండి లేదా పరిష్కారం ఫైల్ జోడించండి. || जवाब लिखें या हल की फ़ाइल जोड़ें। || Answer rayandi leda solution file attach cheyandi.
+The answer could not be saved, so nothing was sent. The student's file is still here. Please try again. || సమాధానం సేవ్ కాలేదు, ఏమీ పంపలేదు. విద్యార్థి ఫైల్ ఇంకా ఉంది. మళ్లీ ప్రయత్నించండి. || जवाब सेव नहीं हुआ, कुछ नहीं भेजा गया। छात्र की फ़ाइल अभी है। फिर कोशिश करें। || Answer save avvaledu, emi pampaledu. Student file inka undi. Malli try cheyandi.
+Answer sent to the student. || సమాధానం విద్యార్థికి పంపబడింది. || जवाब छात्र को भेज दिया। || Answer student ki pampinchaam.
+The student's attached file was deleted from storage. || విద్యార్థి జోడించిన ఫైల్ తొలగించబడింది. || छात्र की जोड़ी फ़ाइल हटा दी गई। || Student attach chesina file delete ayyindi.
+The student's attached file could not be deleted right now. Nobody can open it any more and the app will try again by itself in a few minutes. || విద్యార్థి ఫైల్ ఇప్పుడు తొలగించలేకపోయాం. ఇక ఎవరూ దాన్ని తెరవలేరు; కొన్ని నిమిషాల్లో యాప్ తానే మళ్లీ ప్రయత్నిస్తుంది. || छात्र की फ़ाइल अभी नहीं हट सकी। अब उसे कोई नहीं खोल सकता; कुछ मिनट में ऐप खुद फिर कोशिश करेगा। || Student file ippudu delete avvaledu. Ika evaru daanni open cheyaleru; konni nimishallo app automatic ga malli try chesthundi.
+Paper deleted. || పత్రం తొలగించబడింది. || पत्र हट गया। || Paper delete ayyindi.
+Approved. You can now print it or save it as PDF. || ఆమోదించబడింది. ఇప్పుడు ప్రింట్ లేదా PDFగా సేవ్ చేయవచ్చు. || मंज़ूर हो गया। अब प्रिंट या PDF सेव कर सकते हैं। || Approve ayyindi. Ippudu print leda PDF ga save cheyochu.
+Approve the paper first. || ముందు పత్రం ఆమోదించండి. || पहले पत्र मंज़ूर करें। || Mundu paper approve cheyandi.
+Welcome! First add the class you teach and your subjects. You will get a class code for your students. || స్వాగతం! ముందుగా మీ తరగతి, సబ్జెక్టులు చేర్చండి. విద్యార్థుల కోసం తరగతి కోడ్ వస్తుంది. || स्वागत है! पहले अपनी कक्षा और विषय जोड़ें। छात्रों के लिए कक्षा कोड मिलेगा। || Welcome! Mundu mee class, subjects add cheyandi. Students kosam class code vasthundi.
+For every class, type the class name and at least one subject. || ప్రతి తరగతికి పేరు, కనీసం ఒక సబ్జెక్టు టైప్ చేయండి. || हर कक्षा का नाम और कम से कम एक विषय लिखें। || Prathi class ki peru, kaneesam oka subject type cheyandi.
+Class code created: {codes}. Share it with your students. || తరగతి కోడ్ తయారైంది: {codes}. విద్యార్థులకు ఇవ్వండి. || कक्षा कोड बना: {codes}। इसे छात्रों को दें। || Class code ready: {codes}. Students ki ivvandi.
+Class code closed: no new students can join. || తరగతి కోడ్ మూసివేశారు: కొత్తవారు చేరలేరు. || कक्षा कोड बंद: नए छात्र नहीं जुड़ सकते। || Class code close ayyindi: kotha students join avvaleru.
+Class code open again for new students. || కొత్త విద్యార్థుల కోసం కోడ్ మళ్లీ తెరిచారు. || नए छात्रों के लिए कोड फिर खुल गया। || Kotha students kosam code malli open ayyindi.
+Type the class name and at least one subject. || తరగతి పేరు, కనీసం ఒక సబ్జెక్టు టైప్ చేయండి. || कक्षा का नाम और कम से कम एक विषय लिखें। || Class peru, kaneesam oka subject type cheyandi.
+Class updated. The class code stays the same. || తరగతి వివరాలు మారాయి. కోడ్ మారలేదు. || कक्षा बदल गई। कोड वही है। || Class update ayyindi. Code maraledu.
+This class is already in its last semester, or has no course chosen. || ఈ తరగతి చివరి సెమిస్టర్‌లో ఉంది, లేదా కోర్సు ఎంచుకోలేదు. || यह कक्षा आख़िरी सेमेस्टर में है, या कोर्स नहीं चुना। || Ee class already last semester lo undi, leda course select cheyaledu.
+{course} moved to Semester {n}, Year {y}. Check the subjects you teach this semester, then save. || {course} సెమిస్టర్ {n}, సంవత్సరం {y}కి మారింది. ఈ సెమిస్టర్ సబ్జెక్టులు చూసి సేవ్ చేయండి. || {course} अब सेमेस्टर {n}, वर्ष {y} में है। इस सेमेस्टर के विषय देखें और सेव करें। || {course} Semester {n}, Year {y} ki marindi. Ee semester subjects chusi save cheyandi.
+Type a title for the message. || సందేశానికి శీర్షిక టైప్ చేయండి. || संदेश का शीर्षक लिखें। || Message ki title type cheyandi.
+You can send 10 messages in one hour. Please wait a little. || ఒక గంటలో 10 సందేశాలు పంపవచ్చు. కొంచెం ఆగండి. || एक घंटे में 10 संदेश भेज सकते हैं। थोड़ा रुकें। || Oka gantalo 10 messages pampochu. Konchem aagandi.
+Message sent to {class}. || {class}కి సందేశం పంపబడింది. || {class} को संदेश भेज दिया। || {class} ki message pampinchaam.
+This message was already sent. || ఈ సందేశం ఇప్పటికే పంపారు. || यह संदेश पहले भेजा जा चुका है। || Ee message already pampinchaaru.
+Message removed. || సందేశం తొలగించబడింది. || संदेश हट गया। || Message teesesam.
+The notes in the photo could not be read. Take the photo again in good light, with the page filling the frame. || ఫోటోలోని నోట్స్ చదవలేకపోయాం. మంచి వెలుతురులో, పేజీ మొత్తం కనిపించేలా మళ్లీ ఫోటో తీయండి. || फ़ोटो के नोट्स नहीं पढ़े जा सके। अच्छी रोशनी में पूरे पेज की फ़ोटो फिर लें। || Photo lo notes chadavalekapoyam. Manchi velugu lo, page mottham kanipinchela malli photo teeyandi.
+Only {n} good questions could be made from these notes. Try a clearer photo or a page with more content. || ఈ నోట్స్ నుంచి {n} మంచి ప్రశ్నలే వచ్చాయి. స్పష్టమైన ఫోటో లేదా ఎక్కువ విషయం ఉన్న పేజీ ప్రయత్నించండి. || इन नोट्स से केवल {n} अच्छे प्रश्न बने। साफ़ फ़ोटो या ज़्यादा लिखा पेज लें। || Ee notes nunchi {n} manchi questions matrame vachayi. Clear photo leda ekkuva content unna page try cheyandi.
+No notes could be read from this file. || ఈ ఫైల్ నుంచి నోట్స్ చదవలేకపోయాం. || इस फ़ाइल से नोट्स नहीं पढ़े जा सके। || Ee file nunchi notes chadavalekapoyam.
+The questions could not be made right now because the AI service did not answer. Please try again in a minute. || AI స్పందించలేదు కాబట్టి ప్రశ్నలు తయారు కాలేదు. ఒక నిమిషం తర్వాత ప్రయత్నించండి. || AI ने जवाब नहीं दिया, इसलिए प्रश्न नहीं बने। एक मिनट बाद कोशिश करें। || AI respond avvaledu kabatti questions ready avvaledu. Oka nimisham tarvata try cheyandi.
+Enter the subject and the topic. || సబ్జెక్టు, అంశం టైప్ చేయండి. || विषय और टॉपिक लिखें। || Subject, topic type cheyandi.
+Upload a photo of the class notes. || తరగతి నోట్స్ ఫోటో అప్‌లోడ్ చేయండి. || कक्षा के नोट्स की फ़ोटो अपलोड करें। || Class notes photo upload cheyandi.
+10 questions are ready. Check every question and its answer, then start the test. || 10 ప్రశ్నలు సిద్ధం. ప్రతి ప్రశ్న, సమాధానం చూసి పరీక్ష ప్రారంభించండి. || 10 प्रश्न तैयार हैं। हर प्रश्न और उत्तर देखें, फिर टेस्ट शुरू करें। || 10 questions ready. Prathi question, answer chusi test start cheyandi.
+Question {n} needs text, four different options and one right answer. || {n}వ ప్రశ్నకు ప్రశ్న, నాలుగు వేర్వేరు ఎంపికలు, ఒక సరైన సమాధానం కావాలి. || प्रश्न {n} में प्रश्न, चार अलग विकल्प और एक सही उत्तर चाहिए। || Question {n} ki text, naalugu different options, oka correct answer kavali.
+The test needs {n} different questions. || పరీక్షకు {n} వేర్వేరు ప్రశ్నలు కావాలి. || टेस्ट में {n} अलग प्रश्न चाहिए। || Test ki {n} different questions kavali.
+Tick the box to confirm that you checked the questions and answers. || ప్రశ్నలు, సమాధానాలు చూశానని బాక్స్ టిక్ చేయండి. || बॉक्स पर टिक करें कि आपने प्रश्न और उत्तर जाँच लिए। || Questions, answers check chesanu ani box tick cheyandi.
+The test is open for {n} minutes. || పరీక్ష {n} నిమిషాలు తెరిచి ఉంటుంది. || टेस्ट {n} मिनट के लिए खुला है। || Test {n} nimishalu open untundi.
+The photo was already deleted. Make a new test with a new photo. || ఫోటో ఇప్పటికే తొలగిపోయింది. కొత్త ఫోటోతో కొత్త పరీక్ష చేయండి. || फ़ोटो पहले ही हट चुकी है। नई फ़ोटो से नया टेस्ट बनाएँ। || Photo already delete ayyindi. Kotha photo tho kotha test cheyandi.
+10 new questions are ready. Please check them. || 10 కొత్త ప్రశ్నలు సిద్ధం. దయచేసి చూడండి. || 10 नए प्रश्न तैयार हैं। कृपया जाँचें। || 10 kotha questions ready. Check cheyandi.
+Test closed. The Top 3 are on your dashboard. || పరీక్ష ముగిసింది. టాప్ 3 మీ డాష్‌బోర్డ్‌లో ఉన్నాయి. || टेस्ट बंद हुआ। टॉप 3 आपके डैशबोर्ड पर हैं। || Test close ayyindi. Top 3 mee dashboard lo unnayi.
+This student can take the test once more. || ఈ విద్యార్థి మరోసారి పరీక్ష రాయవచ్చు. || यह छात्र एक बार और टेस्ट दे सकता है। || Ee student inkosari test rayochu.
+Test deleted. || పరీక్ష తొలగించబడింది. || टेस्ट हट गया। || Test delete ayyindi.
+The Top 3 are kept. || టాప్ 3 అలాగే ఉన్నాయి. || टॉप 3 रखे गए हैं। || Top 3 alage unnayi.
+Choose the subject. || సబ్జెక్టు ఎంచుకోండి. || विषय चुनें। || Subject select cheyandi.
+Write the question, four different options, and mark the right one. || ప్రశ్న, నాలుగు వేర్వేరు ఎంపికలు రాసి, సరైనది గుర్తించండి. || प्रश्न और चार अलग विकल्प लिखें, और सही को चुनें। || Question, naalugu different options rasi, correct daanni mark cheyandi.
+Write the question, four options, and mark the right one. || ప్రశ్న, నాలుగు ఎంపికలు రాసి, సరైనది గుర్తించండి. || प्रश्न और चार विकल्प लिखें, और सही को चुनें। || Question, naalugu options rasi, correct daanni mark cheyandi.
+Question added. || ప్రశ్న చేరింది. || प्रश्न जुड़ गया। || Question add ayyindi.
+That question is already in this set. || ఆ ప్రశ్న ఇప్పటికే ఈ సెట్‌లో ఉంది. || वह प्रश्न पहले से इस सेट में है। || Aa question already ee set lo undi.
+{n} questions added. || {n} ప్రశ్నలు చేరాయి. || {n} प्रश्न जुड़े। || {n} questions add ayyayi.
+{n} parts were not in the right format. || {n} భాగాలు సరైన పద్ధతిలో లేవు. || {n} भाग सही तरीके में नहीं थे। || {n} parts correct format lo levu.
+{n} were already in the bank. || {n} ఇప్పటికే నిధిలో ఉన్నాయి. || {n} पहले से बैंक में थे। || {n} already bank lo unnayi.
+Question removed. || ప్రశ్న తొలగించబడింది. || प्रश्न हट गया। || Question teesesam.
+Add at least one question first. || ముందు కనీసం ఒక ప్రశ్న చేర్చండి. || पहले कम से कम एक प्रश्न जोड़ें। || Mundu kaneesam oka question add cheyandi.
+Published. Your students can practise it now. || ప్రచురించబడింది. విద్యార్థులు ఇప్పుడు సాధన చేయవచ్చు. || प्रकाशित हुआ। छात्र अब अभ्यास कर सकते हैं। || Publish ayyindi. Students ippudu practice cheyochu.
+Hidden from students. Their past scores are kept. || విద్యార్థులకు దాచాం. వారి పాత మార్కులు ఉంటాయి. || छात्रों से छिपाया। उनके पुराने अंक रखे हैं। || Students ki hide ayyindi. Valla patha scores untayi.
+Practice set deleted. || సాధన సెట్ తొలగించబడింది. || अभ्यास सेट हट गया। || Practice set delete ayyindi.
+AI draft failed: {why} || AI డ్రాఫ్ట్ రాలేదు: {why} || AI ड्राफ़्ट नहीं बना: {why} || AI draft raledu: {why}
+Draft ready. Read every question, correct it if needed, then press Add. || డ్రాఫ్ట్ సిద్ధం. ప్రతి ప్రశ్న చదివి, అవసరమైతే సరిచేసి, చేర్చండి నొక్కండి. || ड्राफ़्ट तैयार है। हर प्रश्न पढ़ें, ज़रूरत हो तो ठीक करें, फिर जोड़ें दबाएँ। || Draft ready. Prathi question chadivi, avasaram aithe correct chesi, Add press cheyandi.
+No text could be read from this file. Try a clear photo, or paste the syllabus. || ఈ ఫైల్ చదవలేకపోయాం. స్పష్టమైన ఫోటో ఇవ్వండి లేదా సిలబస్ పేస్ట్ చేయండి. || इस फ़ाइल को नहीं पढ़ सके। साफ़ फ़ोटो दें या पाठ्यक्रम पेस्ट करें। || Ee file chadavalekapoyam. Clear photo ivvandi leda syllabus paste cheyandi.
+Paste the full syllabus, or upload a file. || పూర్తి సిలబస్ పేస్ట్ చేయండి లేదా ఫైల్ అప్‌లోడ్ చేయండి. || पूरा पाठ्यक्रम पेस्ट करें या फ़ाइल अपलोड करें। || Full syllabus paste cheyandi leda file upload cheyandi.
+The syllabus could not be read automatically right now. Type it below: a line 'Unit 1: title', then one topic per line starting with '-'. || సిలబస్ ఇప్పుడు తానే చదవలేకపోయింది. కింద టైప్ చేయండి: 'Unit 1: title' గీత, తర్వాత ఒక్కో గీతలో ఒక అంశం '-'తో. || पाठ्यक्रम अभी अपने आप नहीं पढ़ा जा सका। नीचे लिखें: 'Unit 1: title' पंक्ति, फिर हर पंक्ति में एक टॉपिक '-' से। || Syllabus ippudu automatic ga chadavalekapoyindi. Kinda type cheyandi: 'Unit 1: title' line, tarvata okko line lo oka topic '-' tho.
+No units or topics were found. Check that this is the syllabus, or type it below. || యూనిట్లు, అంశాలు కనిపించలేదు. ఇది సిలబసేనా చూడండి, లేదా కింద టైప్ చేయండి. || इकाइयाँ या टॉपिक नहीं मिले। देखें कि यह पाठ्यक्रम ही है, या नीचे लिखें। || Units, topics kanipinchaledu. Idi syllabus ee na chudandi, leda kinda type cheyandi.
+Choose or type the subject. || సబ్జెక్టు ఎంచుకోండి లేదా టైప్ చేయండి. || विषय चुनें या लिखें। || Subject select cheyandi leda type cheyandi.
+Start every unit with a line like 'Unit 1: title' and write one topic per line below it. || ప్రతి యూనిట్ 'Unit 1: title' గీతతో మొదలుపెట్టి, కింద ఒక్కో గీతలో ఒక అంశం రాయండి. || हर इकाई 'Unit 1: title' पंक्ति से शुरू करें और नीचे हर पंक्ति में एक टॉपिक लिखें। || Prathi unit 'Unit 1: title' line tho start chesi, kinda okko line lo oka topic rayandi.
+Syllabus saved: {n} units, {m} topics. || సిలబస్ సేవ్ అయింది: {n} యూనిట్లు, {m} అంశాలు. || पाठ्यक्रम सेव हुआ: {n} इकाइयाँ, {m} टॉपिक। || Syllabus save ayyindi: {n} units, {m} topics.
+Syllabus of {s} removed. || {s} సిలబస్ తొలగించబడింది. || {s} का पाठ्यक्रम हट गया। || {s} syllabus teesesam.
+{name} is verified. || {name} ధృవీకరించబడ్డారు. || {name} की पुष्टि हो गई। || {name} verify ayyaru.
+{name} was rejected and told why. || {name}ను తిరస్కరించి, కారణం తెలియజేశాం. || {name} को अस्वीकार किया और कारण बताया। || {name} ni reject chesi, reason cheppam.
+{name} was asked to upload the card again. || కార్డు మళ్లీ అప్‌లోడ్ చేయమని {name}ను అడిగాం. || {name} से कार्ड फिर अपलोड करने को कहा। || {name} ni card malli upload cheyamani adigam.
+This student has not uploaded an identity card yet. || ఈ విద్యార్థి ఇంకా ఐడీ కార్డు అప్‌లోడ్ చేయలేదు. || इस छात्र ने अभी आईडी कार्ड अपलोड नहीं किया। || Ee student inka ID card upload cheyaledu.
+Please upload your college identity card. || దయచేసి మీ కళాశాల ఐడీ కార్డు అప్‌లోడ్ చేయండి. || कृपया अपना कॉलेज आईडी कार्ड अपलोड करें। || Mee college ID card upload cheyandi.
+Please log in again with your authenticator code. || దయచేసి మీ Authenticator కోడ్‌తో మళ్లీ లాగిన్ అవ్వండి. || कृपया Authenticator कोड से फिर लॉगिन करें। || Mee authenticator code tho malli login avvandi.
+Your identity is already verified. || మీ గుర్తింపు ఇప్పటికే ధృవీకరించబడింది. || आपकी पहचान की पुष्टि पहले ही हो चुकी है। || Mee identity already verify ayyindi.
+Too many uploads. Please wait an hour. || చాలా అప్‌లోడ్‌లు చేశారు. ఒక గంట ఆగండి. || बहुत अपलोड हुए। एक घंटा रुकें। || Chala uploads chesaru. Oka ganta aagandi.
+Too many uploads. Please wait 10 minutes. || చాలా అప్‌లోడ్‌లు చేశారు. 10 నిమిషాలు ఆగండి. || बहुत अपलोड हुए। 10 मिनट रुकें। || Chala uploads chesaru. 10 nimishalu aagandi.
+Your identity card was sent for verification. || మీ ఐడీ కార్డు ధృవీకరణకు పంపబడింది. || आपका आईडी कार्ड पुष्टि के लिए भेजा गया। || Mee ID card verification ki pampinchaam.
+Too many wrong codes. Please wait 10 minutes. || చాలా తప్పు కోడ్‌లు. 10 నిమిషాలు ఆగండి. || बहुत गलत कोड। 10 मिनट रुकें। || Chala wrong codes. 10 nimishalu aagandi.
+That code is not right. Type the newest 6-digit code from the app. If it keeps failing, turn on automatic time on your phone. || ఆ కోడ్ సరైనది కాదు. యాప్‌లోని కొత్త 6 అంకెల కోడ్ టైప్ చేయండి. అయినా రాకపోతే ఫోన్‌లో ఆటోమేటిక్ టైమ్ ఆన్ చేయండి. || कोड सही नहीं है। ऐप का नया 6 अंकों का कोड लिखें। फिर भी न चले तो फ़ोन में ऑटोमैटिक समय चालू करें। || Aa code correct kaadu. App lo kotha 6-digit code type cheyandi. Ayina raakapothe phone lo automatic time on cheyandi.
+Please log in again. || దయచేసి మళ్లీ లాగిన్ అవ్వండి. || कृपया फिर लॉगिन करें। || Malli login avvandi.
+Wrong or already used code. Wait for the next code in the app and try again. || తప్పు కోడ్ లేదా ఇప్పటికే వాడిన కోడ్. యాప్‌లో తర్వాతి కోడ్ వచ్చాక ప్రయత్నించండి. || गलत या पहले इस्तेमाल किया कोड। ऐप में अगला कोड आने पर फिर कोशिश करें। || Wrong leda already vadina code. App lo next code vachaka try cheyandi.
+Recovery code used. {n} left. || రికవరీ కోడ్ వాడారు. {n} మిగిలాయి. || रिकवरी कोड लगा। {n} बाकी। || Recovery code vadaru. {n} unnayi.
+Make new codes in your account page. || మీ ఖాతా పేజీలో కొత్త కోడ్‌లు తయారు చేయండి. || अपने खाते के पेज में नए कोड बनाएँ। || Mee account page lo kotha codes cheyandi.
+Each code works once. || ఒక్కో కోడ్ ఒకసారే పనిచేస్తుంది. || हर कोड एक बार चलता है। || Okko code okasari matrame pani chesthundi.
+Logged in successfully. || లాగిన్ అయ్యారు. || लॉगिन हो गया। || Login ayyaru.
+The admin was asked to reset your authenticator. They check your identity first, so visit the college office with your ID card. || Authenticator రీసెట్ చేయమని అడ్మిన్‌ను అడిగాం. ముందు గుర్తింపు చూస్తారు, కాబట్టి ఐడీ కార్డుతో కళాశాల కార్యాలయానికి వెళ్లండి. || एडमिन से Authenticator रीसेट करने को कहा गया। वे पहले पहचान जाँचेंगे, इसलिए आईडी कार्ड लेकर कॉलेज ऑफ़िस जाएँ। || Authenticator reset cheyamani admin ni adigam. Mundu identity check chestharu, kabatti ID card tho college office ki vellandi.
+Too many wrong attempts. Please wait 10 minutes. || చాలాసార్లు తప్పుగా ప్రయత్నించారు. 10 నిమిషాలు ఆగండి. || कई बार गलत कोशिश हुई। 10 मिनट रुकें। || Chala sarlu wrong ga try chesaru. 10 nimishalu aagandi.
+Too many wrong attempts. Please wait 10 minutes and try again. || చాలాసార్లు తప్పుగా ప్రయత్నించారు. 10 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. || कई बार गलत कोशिश हुई। 10 मिनट रुककर फिर कोशिश करें। || Chala sarlu wrong ga try chesaru. 10 nimishalu aagi malli try cheyandi.
+Wrong password or code. Use the newest code from the app (each code works once). || పాస్‌వర్డ్ లేదా కోడ్ తప్పు. యాప్‌లోని కొత్త కోడ్ వాడండి (ఒక్కో కోడ్ ఒకసారే). || पासवर्ड या कोड गलत है। ऐप का नया कोड लगाएँ (हर कोड एक बार चलता है)। || Password leda code wrong. App lo kotha code vadandi (okko code okasari).
+Old authenticator removed. Scan the new code with your new phone. || పాత Authenticator తొలగించాం. కొత్త ఫోన్‌తో కొత్త కోడ్ స్కాన్ చేయండి. || पुराना Authenticator हटा दिया। नए फ़ोन से नया कोड स्कैन करें। || Patha authenticator teesesam. Kotha phone tho kotha code scan cheyandi.
+Choose the type and give a title. || రకం ఎంచుకుని శీర్షిక ఇవ్వండి. || प्रकार चुनें और शीर्षक दें। || Type select chesi title ivvandi.
+Give the official link (starting with https://). || అధికారిక లింక్ ఇవ్వండి (https://తో మొదలయ్యేది). || आधिकारिक लिंक दें (https:// से शुरू)। || Official link ivvandi (https:// tho start ayyedi).
+The deadline is not a valid date. || చివరి తేదీ సరిగ్గా లేదు. || अंतिम तारीख सही नहीं है। || Last date correct ga ledu.
+Saved and live for students. || సేవ్ అయింది, విద్యార్థులకు కనిపిస్తోంది. || सेव हुआ और छात्रों को दिख रहा है। || Save ayyindi, students ki kanipisthondi.
+Marked as checked today. || ఈరోజు చూసినట్లు గుర్తించాం. || आज जाँचा हुआ दर्ज किया। || Ee roju check chesinattu mark chesam.
+Reports cleared. || ఫిర్యాదులు తీసివేశాం. || शिकायतें हटा दीं। || Reports clear ayyayi.
+Choose a section. || విభాగం ఎంచుకోండి. || भाग चुनें। || Section select cheyandi.
+Give the section, a title and a full link. || విభాగం, శీర్షిక, పూర్తి లింక్ ఇవ్వండి. || भाग, शीर्षक और पूरा लिंक दें। || Section, title, full link ivvandi.
+Link added. || లింక్ చేరింది. || लिंक जुड़ गया। || Link add ayyindi.
+Link removed. || లింక్ తొలగించబడింది. || लिंक हट गया। || Link teesesam.
+Approved. || ఆమోదించబడింది. || मंज़ूर हो गया। || Approve ayyindi.
+Rejected. || తిరస్కరించబడింది. || अस्वीकार हुआ। || Reject ayyindi.
+Deleted. || తొలగించబడింది. || हट गया। || Delete ayyindi.
+Please type a question. || దయచేసి ప్రశ్న టైప్ చేయండి. || कृपया प्रश्न लिखें। || Question type cheyandi.
+Please fill in every field. || అన్ని ఖాళీలు నింపండి. || सभी जगह भरें। || Anni fields fill cheyandi.
+Please enter a valid email. || సరైన ఈమెయిల్ ఇవ్వండి. || सही ईमेल लिखें। || Correct email ivvandi.
+Please enter a valid contact number (digits only). || సరైన ఫోన్ నంబర్ ఇవ్వండి (అంకెలు మాత్రమే). || सही फ़ोन नंबर लिखें (केवल अंक)। || Correct phone number ivvandi (numbers matrame).
+Password must be at least 6 characters. || పాస్‌వర్డ్‌లో కనీసం 6 అక్షరాలు ఉండాలి. || पासवर्ड कम से कम 6 अक्षर का हो। || Password lo kaneesam 6 characters undali.
+The two passwords do not match. || రెండు పాస్‌వర్డ్‌లు ఒకేలా లేవు. || दोनों पासवर्ड एक जैसे नहीं हैं। || Rendu passwords match avvaledu.
+Wrong name/email or password. || పేరు/ఈమెయిల్ లేదా పాస్‌వర్డ్ తప్పు. || नाम/ईमेल या पासवर्ड गलत है। || Name/email leda password wrong.
+Your account is suspended. Please contact the admin. || మీ ఖాతా ఆపివేయబడింది. అడ్మిన్‌ను సంప్రదించండి. || आपका खाता रोका गया है। एडमिन से मिलें। || Mee account suspend ayyindi. Admin ni contact cheyandi.
+That is a student account. Please use Student login. || అది విద్యార్థి ఖాతా. విద్యార్థి లాగిన్ వాడండి. || यह छात्र खाता है। छात्र लॉगिन का उपयोग करें। || Adi student account. Student login vadandi.
+Too many sign-ups from this network. Please try again later. || ఈ నెట్‌వర్క్ నుంచి చాలా నమోదులు జరిగాయి. తర్వాత ప్రయత్నించండి. || इस नेटवर्क से बहुत पंजीकरण हुए। बाद में कोशिश करें। || Ee network nunchi chala sign-ups ayyayi. Tarvata try cheyandi.
+Log in to upload it. || లాగిన్ అయి అప్‌లోడ్ చేయండి. || लॉगिन करके अपलोड करें। || Login ayyi upload cheyandi.
+This email is already registered. Please use Faculty login (if it still says awaiting verification, ask the admin). || ఈ ఈమెయిల్ ఇప్పటికే నమోదైంది. అధ్యాపకుల లాగిన్ వాడండి (ఇంకా ధృవీకరణ కోసం ఎదురుచూస్తుంటే అడ్మిన్‌ను అడగండి). || यह ईमेल पहले से पंजीकृत है। शिक्षक लॉगिन का उपयोग करें (अगर अभी भी पुष्टि बाकी दिखे तो एडमिन से पूछें)। || Ee email already register ayyindi. Faculty login vadandi (inka verification waiting ani unte admin ni adagandi).
+Your current password is wrong. || మీ ప్రస్తుత పాస్‌వర్డ్ తప్పు. || आपका अभी का पासवर्ड गलत है। || Mee ippati password wrong.
+New password must be at least 6 characters. || కొత్త పాస్‌వర్డ్‌లో కనీసం 6 అక్షరాలు ఉండాలి. || नया पासवर्ड कम से कम 6 अक्षर का हो। || Kotha password lo kaneesam 6 characters undali.
+The two new passwords do not match. || రెండు కొత్త పాస్‌వర్డ్‌లు ఒకేలా లేవు. || दोनों नए पासवर्ड एक जैसे नहीं हैं। || Rendu kotha passwords match avvaledu.
+Password changed. Other devices were logged out. || పాస్‌వర్డ్ మారింది. ఇతర పరికరాలు లాగ్ అవుట్ అయ్యాయి. || पासवर्ड बदल गया। बाकी उपकरण लॉग आउट हुए। || Password marindi. Vere devices log out ayyayi.
+That is the device you are using now. Use Logout instead. || ఇది మీరు ఇప్పుడు వాడుతున్న పరికరం. లాగ్ అవుట్ వాడండి. || यह वही उपकरण है जो आप चला रहे हैं। लॉग आउट करें। || Idi meeru ippudu vaduthunna device. Log out vadandi.
+Device removed. You can now log in on a new device. || పరికరం తొలగించాం. ఇప్పుడు కొత్త పరికరంలో లాగిన్ కావచ్చు. || उपकरण हट गया। अब नए उपकरण पर लॉगिन कर सकते हैं। || Device teesesam. Ippudu kotha device lo login avvochu.
+You have been logged out. || మీరు లాగ్ అవుట్ అయ్యారు. || आप लॉग आउट हो गए। || Meeru log out ayyaru.
+All notifications marked as read. || అన్ని నోటిఫికేషన్లు చదివినట్లు గుర్తించాం. || सभी सूचनाएँ पढ़ी हुई मानी गईं। || Anni notifications chadivinattu mark chesam.
+Notification settings saved. Important notices always reach you. || నోటిఫికేషన్ సెట్టింగ్‌లు సేవ్ అయ్యాయి. ముఖ్యమైనవి ఎప్పుడూ వస్తాయి. || सूचना सेटिंग सेव हुई। ज़रूरी सूचनाएँ हमेशा मिलेंगी। || Notification settings save ayyayi. Important notices eppudu vasthayi.
+Choose a file. || ఫైల్ ఎంచుకోండి. || फ़ाइल चुनें। || File select cheyandi.
+The file is larger than {n} MB. || ఫైల్ {n} MB కంటే పెద్దది. || फ़ाइल {n} MB से बड़ी है। || File {n} MB kante peddadi.
+The file is empty. || ఫైల్ ఖాళీగా ఉంది. || फ़ाइल खाली है। || File khali ga undi.
+Only PDF, Word, PowerPoint, Excel, text and image (PNG/JPG) files are allowed. || PDF, Word, PowerPoint, Excel, text, ఫోటో (PNG/JPG) మాత్రమే పెట్టవచ్చు. || केवल PDF, Word, PowerPoint, Excel, text और फ़ोटो (PNG/JPG) चलेंगी। || PDF, Word, PowerPoint, Excel, text, photo (PNG/JPG) matrame pettochu.
+Only PDF, Word, PowerPoint, Excel, text and image files are allowed. || PDF, Word, PowerPoint, Excel, text, ఫోటో మాత్రమే పెట్టవచ్చు. || केवल PDF, Word, PowerPoint, Excel, text और फ़ोटो चलेंगी। || PDF, Word, PowerPoint, Excel, text, photo matrame pettochu.
+The file could not be uploaded right now. Please try again. || ఫైల్ ఇప్పుడు అప్‌లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి. || फ़ाइल अभी अपलोड नहीं हुई। फिर कोशिश करें। || File ippudu upload avvaledu. Malli try cheyandi.
+{name} is larger than {n} MB. Please upload a smaller file. || {name} {n} MB కంటే పెద్దది. చిన్న ఫైల్ అప్‌లోడ్ చేయండి. || {name} {n} MB से बड़ी है। छोटी फ़ाइल अपलोड करें। || {name} {n} MB kante peddadi. Chinna file upload cheyandi.
+Please upload a photo (JPG, PNG or WEBP). || ఫోటో అప్‌లోడ్ చేయండి (JPG, PNG లేదా WEBP). || फ़ोटो अपलोड करें (JPG, PNG या WEBP)। || Photo upload cheyandi (JPG, PNG leda WEBP).
+Please upload a photo (JPG, PNG, WEBP) or a PDF. || ఫోటో (JPG, PNG, WEBP) లేదా PDF అప్‌లోడ్ చేయండి. || फ़ोटो (JPG, PNG, WEBP) या PDF अपलोड करें। || Photo (JPG, PNG, WEBP) leda PDF upload cheyandi.
+That image could not be opened. Please upload a clear JPG or PNG photo. || ఆ ఫోటో తెరవలేకపోయాం. స్పష్టమైన JPG లేదా PNG ఫోటో ఇవ్వండి. || फ़ोटो नहीं खुल सकी। साफ़ JPG या PNG फ़ोटो दें। || Aa photo open avvaledu. Clear JPG leda PNG photo ivvandi.
+The identity card could not be saved right now. Please try again. || ఐడీ కార్డు ఇప్పుడు సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి. || आईडी कार्ड अभी सेव नहीं हुआ। फिर कोशिश करें। || ID card ippudu save avvaledu. Malli try cheyandi.
+That page was open too long, so it was not sent. Please try again. || ఆ పేజీ చాలాసేపు తెరిచి ఉంది, కాబట్టి పంపలేదు. మళ్లీ ప్రయత్నించండి. || पेज बहुत देर खुला था, इसलिए नहीं भेजा गया। फिर कोशिश करें। || Aa page chala sepu open undi, kabatti pampaledu. Malli try cheyandi.
+Too many requests. Please wait a minute and try again. || చాలా ఎక్కువ సార్లు ప్రయత్నించారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి. || बहुत बार कोशिश हुई। एक मिनट रुककर फिर कोशिश करें। || Chala sarlu try chesaru. Oka nimisham aagi malli try cheyandi.
+You are going very fast. Please wait a minute. || చాలా వేగంగా చేస్తున్నారు. ఒక నిమిషం ఆగండి. || आप बहुत तेज़ चल रहे हैं। एक मिनट रुकें। || Chala fast ga chesthunnaru. Oka nimisham aagandi.
+You are asking the AI very fast. Please wait a minute and try again. || AIని చాలా వేగంగా అడుగుతున్నారు. ఒక నిమిషం ఆగి ప్రయత్నించండి. || AI से बहुत जल्दी पूछ रहे हैं। एक मिनट रुककर कोशिश करें। || AI ni chala fast ga aduguthunnaru. Oka nimisham aagi try cheyandi.
+This device is not registered for your account. Please log in again. || ఈ పరికరం మీ ఖాతాలో లేదు. మళ్లీ లాగిన్ అవ్వండి. || यह उपकरण आपके खाते में नहीं है। फिर लॉगिन करें। || Ee device mee account lo ledu. Malli login avvandi.
+You were logged out here (you logged out, or changed your password on another device). Please log in again. || ఇక్కడ మీరు లాగ్ అవుట్ అయ్యారు. మళ్లీ లాగిన్ అవ్వండి. || आप यहाँ लॉग आउट हो गए। फिर लॉगिन करें। || Ikkada meeru log out ayyaru. Malli login avvandi.
+That page is for faculty only. || ఆ పేజీ అధ్యాపకులకు మాత్రమే. || वह पेज केवल शिक्षकों के लिए है। || Aa page faculty ki matrame.
+That page is for students. || ఆ పేజీ విద్యార్థుల కోసం. || वह पेज छात्रों के लिए है। || Aa page students kosam.
+Faculty accounts use the faculty dashboard. || అధ్యాపకులు ఈ డాష్‌బోర్డ్ వాడతారు. || शिक्षक इस डैशबोर्ड का उपयोग करते हैं। || Faculty ee dashboard vadatharu.
+Create class code || క్లాస్ కోడ్ తయారు చేయండి || क्लास कोड बनाएँ || Class code create cheyandi
+Identity checks || ఐడీ కార్డుల పరిశీలన || आईडी कार्ड की जाँच || ID card checks
+Opportunities & question bank || అవకాశాలు, ప్రశ్నల బ్యాంకు || अवसर और प्रश्न बैंक || Opportunities, question bank
+One account works on 2 devices at most. || ఒక ఖాతా ఎక్కువగా 2 ఫోన్లు లేదా కంప్యూటర్లలో మాత్రమే పనిచేస్తుంది. || एक खाता ज़्यादा से ज़्यादा 2 फ़ोन या कंप्यूटर पर चलता है। || Oka account maximum 2 devices lo matrame panichestundi.
+Student sign-up || విద్యార్థి నమోదు || छात्र पंजीकरण || Student sign-up
+Start here || ఇక్కడ మొదలుపెట్టండి || यहाँ से शुरू करें || Ikkada start cheyandi
+We could not read this card automatically. Please type your details; your card will still be checked. || ఈ కార్డును చదవలేకపోయాం. మీ వివరాలు మీరే టైప్ చేయండి; మీ కార్డును తర్వాత పరిశీలిస్తారు. || यह कार्ड अपने आप पढ़ा नहीं जा सका। अपनी जानकारी खुद लिखें; आपके कार्ड की जाँच फिर भी होगी। || Ee card chadavalekapoyam. Mee details meere type cheyandi; card ni tarvata check chestaru.
+Filled in from your card. Check every field and correct anything that is wrong. || మీ కార్డు నుంచి నింపాం. ప్రతి వివరం చూసి, తప్పు ఉంటే సరిచేయండి. || आपके कार्ड से भर दिया गया है। हर जानकारी देखें और गलत हो तो ठीक करें। || Mee card nunchi fill chesam. Prati detail chusi, tappu unte correct cheyandi.
+Many cards were read from this network. Please fill in the form yourself; you can still submit it. || ఈ నెట్‌వర్క్ నుంచి చాలా కార్డులు చదివారు. ఫారమ్ మీరే నింపండి; పంపడం పనిచేస్తుంది. || इस नेटवर्क से बहुत सारे कार्ड पढ़े गए। फ़ॉर्म खुद भरें; आप इसे भेज सकते हैं। || Ee network nunchi chala cards chadivaru. Form meere fill cheyandi; submit cheyochu.
+Sorry, I could not reach the AI just now. Please try again in a moment. || క్షమించండి, AI ఇప్పుడు అందుబాటులో లేదు. కాసేపటి తర్వాత మళ్లీ ప్రయత్నించండి. || माफ़ करें, AI अभी उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें। || Sorry, AI ippudu andubatulo ledu. Konchem sepu tarvata malli try cheyandi.
+You are asking very fast. Please wait a minute and try again. || మీరు చాలా వేగంగా అడుగుతున్నారు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి. || आप बहुत जल्दी-जल्दी पूछ रहे हैं। एक मिनट रुककर फिर कोशिश करें। || Meeru chala fast ga adugutunnaru. Oka nimisham agi malli try cheyandi.
+This email is already registered. Please log in. || ఈ ఈమెయిల్ ఇప్పటికే నమోదైంది. లాగిన్ అవ్వండి. || यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें। || Ee email already register ayindi. Login avvandi.
+Too many attempts from this network. Please wait and try again. || ఈ నెట్‌వర్క్ నుంచి చాలా సార్లు ప్రయత్నించారు. కాసేపు ఆగి మళ్లీ ప్రయత్నించండి. || इस नेटवर्क से बहुत बार कोशिश हुई। रुककर फिर कोशिश करें। || Ee network nunchi chala sarlu try chesaru. Konchem agi malli try cheyandi.

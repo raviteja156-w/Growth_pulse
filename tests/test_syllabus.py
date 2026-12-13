@@ -54,7 +54,7 @@ def fake_read(prompt, tokens=6000, images=None, effort="low", task=None):
 SY.H.aj = fake_read
 def up(data, name): return (io.BytesIO(data), name)
 r = rao.post("/faculty/syllabus/read", data=dict(class_id=C1, subject_name="Financial Accounting", semester="3", group="Section A", text=T)); t = txt(r)
-check("pasted syllabus is shown for review, without AI and without saving", "4 units, 12 topics found" in t and ai["n"] == 0 and one("select count(*) n from class_syllabi")["n"] == 0)
+check("pasted syllabus is shown for review, without AI and without saving", "4 units, 12 topics" in t and ai["n"] == 0 and one("select count(*) n from class_syllabi")["n"] == 0)
 import zipfile
 b = io.BytesIO()
 with zipfile.ZipFile(b, "w") as z:

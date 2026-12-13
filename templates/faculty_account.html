@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% from "_fac.html" import head with context %}{% from "_acct.html" import pwform, devices, twofa %}{% block t %}{{ t("Password and devices") }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up">{{ head(t('Password and devices'), t('Change your password, see the phones and computers you use, and manage your login code app.')) }}
+{{ pwform() }}{{ devices(devs, cur, maxdev) }}{{ twofa(me.totp_on, codes_left) }}</div>{% endblock %}

@@ -6,3 +6,4 @@ pypdf
 Pillow
 psycopg2-binary
 segno
+pypdfium2

@@ -30,7 +30,7 @@ r = fc.post("/faculty/login", data=dict(email="rao@gdc.in", password="secret1"),
 fc.post("/faculty/class/new", data={"course_0": "B.Com 2nd year", "subjects_0": ["Accounting", "Tally"]})
 cls = A.q("select * from classes where faculty_id=?", (fid,), one=True); code = cls["code"]
 check("faculty class created with code", bool(code))
-r = fc.get("/faculty"); check("faculty dashboard renders (redesign)", r.status_code == 200 and b"Close joining" in r.data and code.encode() in r.data)
+r = fc.get("/faculty/classes"); check("faculty classes page renders", r.status_code == 200 and b"Stop new joining" in r.data and code.encode() in r.data)
 
 # ---- student sign-up: code verification + one class per person ----
 s1 = client()

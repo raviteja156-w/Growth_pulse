@@ -29,6 +29,7 @@
 <form method="post" enctype="multipart/form-data" action="{{ url_for('study_ask') }}" class="g p-4 mt-2 space-y-3 upform" data-hash="#doubts"><select class="in" name="subject_name" aria-label="Subject"><option value="">Subject (optional)</option>{% for s in subs %}<option>{{ s }}</option>{% endfor %}</select>
 <textarea class="in" name="question" rows="3" maxlength="2000" placeholder="Your question"></textarea>
 {{ upbox('files', accept, 'Attach photos, screenshots or a document', multiple=True, max_mb=max_mb, hint='Up to 3 files, %d MB each: photo, PDF, Word, PowerPoint, text'|format(max_mb)) }}
+<p class="text-xs text-slate-400">Your file is also deleted as soon as your teacher has answered. Your question and the answer stay.</p>
 <button class="btn">Send to teacher</button>
 <p class="text-xs text-slate-400">Your teacher sees your name, ID number and contact details with the doubt. For instant answers use the <a class="acc" href="{{ url_for('doubt') }}">AI doubt solver</a>.</p></form>
 <div class="mt-3 space-y-2">{% for d in doubts %}<div class="g p-4" id="d{{ d.id }}"><div class="flex justify-between gap-2 text-xs text-slate-400"><span>{{ d.subject_name ~ ' · ' if d.subject_name }}{{ d.created.strftime('%d %b, %I:%M %p') }}</span><span class="dst {{ d.status }}">{{ dstat[d.status] }}</span></div>

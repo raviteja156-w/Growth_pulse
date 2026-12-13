@@ -111,11 +111,11 @@ def register(app, helpers):
             else: flash("Question added." if add_items(sid, [dict(q=qt, options=opts, answer=a, why=clean(f.get("why"), 400))]) else "That question is already in this set.", "ok")
         elif act == "paste":
             items, bad = H.op.parse_bank(f.get("text", "")[:200_000]); n = add_items(sid, items)
-            flash("%d question%s added%s." % (n, "" if n == 1 else "s", ", %d block%s not in the right format" % (bad, "" if bad == 1 else "s") if bad else ""), "ok" if n else "err")
+            flash("%d questions added." % n + (" %d parts were not in the right format." % bad if bad else ""), "ok" if n else "err")
         elif act == "bank":
             ids = [int(x) for x in f.getlist("ids") if x.isdigit()][:MAX_Q]
             rows = q("select q, options, answer, why from question_bank where active and id = any(?) order by id", (ids,)) if ids else []
-            n = add_items(sid, [dict(r, options=json.loads(r["options"])) for r in rows]); flash("%d question%s added from the college bank." % (n, "" if n == 1 else "s"), "ok" if n else "err")
+            n = add_items(sid, [dict(r, options=json.loads(r["options"])) for r in rows]); flash("%d questions added." % n, "ok" if n else "err")
         elif act == "save":
             opts = [clean(x, 200) for x in f.getlist("opt")][:4]; a = f.get("answer", type=int); qt = clean(f.get("q"), 600)
             if len(qt) < 4 or len(opts) != 4 or not all(opts) or a not in range(4): flash("Write the question, four options, and mark the right one.", "err")

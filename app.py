@@ -9,10 +9,12 @@ The code is split by area; every URL and endpoint name is unchanged:
   routes_faculty.py  faculty classes, class codes, announcements
   routes_admin.py    hidden admin area
   plus the feature modules: ai_gateway, security, notifications, academics, notes_generator,
-  storage_manager, faculty_module, opportunities.
+  storage_manager, faculty_module, opportunities,
+  i18n (languages of the faculty pages, texts in lang_faculty.txt), doc_viewer (opens files inside the app).
 """
 import os, types
 import file_vault as fv, identity, syllabus as sy, practice_sets as ps, class_tests as ct, semester as se
+import doc_viewer, i18n
 import core, ai_content, routes_account, routes_study, routes_tests, routes_faculty, routes_admin
 from core import app, q, me, faculty_only, student_only, class_of, subjects_of, is_faculty, is_admin, ac, nt, fm, op, sec
 from ai_content import ai, aj
@@ -34,6 +36,8 @@ ps.register(app, types.SimpleNamespace(q=q, me=me, ai=ai, nt=nt, fm=fm, op=op, s
 ct.register(app, types.SimpleNamespace(q=q, me=me, aj=aj, nt=nt, fm=fm, sy=sy, audit=sec.audit, faculty_only=faculty_only, student_only=student_only, class_of=class_of))
 se.register(app, types.SimpleNamespace(q=q, me=me, ai=ai, aj=aj, ac=ac, sy=sy, sm=core.sm, student_only=student_only, class_of=class_of, STYLE=ai_content.STYLE, MATH_STYLE=ai_content.MATH_STYLE))
 
+i18n.register(app, types.SimpleNamespace(me=me, is_faculty=is_faculty, pre=identity._pre))
+doc_viewer.register(app, types.SimpleNamespace(q=q, me=me, faculty_only=faculty_only, may_open=fm.H.may_open, audit=sec.audit))
 app.jinja_env.globals.update(UPLOAD_WARNING=fv.WARNING)
 fv.start_worker()      # deletes 24-hour files and finished class tests, also right after a restart
 

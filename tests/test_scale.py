@@ -88,7 +88,7 @@ check("the user page query uses the new index (no full sort)", "i_users_seen" in
 fid = one("select id from users where email='fac1@gdc.in'")["id"]
 A.q("update users set pw=? where id=?", (A.make_pw("secret1"), fid))
 fc = client(); fc.post("/faculty/login", data=dict(email="fac1@gdc.in", password="secret1"))
-r, ms_f = timed(fc, "/faculty")
+r, ms_f = timed(fc, "/faculty/classes")
 check(f"faculty dashboard with 60 students renders in {ms_f:.0f} ms (under 1,000 ms)", r.status_code == 200 and "Student 1" in txt(r) and ms_f < 1000)
 sid = one("select id from users where email='stu100@gdc.in'")["id"]
 A.q("update users set access='free', pay_status='approved' where id=?", (sid,))

@@ -1,5 +1,5 @@
-<!doctype html>{% from "_ui.html" import icon %}{% set ep = request.endpoint or '' %}
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000">
+<!doctype html>{% from "_ui.html" import icon %}{% from "_fac.html" import nav_links, lang_menu, viewer with context %}{% set ep = request.endpoint or '' %}{% set fn = fac_counts() if faculty else none %}
+<html lang="{{ html_lang }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000">
 <title>{% block t %}GrowthPulse · GDC Khairatabad{% endblock %}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
@@ -11,40 +11,30 @@ if(m!=='GET'&&m!=='HEAD'&&same){o.headers=new Headers(o.headers||{});o.headers.s
 document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.method.toLowerCase()==='post'&&!x.querySelector('input[name=_csrf]')){var i=document.createElement('input');i.type='hidden';i.name='_csrf';i.value=t;x.appendChild(i)}},true)})();</script>
 </head>
 {% set student = me and not faculty %}
-<body class="min-h-screen text-slate-100 overflow-x-hidden {{ 'has-bnav' if me }}">
+<body class="min-h-screen text-slate-100 overflow-x-hidden {{ 'has-bnav' if me }} {{ 'fac' if fac_ui }}">
 
 <header class="topbar"><div class="flex items-center justify-between gap-3 px-4 md:px-8 py-3 max-w-6xl mx-auto">
 <div class="flex items-center gap-3 min-w-0">
-<button type="button" class="ib" aria-label="Open menu" onclick="document.getElementById('dr').classList.add('open')">{{ icon('menu') }}</button>
+<button type="button" class="ib" aria-label="{{ tr('Open menu') }}" onclick="document.getElementById('dr').classList.add('open')">{{ icon('menu') }}</button>
 <a href="{{ url_for('dashboard') if me and not faculty else url_for('faculty_home') if faculty else '/' }}" class="leading-tight min-w-0">
 <div class="font-semibold text-[15px] truncate">Growth<span class="acc">Pulse</span></div><div class="text-[11px] text-slate-400 truncate">GDC Khairatabad</div></a></div>
 <nav class="toplinks hidden md:flex items-center gap-1">
-{% if faculty %}<a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">Dashboard</a><a class="{{ 'on' if ep=='faculty_class_new' }}" href="{{ url_for('faculty_class_new') }}">Add course</a>
+{% if faculty %}<a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">{{ tr('Dashboard') }}</a><a class="{{ 'on' if ep in ('faculty_doubts','faculty_doubt') }}" href="{{ url_for('faculty_doubts') }}">{{ tr('Student doubts') }}</a><a class="{{ 'on' if ep in ('faculty_tests','faculty_test') }}" href="{{ url_for('faculty_tests') }}">{{ tr('Instant tests') }}</a>
 {% elif me %}<a class="{{ 'on' if ep=='dashboard' }}" href="{{ url_for('dashboard') }}">Home</a><a class="{{ 'on' if ep in ('new','course','day') }}" href="{{ url_for('dashboard') }}#programmes">Study</a><a class="{{ 'on' if ep=='doubt' }}" href="{{ url_for('doubt') }}">Doubts</a><a class="{{ 'on' if ep=='pay' }}" href="{{ url_for('pay') }}">Plan</a>
 {% elif session.get('admin') %}<a class="{{ 'on' if ep=='admin' }}" href="{{ url_for('admin') }}">Admin</a><a class="{{ 'on' if ep=='admin_ai' }}" href="{{ url_for('admin_ai') }}">AI gateway</a>
 {% else %}<a href="{{ url_for('login') }}">Student login</a><a href="{{ url_for('flogin') }}">Faculty</a>{% endif %}</nav>
 <div class="flex items-center gap-2">
-<button id="gp-mute" type="button" class="ib hidden sm:inline-flex" aria-label="Toggle sound">{{ icon('sound') }}</button>
-{% if me %}<a href="{{ url_for('notifications') }}" class="ib relative {{ 'acc' if ep=='notifications' }}" aria-label="Notifications{{ ', %d unread'|format(notif_n) if notif_n }}">{{ icon('bell') }}{% if notif_n %}<span class="nbadge">{{ '9+' if notif_n > 9 else notif_n }}</span>{% endif %}</a>{% endif %}
-{% if me %}<a href="{{ url_for('faculty_home') ~ '#password' if faculty else url_for('profile') }}" class="upill" title="My account"><span class="hidden sm:inline max-w-[9rem] truncate">{{ me.name.split()[0] }}</span><span class="av">{{ me.name[:1]|upper }}</span></a>
+{% if fac_ui %}{{ lang_menu() }}{% endif %}
+<button id="gp-mute" type="button" class="ib hidden sm:inline-flex" aria-label="{{ tr('Sound on or off') }}">{{ icon('sound') }}</button>
+{% if me %}<a href="{{ url_for('notifications') }}" class="ib relative {{ 'acc' if ep=='notifications' }}" aria-label="{{ tr('Notifications') }}{{ ', %d'|format(notif_n) if notif_n }}">{{ icon('bell') }}{% if notif_n %}<span class="nbadge">{{ '9+' if notif_n > 9 else notif_n }}</span>{% endif %}</a>{% endif %}
+{% if me %}<a href="{{ url_for('faculty_account') if faculty else url_for('profile') }}" class="upill" title="{{ tr('My account') }}"><span class="hidden sm:inline max-w-[9rem] truncate">{{ me.name.split()[0] }}</span><span class="av">{{ me.name[:1]|upper }}</span></a>
 {% elif not session.get('admin') %}<a class="btn !py-2 !min-h-0 text-sm" href="{{ url_for('register') }}">Get started</a>{% endif %}</div>
 </div></header>
 
 <div id="dr" class="drawer" role="dialog" aria-label="Menu"><div class="sh" onclick="this.parentNode.classList.remove('open')"></div><nav>
 <div class="flex items-center justify-between mb-4"><div><div class="font-semibold">Growth<span class="acc">Pulse</span></div><div class="text-xs text-slate-400">Government Degree College, Khairatabad</div></div>
-<button type="button" class="ib" aria-label="Close menu" onclick="document.getElementById('dr').classList.remove('open')">{{ icon('x') }}</button></div>
-{% if faculty %}
-<a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">{{ icon('home') }} Dashboard</a>
-<a class="{{ 'on' if ep=='faculty_class_new' }}" href="{{ url_for('faculty_class_new') }}">{{ icon('plus') }} Add course</a>
-<a class="{{ 'on' if ep in ('faculty_syllabus','faculty_syllabus_edit','faculty_syllabus_read') }}" href="{{ url_for('faculty_syllabus') }}">{{ icon('book') }} Syllabus</a>
-<a class="{{ 'on' if ep in ('faculty_tests','faculty_test') }}" href="{{ url_for('faculty_tests') }}">{{ icon('spark') }} Instant class test</a>
-<a class="{{ 'on' if ep in ('faculty_practice','faculty_practice_set') }}" href="{{ url_for('faculty_practice') }}">{{ icon('check') }} Practice sets</a>
-<a class="{{ 'on' if ep in ('faculty_papers','faculty_paper') }}" href="{{ url_for('faculty_papers') }}">{{ icon('book') }} Question papers</a>
-<a class="{{ 'on' if ep=='faculty_opps' }}" href="{{ url_for('faculty_opps') }}">{{ icon('rocket') }} Opportunities</a>
-<a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
-<a href="{{ url_for('faculty_home') }}#password">{{ icon('key') }} Change password</a>
-<a href="{{ url_for('faculty_home') }}#devices">{{ icon('phone') }} My devices</a>
-<a href="{{ url_for('logout') }}">{{ icon('logout') }} Log out</a>
+<button type="button" class="ib" aria-label="{{ tr('Close menu') }}" onclick="document.getElementById('dr').classList.remove('open')">{{ icon('x') }}</button></div>
+{% if faculty %}{{ nav_links(fn) }}
 {% elif me %}
 <a class="{{ 'on' if ep=='dashboard' }}" href="{{ url_for('dashboard') }}">{{ icon('home') }} Home</a>
 <a href="{{ url_for('new',track='college') }}">{{ icon('cap') }} New exam plan</a>
@@ -70,16 +60,14 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 
 {% if viewing_as %}<div class="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-50 g px-4 py-2 text-sm border-amber-400 flex gap-3 items-center shadow-lg" style="background:#1a1405"><span>👁 Admin viewing as <b>{{ viewing_as }}</b></span><a class="btn !py-1 !min-h-0 text-xs" href="{{ url_for('admin_viewas_stop') }}">Back to admin</a></div>{% endif %}
 <div class="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2">
-{% for c,m in get_flashed_messages(with_categories=true) %}<div class="toast g px-4 py-3 text-sm flex gap-2 items-start {{ 'keep' if ('New password for' in m or 'FAILED' in m or 'accepted by' in m) }} {{ 'border-emerald-400' if c=='ok' else 'border-rose-400' }}" onclick="this.remove()"><span class="{{ 'acc' if c=='ok' else 'text-rose-300' }} mt-0.5">{{ icon('check' if c=='ok' else 'x', 'w-4 h-4') }}</span><span>{{ m }}</span></div>{% endfor %}</div>
+{% for c,m in get_flashed_messages(with_categories=true) %}<div class="toast g px-4 py-3 text-sm flex gap-2 items-start {{ 'keep' if ('New password for' in m or 'FAILED' in m or 'accepted by' in m) }} {{ 'border-emerald-400' if c=='ok' else 'border-rose-400' }}" onclick="this.remove()"><span class="{{ 'acc' if c=='ok' else 'text-rose-300' }} mt-0.5">{{ icon('check' if c=='ok' else 'x', 'w-4 h-4') }}</span><span>{{ tm(m) }}</span></div>{% endfor %}</div>
 
-<main class="px-4 md:px-8 pt-4 pb-16 max-w-6xl mx-auto">{% block c %}{% endblock %}</main>
+{% if faculty %}<div class="fac-shell"><aside class="fac-nav" aria-label="{{ tr('Menu') }}">{{ nav_links(fn) }}</aside>{% endif %}
+<main class="px-4 md:px-8 pt-4 pb-16 max-w-6xl mx-auto">{% block c %}{% endblock %}</main>{% if faculty %}</div>{{ viewer() }}{% endif %}
 
 {% if me %}<nav class="bnav" aria-label="Main">
-{% if faculty %}
-<a class="{{ 'on' if ep=='faculty_home' }}" href="{{ url_for('faculty_home') }}">{{ icon('home') }}Home</a>
-<a class="{{ 'on' if ep in ('faculty_class_new','faculty_class_edit') }}" href="{{ url_for('faculty_class_new') }}">{{ icon('plus') }}Course</a>
-<a href="{{ url_for('faculty_home') }}#password">{{ icon('key') }}Account</a>
-<a href="{{ url_for('logout') }}">{{ icon('logout') }}Log out</a>
+{% if faculty %}{% for e, ic, lb, on, k in [('faculty_home','home','Home',('faculty_home',),0),('faculty_doubts','chat','Doubts',('faculty_doubts','faculty_doubt'),fn.doubts),('faculty_tests','spark','Tests',('faculty_tests','faculty_test'),0),('faculty_submissions','check','Homework',('faculty_submissions','faculty_assignment'),fn.grading),('faculty_classes','cap','Classes',('faculty_classes','faculty_work','faculty_material'),0)] %}
+<a class="{{ 'on' if ep in on }}" href="{{ url_for(e) }}"><span class="relative">{{ icon(ic) }}{% if k %}<span class="nbadge">{{ '9+' if k > 9 else k }}</span>{% endif %}</span>{{ tr(lb) }}</a>{% endfor %}
 {% else %}
 <a class="{{ 'on' if ep=='dashboard' }}" href="{{ url_for('dashboard') }}">{{ icon('home') }}Home</a>
 <a class="{{ 'on' if ep in ('new','course','day','notes_page','test','test_mcq','test_desc','analysis','pyq_page','explain','build_wait') }}" href="{{ url_for('dashboard') }}#programmes">{{ icon('book') }}Study</a>
@@ -88,13 +76,18 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 {% endif %}</nav>{% endif %}
 
 <script>
-document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('dr').classList.remove('open')});
+{% if fac_ui %}window.L10N={{ js_words|tojson }};
+document.addEventListener('submit',function(e){setTimeout(function(){if(e.defaultPrevented)return;var b=e.target.querySelector('[data-busy]')||e.target;if(b.dataset.busy){b=e.target.querySelector('button:not([type=button])');var x=e.submitter||b;x.textContent=x.dataset.busy||e.target.dataset.busy||x.textContent}},0)});
+document.addEventListener('submit',function(e){var a=(e.submitter&&e.submitter.dataset.ask)||e.target.dataset.ask;if(a&&!confirm(a)){e.preventDefault();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-ask]'),l=document.querySelector('details.lang[open]');if(a&&!confirm(a.dataset.ask))e.preventDefault();if(l&&!l.contains(e.target))l.removeAttribute('open');
+var c=e.target.closest('[data-copy]');if(c){var x=c.dataset.copy;if(x[0]==='/')x=location.origin+x;if(navigator.clipboard)navigator.clipboard.writeText(x);c.textContent=L10N['Copied']}});
+{% endif %}document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('dr').classList.remove('open')});
 async function dlPage(sel,name){var el=document.querySelector(sel);if(!el)return;var c=el.cloneNode(true);
 c.querySelectorAll('.nodl,button,input,textarea,select,script').forEach(function(x){x.remove()});c.querySelectorAll('details').forEach(function(x){x.setAttribute('open','')});
 var css='';try{var r=await fetch('{{ url_for("static",filename="app.css") }}');css=await r.text();css=css.slice(css.indexOf('/* ---------- human-written'))}catch(e){}
 var h='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name+'</title><link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet"><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Segoe UI,system-ui,sans-serif;max-width:780px;margin:0 auto;padding:16px;color:#0f172a;background:#fff;line-height:1.5}.g,section,article{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:12px 0}h1,h2,h3{margin:.6em 0 .3em}.pb{margin:12px 0}@media print{.pb{display:none}.paper{box-shadow:none}}'+css+'</style></head><body><div class="pb"><button onclick="window.print()" style="padding:8px 14px">🖨 Print / Save as PDF</button></div><h1>'+name+'</h1><p style="color:#64748b">Downloaded from GrowthPulse · GDC Khairatabad</p>'+c.innerHTML+'</body></html>';
 var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([h],{type:'text/html'}));a.download=name.replace(/[^\w]+/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove()}
 </script>
-<script src="{{ url_for('static',filename='sound.js') }}"></script><script src="{{ url_for('static',filename='upload.js') }}"></script>
+<script src="{{ url_for('static',filename='sound.js') }}"></script><script src="{{ url_for('static',filename='upload.js') }}"></script>{% if faculty %}<script src="{{ url_for('static',filename='viewer.js') }}"></script>{% endif %}
 {% if not no_bot %}{% include "_bot.html" %}{% endif %}
 <script>setTimeout(()=>document.querySelectorAll('.toast:not(.keep)').forEach(e=>e.remove()),6000)</script></body></html>

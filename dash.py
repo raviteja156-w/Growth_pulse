@@ -1,4 +1,5 @@
 """What the student and the faculty dashboard show, collected from the real records of the other modules. Nothing here is stored and no AI is used."""
+from flask import g
 import class_tests as ct, practice_sets as ps, semester as se, syllabus as sy, notes_generator as ng
 
 _q = None
@@ -52,6 +53,14 @@ def student(u, c, hm, due):
                 has_syl=safe(lambda: len(sy.all_for(c)), 0) if c else 0)
 
 # ---------------- faculty ----------------
+def counts(fid):
+    """What is waiting for this teacher: shown in the menu of every faculty page. Asked once per page."""
+    if "fac_n" not in g:
+        g.fac_n = safe(lambda: _q("""select (select count(*) from class_doubts d join classes c on c.id=d.class_id where c.faculty_id=? and d.status in ('open','review')) doubts,
+                (select count(*) from submissions s join assignments a on a.id=s.assignment_id join classes c on c.id=a.class_id where c.faculty_id=? and s.marks is null) grading,
+                (select count(*) from users x join classes c on c.id=x.class_id where c.faculty_id=? and x.role='student' and x.id_status='pending') ids""", (fid,) * 3, one=True), dict(doubts=0, grading=0, ids=0))
+    return g.fac_n
+
 def faculty(u, classes):
     fid = u["id"]
     def syl():
@@ -59,14 +68,11 @@ def faculty(u, classes):
         for c in classes:
             have = {sy.norm(x["subject_name"]) for x in sy.all_for(c)}; n += len(have); miss += sum(1 for s in c["subs"] if sy.norm(s) not in have)
         return dict(n=n, missing=miss)
-    nums = safe(lambda: _q("""select (select count(*) from class_doubts d join classes c on c.id=d.class_id where c.faculty_id=? and d.status in ('open','review')) doubts,
-                (select count(*) from submissions s join assignments a on a.id=s.assignment_id join classes c on c.id=a.class_id where c.faculty_id=? and s.marks is null) grading,
-                (select count(*) from users x join classes c on c.id=x.class_id where c.faculty_id=? and x.role='student' and x.id_status='pending') ids,
-                (select count(*) from practice_sets p join classes c on c.id=p.class_id where c.faculty_id=? and p.status='published') sets,
-                (select count(*) from materials m join classes c on c.id=m.class_id where c.faculty_id=? and m.status='published') mats""", (fid,) * 5, one=True), dict(doubts=0, grading=0, ids=0, sets=0, mats=0))
+    nums = dict(counts(fid), **safe(lambda: _q("""select (select count(*) from practice_sets p join classes c on c.id=p.class_id where c.faculty_id=? and p.status='published') sets,
+                (select count(*) from materials m join classes c on c.id=m.class_id where c.faculty_id=? and m.status='published') mats""", (fid, fid), one=True), dict(sets=0, mats=0)))
     perf = safe(lambda: _q("""select c.id as class_id, c.course, x.subject_name, round(avg(x.pct) filter (where x.k='p')) as practice, round(avg(x.pct) filter (where x.k='m')) as marks, count(distinct x.user_id) as n from (
                 select s.class_id, s.subject_name, a.user_id, max(a.score*100.0/nullif(a.total,0)) pct, 'p' k from practice_attempts a join practice_sets s on s.id=a.set_id group by s.class_id, s.subject_name, a.user_id, s.id
-                union all select class_id, subject_name, user_id, marks*100.0/nullif(max_marks,0), 'm' from internal_marks where marks is not null) x
+                union all select a.class_id, coalesce(nullif(a.subject_name,''),'General'), s.user_id, s.marks*100.0/nullif(a.max_marks,0), 'm' from submissions s join assignments a on a.id=s.assignment_id where s.marks is not null) x
                 join classes c on c.id=x.class_id where c.faculty_id=? group by c.id, c.course, x.subject_name order by c.id, x.subject_name limit 12""", (fid,)), [])
     return dict(nums=nums, syl=safe(syl, dict(n=0, missing=0)), wins=safe(lambda: ct.winners(fid, 3), []), perf=perf,
                 tests=safe(lambda: _q("""select t.id, t.topic, t.status, t.closes_at, c.course, (select count(*) from class_test_subs s where s.test_id=t.id) n from class_tests t join classes c on c.id=t.class_id

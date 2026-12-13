@@ -52,7 +52,7 @@ deepa = student("Deepa", "deepa@x.in", "9111111103", c2["code"])
 ANIL, BALA, DEEPA = user("anil@x.in")["id"], user("bala@x.in")["id"], user("deepa@x.in")["id"]
 
 # ---------- materials ----------
-r = rao.get(f"/faculty/class/{c1['id']}/work"); check("class workspace opens with the upload form", r.status_code == 200 and "Upload study material" in flashes(r))
+r = rao.get(f"/faculty/class/{c1['id']}/work"); check("class workspace opens with the upload form", r.status_code == 200 and "Upload notes or a file" in flashes(r))
 r = rao.post(f"/faculty/class/{c1['id']}/materials", data=dict(title="Unit 2 notes", subject_name="Python Programming", unit_no="2", kind="notes", file=up(TEXT.encode(), "unit2.txt")), content_type="multipart/form-data", follow_redirects=True)
 m1 = one("select * from materials"); v1 = one("select * from material_versions where material_id=?", (m1["id"],))
 check("upload saved as a draft (not published) with version 1", m1["status"] == "draft" and m1["version"] == 1 and m1["subject_id"] == py and v1["filename"] == "unit2.txt")
@@ -91,7 +91,7 @@ r = rao.post(f"/faculty/material/{m1['id']}/ai/mcq", follow_redirects=True)
 check("badly formatted MCQs from the AI are not saved", one("select count(*) n from ai_drafts where kind='mcq'")["n"] == 0)
 AI["out"] = MCQ; rao.post(f"/faculty/material/{m1['id']}/ai/mcq"); dm = one("select * from ai_drafts where kind='mcq'")
 r = rao.post(f"/faculty/draft/{dm['id']}", data=dict(act="approve", content="Q: broken"), follow_redirects=True)
-check("MCQs edited into a broken format cannot be approved", "expected format" in flashes(r) and one("select status from ai_drafts where id=?", (dm["id"],))["status"] == "draft")
+check("MCQs edited into a broken format cannot be approved", "right format" in flashes(r) and one("select status from ai_drafts where id=?", (dm["id"],))["status"] == "draft")
 rao.post(f"/faculty/draft/{dm['id']}", data=dict(act="approve", content=MCQ))
 t = flashes(anil.get(f"/study/material/{m1['id']}"))
 check("approved MCQs become a practice quiz for students", "Practice quiz" in t and "Which brackets make a list?" in t and 'data-a="1"' in t)
@@ -104,7 +104,7 @@ check("students get only the newest version", anil.get(f"/file/m/{v2['id']}").da
 check("AI drafts of the old version are marked outdated and hidden", one("select count(*) n from ai_drafts where status='outdated'")["n"] == 2 and "Practice quiz" not in flashes(anil.get(f"/study/material/{m1['id']}")))
 check("students are told about the updated material", "Updated material: Unit 2 notes" in titles("anil@x.in"))
 r = rao.post(f"/faculty/draft/{d1['id']}", data=dict(act="approve"), follow_redirects=True)
-check("an outdated draft cannot be approved", "older version" in flashes(r) and one("select status from ai_drafts where id=?", (d1["id"],))["status"] == "outdated")
+check("an outdated draft cannot be approved", "old file" in flashes(r) and one("select status from ai_drafts where id=?", (d1["id"],))["status"] == "outdated")
 r = rao.post(f"/faculty/material/{m1['id']}", data=dict(file=up(TEXT2.encode(), "again.txt")), content_type="multipart/form-data", follow_redirects=True)
 check("re-uploading the current file adds no version", "nothing changed" in flashes(r) and one("select version from materials where id=?", (m1["id"],))["version"] == 2)
 rao.post(f"/faculty/class/{c1['id']}/materials", data=dict(title="Scanned PDF", publish="1", file=up(b"%PDF-1.4\n%%EOF", "scan.pdf")), content_type="multipart/form-data")
@@ -117,13 +117,13 @@ wf = one("select v.file_id from material_versions v join materials m on m.id=v.m
 check("Word files are accepted and their text can be read", "Hello docx world" in SM.text_of(wf))
 FM.H.FACULTY_AI_PER_DAY = 2; n0 = AI["n"]
 r = rao.post(f"/faculty/material/{m1['id']}/ai/questions", follow_redirects=True)
-check("faculty daily AI limit is enforced", "AI drafts (2)" in flashes(r) and AI["n"] == n0); FM.H.FACULTY_AI_PER_DAY = 20
+check("faculty daily AI limit is enforced", "AI drafts. Try again tomorrow" in flashes(r) and AI["n"] == n0); FM.H.FACULTY_AI_PER_DAY = 20
 
 # ---------- assignments ----------
 import datetime as dt
 fut = (dt.datetime.now() + dt.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M"); past = (dt.datetime.now() - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
 r = rao.post(f"/faculty/class/{c1['id']}/assignments", data=dict(title="Reverse a list", due=past), follow_redirects=True)
-check("assignment with a past due date is refused", "in the past" in flashes(r))
+check("assignment with a past due date is refused", "already over" in flashes(r))
 rao.post(f"/faculty/class/{c1['id']}/assignments", data=dict(title="Reverse a list", instructions="Write the program", subject_name="Python Programming", due=fut, max_marks="10"))
 a1 = one("select * from assignments")
 check("assignment published and students notified", "New assignment: Reverse a list" in titles("anil@x.in"))
@@ -175,7 +175,7 @@ check("student sees only their own marks", "22/25" in t and "18/25" not in t)
 # ---------- doubts ----------
 anil.post("/study/ask", data=dict(subject_name="Python Programming", question="What is slicing exactly?"))
 dd = one("select * from class_doubts")
-check("doubt reaches the teacher's inbox", "What is slicing exactly?" in flashes(rao.get(f"/faculty/class/{c1['id']}/work?tab=doubts")))
+check("doubt reaches the teacher's inbox", "What is slicing exactly?" in flashes(rao.get(f"/faculty/class/{c1['id']}/work?tab=doubts", follow_redirects=True)))
 check("another faculty cannot answer it", devi.post(f"/faculty/doubt/{dd['id']}/answer", data=dict(answer="x")).status_code == 404)
 rao.post(f"/faculty/doubt/{dd['id']}/answer", data=dict(answer="Slicing takes a part: a[1:3]."))
 check("answer reaches the student with a notification", "a[1:3]" in flashes(anil.get("/study")) and "Your teacher answered your doubt" in titles("anil@x.in"))
@@ -184,7 +184,7 @@ check("students can send at most 5 doubts a day", one("select count(*) n from cl
 
 # ---------- insights ----------
 t = flashes(rao.get(f"/faculty/class/{c1['id']}/work?tab=insights"))
-check("insights show class numbers without names by default", "Assignments submitted" in t and "attendance" not in t.lower() and "Anil" not in t)
+check("insights show class numbers without names by default", "Homework sent by students" in t and "attendance" not in t.lower() and "Anil" not in t)
 check("insights open for the teacher only", devi.get(f"/faculty/class/{c1['id']}/work?tab=insights").status_code == 404)
 
 # ---------- question papers ----------
