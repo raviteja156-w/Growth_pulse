@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ n.subject }} · {{ n.topic }} · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2 fade-up" id="nt">
+<a href="{{ url_for('notes_gen') }}" class="acc text-sm nodl">← Notes generator</a>
+<h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ n.topic }}</h1>
+<p class="text-sm text-slate-300">{{ n.subject }}{% if n.course_name %} · {{ n.course_name }}{% endif %} · {{ n.meta.topics }} topic{{ '' if n.meta.topics==1 else 's' }}{% if pages %} · {{ pages }} pages{% endif %}</p>
+<div class="flex gap-2 flex-wrap mt-4 nodl">{% if pdf %}<a class="btn" href="{{ url_for('notes_pdf', lid=n.id) }}">{{ icon('download','w-4 h-4') }} Download PDF</a>{% else %}<button type="button" class="btn" onclick="dlPage('#nt','{{ (n.subject ~ ' notes')|e }}')">{{ icon('download','w-4 h-4') }} Save this page</button>{% endif %}
+<form method="post" action="{{ url_for('notes_save', lid=n.id) }}">{% if saved %}<span class="chip ol">{{ icon('check','w-4 h-4') }} In My notes</span>{% else %}<button class="btn2">{{ icon('plus','w-4 h-4') }} Save to My notes</button>{% endif %}</form></div>
+
+{% if pages %}<section class="mt-5 nodl" aria-label="PDF pages"><div class="flex justify-end mb-2"><button type="button" class="btn2" aria-pressed="false" onclick="var b=document.querySelector('.pdfv'),y=b.scrollTop/b.scrollHeight,z=b.classList.toggle('big');b.scrollTop=y*b.scrollHeight;this.setAttribute('aria-pressed',z);this.textContent=z?'Fit to screen':'Bigger text'">Bigger text</button></div><div class="pdfv" tabindex="0">{% for p in range(pages) %}<img src="{{ url_for('notes_pdf_page', lid=n.id, n=p) }}" alt="Page {{ p+1 }} of {{ pages }}" width="595" height="842" {{ 'loading=lazy' if p > 1 }}>{% endfor %}</div></section>{% endif %}
+
+<details class="mt-5" {{ 'open' if not pages }}><summary class="btn2 cursor-pointer">{{ 'Read as text' if pages else 'Notes' }}</summary>
+{% for i in n.topics %}<section class="g p-4 md:p-5 mt-4"><h2 class="font-semibold text-lg acc">{{ i.name }}</h2>{{ i.notes|ans }}</section>{% endfor %}
+{% if n.qs %}<section class="g p-4 md:p-5 mt-4"><h2 class="font-semibold text-lg">Important exam questions</h2><p class="text-xs text-slate-400">Practice questions written from these notes, not real previous-year papers.</p>
+<ol class="mt-3 space-y-3 list-decimal ml-5">{% for x in n.qs %}<li class="text-sm">{{ x.q }} ({{ x.marks }} marks){% if x.hint %}<p class="text-xs text-slate-300 mt-1">What to include: {{ x.hint }}</p>{% endif %}</li>{% endfor %}</ol></section>{% endif %}</details>
+
+<section class="g p-4 mt-5"><h2 class="font-semibold">Sources</h2>
+{% if n.meta.sources %}<p class="text-sm text-slate-300 mt-1">These notes were written after reading and comparing:</p>
+<ol class="text-sm mt-2 space-y-2 list-decimal ml-5">{% for s in n.meta.sources %}<li><a class="acc underline" target="_blank" rel="noopener noreferrer" href="{{ s.url }}">{{ s.title }}</a>{% if s.by %} <span class="text-slate-400">· {{ s.by }}</span>{% endif %}<span class="block text-xs text-slate-400 break-all">{{ s.url }}</span></li>{% endfor %}</ol>
+{% else %}<p class="text-sm text-slate-300 mt-1">No web page could be read this time, so AI wrote these notes from general subject knowledge.</p>{% endif %}
+<p class="text-xs text-slate-400 mt-3">Written by AI. Check important points with your teacher or textbook.</p></section>
+</div>{% endblock %}

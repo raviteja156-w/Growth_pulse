@@ -223,6 +223,7 @@ def safe_url(u):
         if p.scheme not in ("http", "https") or not p.hostname or "." not in p.hostname or p.hostname.lower() == "localhost": return False
         for ai_ in socket.getaddrinfo(p.hostname, None):
             ip = ipaddress.ip_address(ai_[4][0])
+            if ip.version == 6 and ip in ipaddress.ip_network("64:ff9b::/96"): ip = ipaddress.ip_address(int(ip) & 0xFFFFFFFF)      # NAT64 networks wrap the IPv4 address: judge the real one
             if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast: return False
         return True
     except Exception: return False

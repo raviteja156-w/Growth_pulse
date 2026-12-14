@@ -40,7 +40,7 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 <a href="{{ url_for('new',track='college') }}">{{ icon('cap') }} New exam plan</a>
 <a href="{{ url_for('new',track='personal') }}">{{ icon('rocket') }} Personal growth</a>
 <a class="{{ 'on' if ep in ('study','study_material','study_assignment') }}" href="{{ url_for('study') }}">{{ icon('cap') }} Study centre</a>
-<a class="{{ 'on' if ep in ('notes_gen','notes_view') }}" href="{{ url_for('notes_gen') }}">{{ icon('book') }} Notes generator</a>
+<a class="{{ 'on' if ep in ('notes_gen','notes_view','my_syllabus') }}" href="{{ url_for('notes_gen') }}">{{ icon('book') }} Notes generator</a>
 <a class="{{ 'on' if ep in ('opportunities','opportunity','hub','scholarship_check') }}" href="{{ url_for('opportunities') }}">{{ icon('rocket') }} Jobs &amp; opportunities</a>
 <a class="{{ 'on' if ep in ('practice','practice_set','practice_result') }}" href="{{ url_for('practice') }}">{{ icon('check') }} Practice</a>
 <a class="{{ 'on' if ep in ('class_test','class_test_list') }}" href="{{ url_for('class_test_list') }}">{{ icon('file') }} Class tests</a>

@@ -7,6 +7,7 @@ import faculty_module as fm
 import json
 import notes_generator as ng
 import syllabus as sy
+import unit_notes as un
 import dash
 import notifications as nt
 import os
@@ -231,14 +232,25 @@ ng.configure(q, find_notes, make_notes, aj)
 NOTES_PER_DAY = int(os.getenv("NOTES_PER_DAY", "4"))      # NEW notes a student may have generated per day; notes already in the library are unlimited
 NOTE_LEVEL = {"simple": "Simple", "detailed": "Detailed"}
 
+def notes_left(u): return max(0, NOTES_PER_DAY - ng.generated_today(u["id"]))
+def lib_get(lid):
+    """A library row this student may open. Notes made from somebody's own syllabus copy are private to those who asked for them."""
+    r = ng.get(lid)
+    if not r or not un.may_see(r, me()["id"]): abort(404)
+    return r
+
 def notes_job(jid, req, uid, refresh=False):
     def step(t):
         try: q("update jobs set step=?, beat=localtimestamp where id=?", (t, jid))
         except Exception: pass
     try:
         q("update jobs set status='running', step='Starting…', beat=localtimestamp where id=?", (jid,))
-        lid = ng.generate_full(req, uid, step, redo_unit=refresh or None) if req.get("full") else ng.generate(req, uid, step, refresh=refresh)
+        lid = un.generate(req, uid, step) if req.get("unit_pdf") else ng.generate_full(req, uid, step, redo_unit=refresh or None) if req.get("full") else ng.generate(req, uid, step, refresh=refresh)
+        if req.get("unit_pdf"): ng.save(uid, lid)
         q("update jobs set status='done', ref_id=?, step='Done' where id=?", (lid, jid))
+        if req.get("unit_pdf"):
+            try: nt.notify("Your notes are ready", "%s, unit %d: %s" % (req["subject"], req["unit_no"], req["unit_title"]), kind="account", user_id=uid, link="/notes/%d" % lid, dedupe_key="unitnotes:%d:%d" % (uid, lid))
+            except Exception as e: print("unit notes notify", str(e)[:150])
     except Exception as e:
         print("notes job failed", repr(e)[:300])
         try: q("update jobs set status='error', msg=? where id=?", (str(e) if isinstance(e, ng.Partial) else "The notes could not be written right now (the AI service is busy or unavailable). Please try again in a few minutes.", jid))
@@ -284,7 +296,7 @@ def notes_gen():
     opts = [dict(id=x["key"], name=x["subject_name"], units=x["units"], own=True) for x in syl.values() if x["id"]] + [dict(id=s["id"], name=s["name"], units=s["units"], own=False) for s in mine if s["id"] not in own]
     units = {str(s["id"]): [dict(no=x["no"], title=x["title"]) for x in s["units"]] for s in opts}
     return render_template("notes_gen.html", mine=opts, units=units, saved=ng.saved(u["id"]), popular=ng.popular([s["id"] for s in mine], [x["id"] for x in syl.values() if x["id"]]),
-                           left=max(0, NOTES_PER_DAY - ng.generated_today(u["id"])), per_day=NOTES_PER_DAY, pre_sid=request.args.get("sid", ""),
+                           left=notes_left(u), copies=un.mine(u["id"]), accept=un.fv.DOC_ACCEPT.replace(".xlsx,", ""), max_mb=un.fv.max_mb(), per_day=NOTES_PER_DAY, pre_sid=request.args.get("sid", ""),
                            pre_unit=request.args.get("unit", type=int), levels=NOTE_LEVEL)
 
 @app.route("/notes/job/<int:jid>")
@@ -297,7 +309,7 @@ def notes_wait(jid):
     if j["status"] == "done": return redirect(url_for("notes_view", lid=j["ref_id"], fresh=1))
     if j["status"] == "error": flash(j["msg"], "err"); return redirect(url_for("notes_gen"))
     return render_template("build.html", j=j, status_url=url_for("notes_status", jid=jid), heading="Writing your notes",
-                           hint="Searching up to six sources, comparing them and checking every point takes one to two minutes. This page moves on by itself.")
+                           hint="Verifying a few resources and writing every point takes some minutes, longer for a big unit. You can leave this page; the finished notes will be in My notes.")
 
 @app.route("/notes/job/<int:jid>/status")
 @paid
@@ -322,19 +334,18 @@ def lib_request(r):
 @app.route("/notes/<int:lid>")
 @paid
 def notes_view(lid):
-    r = ng.get(lid)
-    if not r: abort(404)
-    u = me(); n = ng.parsed(r); newer = None
+    r = lib_get(lid); u = me(); n = ng.parsed(r); newer = None
     if r["status"] == "outdated":
         req, _ = lib_request(r); hit = ng.lookup(req["lib_key"]) if req else None
         newer = hit["id"] if hit else None
     can_refresh = r["status"] == "ready" and r["old"] and not r["is_full"]
-    return render_template("notes_lib.html", n=n, saved=ng.is_saved(u["id"], lid), newer=newer, can_refresh=can_refresh, fresh=request.args.get("fresh"), levels=NOTE_LEVEL)
+    if un.is_own(r): return render_template("notes_unit.html", n=n, saved=ng.is_saved(u["id"], lid), pages=un.page_count(r), pdf=un.pdf_ok(n))
+    return render_template("notes_lib.html", pdf=un.pdf_ok(n), n=n, saved=ng.is_saved(u["id"], lid), newer=newer, can_refresh=can_refresh, fresh=request.args.get("fresh"), levels=NOTE_LEVEL)
 
 @app.route("/notes/<int:lid>/save", methods=["POST"])
 @paid
 def notes_save(lid):
-    if not ng.get(lid): abort(404)
+    lib_get(lid)
     if request.form.get("off"): ng.unsave(me()["id"], lid); flash("Removed from My notes.", "ok")
     else: ng.save(me()["id"], lid); flash("Saved to My notes.", "ok")
     return redirect(url_for("notes_view", lid=lid))
@@ -343,8 +354,7 @@ def notes_save(lid):
 @paid
 def notes_refresh_lib(lid):
     """Outdated notes: build the version for the current syllabus. Old notes (7+ days): check the sources again (kept as they are if nothing changed)."""
-    r = ng.get(lid)
-    if not r: abort(404)
+    r = lib_get(lid)
     if r["status"] == "outdated":
         req, err = lib_request(r)
         if err: flash(err, "err"); return redirect(url_for("notes_view", lid=lid))
@@ -361,8 +371,8 @@ def notes_refresh_lib(lid):
 @paid
 def notes_rewrite(lid):
     """Complete-syllabus notes: write one unit again and keep the rest. Counts as one new set for the day."""
-    r = ng.get(lid)
-    if not r or not r["is_full"] or r["status"] != "ready": abort(404)
+    r = lib_get(lid)
+    if un.is_own(r) or not r["is_full"] or r["status"] != "ready": abort(404)
     unit = request.form.get("unit", type=int); req, err = lib_request(r)
     if err: flash(err, "err"); return redirect(url_for("notes_view", lid=lid))
     if req["lib_key"] != r["lib_key"] or unit not in {t["unit"] for t in req["topics"]}: abort(400)
