@@ -11,7 +11,7 @@
 
 <div class="flex gap-2 flex-wrap mt-4 nodl">
 <form method="post" action="{{ url_for('notes_save', lid=n.id) }}">{% if saved %}<input type="hidden" name="off" value="1"><button class="btn2">{{ icon('check','w-4 h-4') }} Saved</button>{% else %}<button class="btn">{{ icon('plus','w-4 h-4') }} Save to My notes</button>{% endif %}</form>
-<button type="button" class="btn2" onclick="dlPage('#nt','{{ (n.subject ~ ' notes')|e }}')">{{ icon('download','w-4 h-4') }} Download PDF</button>
+{% if pdf %}<a class="btn2" href="{{ url_for('notes_pdf', lid=n.id) }}">{{ icon('download','w-4 h-4') }} Download PDF</a>{% else %}<button type="button" class="btn2" onclick="dlPage('#nt','{{ (n.subject ~ ' notes')|e }}')">{{ icon('download','w-4 h-4') }} Save this page</button>{% endif %}
 {% if can_refresh %}<form method="post" action="{{ url_for('notes_refresh_lib', lid=n.id) }}"><button class="btn2">Check sources again</button></form>{% endif %}
 </div>
 

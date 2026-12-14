@@ -143,3 +143,34 @@ No table was added, changed or emptied.
 - Word, PowerPoint and Excel files show their text only, not the layout.
 - What people typed (names, subjects, questions, messages) is not translated. Students and the admin see English.
 - The translations were written by AI. A Telugu and a Hindi speaker should read them once.
+
+# Notes from the student's own syllabus copy (14 December 2026)
+
+## What changed for students
+
+On the Notes generator page a student uploads the syllabus copy once (PDF, Word, text, a clear photo, or pasted text). The units are listed and the student makes notes for **one unit at a time**. A second unit cannot start while the first is being written.
+
+* The page shows what is happening ("Verifying a few resources…", "3 of 8 topics done").
+* The result is a PDF on ruled pages that can be read on the page and downloaded: contents, every topic, important exam questions, sources.
+* The length follows the syllabus. A unit with 8 topics aims at about 8,000 words, roughly 20 to 28 pages. A unit with few topics is shorter.
+* Only sources whose text was really read and used are listed. If none could be read, the notes say so.
+* If the AI service stops, the finished parts are kept for 14 days and the same unit continues from there. A stopped run does not use up the daily limit.
+* The finished notes go to My notes, with a notification.
+
+The older choices on the page (the teacher's syllabus, a typed subject) work as before. Their Download button now also gives a real PDF.
+
+## Privacy
+
+Only the units and topics are kept, never the uploaded file. Another student cannot open the syllabus copy. Another student can open the notes only by asking for the same unit of the same syllabus; then the finished copy is reused without AI.
+
+## Database and dependency
+
+New table `my_syllabi`. The notes use the existing `notes_library` and `notes_parts`. New free library: `reportlab` (makes the PDF).
+
+## Limits
+
+* One unit of 8 topics needs about 17 AI requests. On free AI plans only a limited number of units can be written each day for the whole college. `NOTES_PER_DAY` (default 4 for each student) and the admin's token limit still apply.
+* Notes in Telugu, Hindi or Urdu script are shown as text with "Save this page"; the PDF supports English and maths only.
+* Tests use a faked AI and web search. The quality and length of real notes depend on the AI model.
+
+Code: `unit_notes.py`. Tests: `tests/test_unitnotes.py`.

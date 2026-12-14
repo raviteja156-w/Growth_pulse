@@ -38,7 +38,7 @@ SCHEMA = [
 LEVELS = ("simple", "detailed")
 EXAM = "Semester Exam"
 
-def norm(s): return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+def norm(s): return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip() or re.sub(r"\s+", " ", s or "").strip().lower()      # Telugu or Hindi text has no a-z: keep it as it is
 
 def topic_list(text):
     """Free-typed topics: one per line or comma separated, at most 12."""
@@ -121,13 +121,13 @@ def generate(req, uid, step=lambda t: None, refresh=False):
         old = _q("select * from notes_library where lib_key=?", (req["lib_key"],), one=True)
         if old and old["status"] == "ready" and not refresh:
             return old["id"]
-        step("Searching for professor and university notes (up to 6 sources)…")
+        step("Searching for professor and university notes …")
         sources, raw = _find(req["subject"], req["course_name"], EXAM, req["names"], use_cache=not refresh)
         shash = hashlib.sha1((raw or "").encode()).hexdigest()
         if old and refresh and old["status"] == "ready" and old["source_hash"] == shash:
             _q("update notes_library set updated=localtimestamp where id=?", (old["id"],))      # nothing changed: keep the verified notes
             return old["id"]
-        step("Comparing %d sources and checking every definition and formula…" % len(sources) if sources else "No professor page could be fetched; writing and checking the notes from expert knowledge…")
+        step("Verifying a few resources and checking every definition and formula…" if sources else "No professor page could be fetched; writing and checking the notes from expert knowledge…")
         topics = [dict(name=n, importance=3) for n in req["names"]]
         notes, meta, _raw = _make(req["subject"], req["course_name"], EXAM, topics, found=(sources, raw), level=req["level"])
         qs = []

@@ -5,6 +5,7 @@ import analytics as an
 import faculty_module as fm
 import file_vault as fv
 import syllabus as sy
+import unit_notes as un
 import practice_sets as ps
 import class_tests as ct
 import semester as se
@@ -178,7 +179,7 @@ SCHEMA.extend(ac.SCHEMA)      # departments, programmes, subjects, units + class
 SCHEMA.extend(nt.SCHEMA)      # notification tables (one row per announcement, not per student)
 SCHEMA.extend(ng.SCHEMA)      # shared notes library + bookmarks (after subjects: it references them)
 SCHEMA.extend(sm.SCHEMA); SCHEMA.extend(fm.SCHEMA); SCHEMA.extend(op.SCHEMA)      # files, then faculty materials / assignments / attendance / marks
-SCHEMA.extend(fv.SCHEMA); SCHEMA.extend(identity.SCHEMA); SCHEMA.extend(sy.SCHEMA); SCHEMA.extend(ps.SCHEMA); SCHEMA.extend(ct.SCHEMA); SCHEMA.extend(se.SCHEMA)      # identity cards (permanent) + 24-hour files, identity status + authenticator
+SCHEMA.extend(fv.SCHEMA); SCHEMA.extend(identity.SCHEMA); SCHEMA.extend(sy.SCHEMA); SCHEMA.extend(un.SCHEMA); SCHEMA.extend(ps.SCHEMA); SCHEMA.extend(ct.SCHEMA); SCHEMA.extend(se.SCHEMA)      # identity cards (permanent) + 24-hour files, identity status + authenticator
 SCHEMA.extend(an.SCHEMA)      # Phase 10: outside-service failure counts + sign-up date
 # ---- Phase 9: indexes for the per-student / per-class lookups that grow with 4,000 students (after every table exists) ----
 SCHEMA.extend([

@@ -22,7 +22,7 @@ SCHEMA = [
 MAX_UNITS, MAX_TOPICS = 20, 60
 
 def clean(s, n=200): return re.sub(r"\s+", " ", str(s or "")).strip()[:n]
-def norm(s): return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+def norm(s): return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip() or re.sub(r"\s+", " ", s or "").strip().lower()      # Telugu or Hindi text has no a-z: keep it as it is
 
 # ---------------- text -> units ----------------
 HEAD = re.compile(r"^\W*(?:unit|module|chapter|block)\s*[-–—:.#]?\s*(\d{1,2}|[ivxl]{1,6})\b\s*[-–—:.)]*\s*(.*)$", re.I)

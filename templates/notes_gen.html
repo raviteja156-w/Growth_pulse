@@ -1,9 +1,20 @@
-{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Notes generator · GrowthPulse{% endblock %}{% block c %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_upload.html" import upbox %}{% block t %}Notes generator · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-2xl mx-auto mt-2 fade-up">
 <div class="hero hero-note"><div class="min-w-0 relative z-10"><h1 class="text-[1.7rem] font-semibold leading-tight">Notes generator</h1>
-<p class="text-sm text-slate-300">Choose a subject for notes on the complete syllabus your teacher uploaded, every unit and every topic. Notes another student already made open instantly.</p></div><img src="{{ url_for('static',filename='img/notes.svg') }}" alt="" width="400" height="260" class="hero-img"></div>
+<p class="text-sm text-slate-300">Upload your syllabus copy and get complete PDF notes for a unit, or use the syllabus your teacher uploaded.</p></div><img src="{{ url_for('static',filename='img/notes.svg') }}" alt="" width="400" height="260" class="hero-img"></div>
 
-<form method="post" class="g p-5 mt-4 space-y-3" id="nf">
+<section class="g p-5 mt-4" id="upload"><h2 class="font-semibold text-lg">Upload your syllabus copy</h2>
+<p class="text-sm text-slate-300 mt-1">Get long, complete notes as a PDF, written topic by topic like a good student's notebook. Upload the syllabus once, then choose one unit at a time.</p>
+{% if copies %}<div class="mt-3 space-y-2">{% for s in copies %}<a href="{{ url_for('my_syllabus', sid=s.id) }}" class="tile !min-h-0 !p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ s.subject_name }}</span><span class="block text-xs text-slate-400">{{ s.units|length }} unit{{ '' if s.units|length==1 else 's' }}. Choose a unit</span></span>{{ icon('arrow','w-4 h-4') }}</a>{% endfor %}</div>{% endif %}
+<details class="mt-3" {{ 'open' if not copies }}><summary class="text-sm acc cursor-pointer {{ 'hidden' if not copies }}">Upload another syllabus</summary>
+<form method="post" action="{{ url_for('my_syllabus_new') }}" enctype="multipart/form-data" class="upform space-y-3 mt-3" data-work="Reading your syllabus…">
+<input class="in" name="subject" maxlength="100" required placeholder="Subject, e.g. Financial Accounting" aria-label="Subject">
+{{ upbox('file', accept, 'Choose your syllabus copy', temp=False, max_mb=max_mb, hint='PDF, Word, text or a clear photo, up to %d MB. Only the units and topics are kept, not your file.'|format(max_mb)) }}
+<details><summary class="text-sm text-slate-300 cursor-pointer">Or paste the syllabus</summary><textarea class="in mt-2" name="text" rows="6" maxlength="70000" aria-label="Syllabus text" placeholder="Unit 1: Introduction&#10;Meaning, objectives, types"></textarea></details>
+<button class="btn w-full">Read my syllabus</button></form></details></section>
+
+<h2 class="font-semibold mt-7">Notes from your college syllabus</h2>
+<form method="post" class="g p-5 mt-2 space-y-3" id="nf">
 {% if mine %}
 <label class="block text-sm text-slate-300">Subject
 <select class="in mt-1" name="sid" id="sid" onchange="fillUnits()">{% for s in mine %}<option value="{{ s.id }}" {{ 'selected' if s.id|string==pre_sid }}>{{ s.name }}{{ ' (teacher\'s syllabus)' if s.own }}</option>{% endfor %}<option value="">Another subject (type it)</option></select></label>
