@@ -7,7 +7,7 @@ os.environ.update(SECRET_KEY="x" * 40, ADMIN_USER="adm", ADMIN_PASS="a-long-admi
 from gptest import SECRET, admin_in
 os.environ.update(ADMIN_PATH="adminlogin", ADMIN_TOTP_SECRET=SECRET); os.environ.pop("GROQ_API_KEY", None)
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # project folder
-import app as A
+import app as A, core, re
 A.app.config.update(TESTING=True, CSRF_OFF=True)
 passed = 0
 def check(name, cond):
@@ -83,6 +83,23 @@ check("all new indexes exist", need <= idx)
 A.q("analyze users")
 plan = "\n".join(r["QUERY PLAN"] for r in A.q("explain select id from users order by last_seen desc nulls last, id desc limit 50 offset 100"))
 check("the user page query uses the new index (no full sort)", "i_users_seen" in plan and "Sort" not in plan.split("\n")[1])
+
+# ---------- database connections: kept for the next query, and replaced when the database drops them ----------
+import psycopg2, threading
+made = []; real = psycopg2.connect
+psycopg2.connect = lambda *a, **k: (made.append(1), real(*a, **k))[1]
+def burst(n=300):
+    ts = [threading.Thread(target=lambda: [A.q("select 1") for _ in range(n // 20)]) for _ in range(20)]; [t.start() for t in ts]; [t.join() for t in ts]
+burst(); check(f"300 queries from 20 threads open at most {core.DB_POOL} connections ({len(made)})", len(made) <= core.DB_POOL)
+made.clear(); burst(); check(f"the next 300 queries reuse them ({len(made)} new)", len(made) <= core.DB_POOL - 1)
+c = real(user="postgres", host=re.search(r"@([^:/]+)", os.environ["DATABASE_URL"]).group(1), dsn=os.environ["DATABASE_URL"]); c.autocommit = True
+c.cursor().execute("select pg_terminate_backend(pid) from pg_stat_activity where datname=current_database() and pid<>pg_backend_pid()"); c.close(); time.sleep(.2)
+check("after the database dropped every connection the next page still works", one("select 1 as x")["x"] == 1)
+before = one("select count(*) n from users")["n"]
+try: A.q("insert into users(name,email) values('a','dup@x.in'),('b','dup@x.in')")
+except psycopg2.IntegrityError: pass
+check("a failed statement saves nothing and the connection stays usable", one("select count(*) n from users")["n"] == before)
+psycopg2.connect = real
 
 # ---------- faculty and student pages at this size ----------
 fid = one("select id from users where email='fac1@gdc.in'")["id"]

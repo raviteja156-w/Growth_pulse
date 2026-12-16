@@ -1,6 +1,6 @@
 # GrowthPulse tests
 
-12 suites, about 510 checks. They run the real app against a **local, throw-away** Postgres database.
+22 suites, more than 900 checks. They run the real app against a **local, throw-away** Postgres database.
 AI providers, email, job APIs and Supabase Storage are replaced by stand-ins, so the tests cost nothing and never call outside services.
 
 > **The tests delete all data in their database.** They refuse to run unless the database is on `localhost`.
@@ -41,7 +41,9 @@ Run some suites only: `python tests/run_all.py flows security`. Each prints `PAS
 | `test_opps` | opportunities, scholarships, practice, tracker |
 | `test_jobs_admin` | job finder, admin secret link + two-factor, fresh-start reset |
 | `test_scale` | 4,500 students: admin search and paging, indexes, page speed, prebuilt CSS |
+| `test_paysec` | payments (UTR, copied screenshots, double clicks), payment details, admin sign-ins, code guessing, scripts hidden in names |
+| `test_api` | every address with every role, hostile input, other people's records, broken files, error pages, /healthz |
 | `test_analytics` | admin analytics, outside-service failure counts, secrets masked, privacy |
 
 `gptest.py` is a shared helper (admin sign-in with a fixed test authenticator secret).
-For a load test against the real site, use `loadtest.py` in the project folder (see SCALING.md).
+For a load test on your own computer use `loadtest.py` in the project folder (see SCALING.md).

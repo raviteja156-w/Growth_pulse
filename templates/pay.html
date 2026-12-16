@@ -20,13 +20,15 @@
 {% if not pending %}
 <section class="g p-5 mt-4">
 <h2 class="font-semibold text-lg">{{ 'Renew for next month' if active else 'Pay ₹%d for one month'|format(price) }}</h2>
-<ol class="text-sm text-slate-300 mt-2 space-y-1.5 list-decimal pl-5"><li>Scan the QR and pay <b class="text-white">₹{{ price }}</b>.</li><li>Upload the payment screenshot below.</li><li>The admin approves it and 30 days are added{{ ' after your current month' if active }}.</li></ol>
+<ol class="text-sm text-slate-300 mt-2 space-y-1.5 list-decimal pl-5"><li>Scan the QR and pay <b class="text-white">₹{{ price }}</b>.</li><li>Type the 12-digit UTR number and upload the payment screenshot below.</li><li>The admin approves it and 30 days are added{{ ' after your current month' if active }}.</li></ol>
 <img src="{{ url_for('pay_qr') if cfg.has_qr else url_for('static',filename='qr.png') }}" onerror="this.onerror=null;this.src='{{ url_for('static',filename='qr.svg') }}'" class="w-52 mx-auto rounded-2xl bg-white p-2 mt-4" alt="Payment QR">
 {% if cfg.name or cfg.phone or cfg.upi %}<div class="g2 p-3 mt-4 text-sm space-y-1.5">
 {% if cfg.name %}<div class="flex justify-between gap-2"><span class="text-slate-400">Pay to</span><b>{{ cfg.name }}</b></div>{% endif %}
-{% if cfg.phone %}<div class="flex justify-between gap-2"><span class="text-slate-400">PhonePe</span><span><b>{{ cfg.phone }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.phone|e }}');this.textContent='Copied'">Copy</button></span></div>{% endif %}
-{% if cfg.upi %}<div class="flex justify-between gap-2"><span class="text-slate-400">UPI ID</span><span><b>{{ cfg.upi }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText('{{ cfg.upi|e }}');this.textContent='Copied'">Copy</button></span></div>{% endif %}
+{% if cfg.phone %}<div class="flex justify-between gap-2"><span class="text-slate-400">PhonePe</span><span><b>{{ cfg.phone }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText({{ (cfg.phone)|tojson|forceescape }});this.textContent='Copied'">Copy</button></span></div>{% endif %}
+{% if cfg.upi %}<div class="flex justify-between gap-2"><span class="text-slate-400">UPI ID</span><span><b>{{ cfg.upi }}</b> <button type="button" class="acc text-xs ml-1" onclick="navigator.clipboard&&navigator.clipboard.writeText({{ (cfg.upi)|tojson|forceescape }});this.textContent='Copied'">Copy</button></span></div>{% endif %}
 <div class="flex justify-between gap-2"><span class="text-slate-400">Amount</span><b class="acc">₹{{ price }}</b></div></div>{% endif %}
-<form method="post" enctype="multipart/form-data" class="mt-4 space-y-3"><input class="in" type="file" name="shot" accept="image/*" required><button class="btn w-full">Submit screenshot</button></form>
-<p class="text-xs text-slate-400 mt-3">Your screenshot is used only to verify the payment and is deleted automatically 24 hours after the admin decides.</p></section>
+<form method="post" enctype="multipart/form-data" class="mt-4 space-y-3"><label class="block text-sm text-slate-300">UTR number (12 digits)<input class="in mt-1" name="utr" inputmode="numeric" autocomplete="off" pattern="[0-9 ]{12,18}" maxlength="18" placeholder="e.g. 4021 3456 7890" title="The 12-digit UTR or UPI reference number from your payment app" required></label>
+<p class="text-xs text-slate-400">Open this payment in the history of PhonePe, Google Pay or Paytm. The number is called "UTR" or "UPI transaction ID" and has 12 digits.</p>
+<label class="block text-sm text-slate-300">Payment screenshot<input class="in mt-1" type="file" name="shot" accept="image/*" required></label><button class="btn w-full">Submit payment</button></form>
+<p class="text-xs text-slate-400 mt-3">Your screenshot is used only to verify the payment and is deleted automatically 24 hours after the admin decides. Never share your UPI PIN or an OTP with anyone; GrowthPulse never asks for them.</p></section>
 {% endif %}{% endif %}</div>{% endblock %}

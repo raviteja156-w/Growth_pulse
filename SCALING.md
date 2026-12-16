@@ -34,6 +34,8 @@ faculty dashboard 17 ms, student pages 11–24 ms. On Render + Supabase add the 
 | `NOTES_PER_DAY` | 4 | 3–4 | New AI notes a student can generate per day. Shared notes in the library are reused for free. |
 | `FACULTY_AI_PER_DAY` | 20 | 20 | AI actions per faculty member per day. |
 | `BUILD_WORKERS` | 3 | 3 | Study plans built at the same time. |
+| `DB_IDLE_SECONDS` | 60 | 60 | Connections nobody needed for this long are closed. |
+| `GUEST_POSTS_PER_MIN` | 1200 | 1200 | Sign-in and sign-up requests per minute from one network address (the whole college Wi-Fi is one address). |
 | `HASH_CONCURRENCY` | 2 | 2 | Password checks at the same time (they are slow on purpose; this stops a login rush using all the CPU). |
 | `MAX_DEVICES` | 2 | 2 | Devices per account. |
 | `FILE_MAX_MB` | 15 | 10–15 | Largest upload. Lower it if Storage is filling up. |
@@ -86,7 +88,7 @@ Commit the new `static/tw.css`. Render needs no Node.js.
 1. `DATABASE_URL` is the Supabase Session pooler string.
 2. `ADMIN_PATH` set, admin 2FA set up (see README).
 3. At least two AI providers in Admin → AI models.
-4. Load test with the real site and a real class code, starting small:
-   `python loadtest.py --base https://<your-site> --code <CLASSCODE> --users 20 --seconds 60`, then 50, then 100.
-   Afterwards remove the test accounts: Admin → "Remove unpaid students and unverified faculty".
-5. After the first busy day, check Admin → Security (failed logins, errors) and Supabase → Storage (space used).
+4. Load test on your own computer (`pip install waitress aiohttp`, local Postgres): `python loadtest.py --users 200`, then 400.
+   `--db-ms 20` adds 20 ms to every database call, like a database in another region. It never touches the live site.
+5. Render and Supabase are in the SAME region. This matters more than anything else on this list: every page asks the database 3 to 22 times.
+6. After the first busy day, check Admin → Security (failed logins, errors) and Supabase → Storage (space used).

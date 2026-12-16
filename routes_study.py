@@ -197,7 +197,7 @@ def new(track):
         if act: flash("Your plan is already being built. Showing its progress.", "ok"); return redirect(url_for("build_wait", jid=act["id"]))
         qmode = "questions" if (track == "college" and f.get("qmode") == "questions") else "syllabus"
         exam = f.get("exam", "Semester Exam") if track == "college" else "Personal Growth"
-        days = max(1, min(int(f.get("days") or 7), 120))
+        days = max(1, min(f.get("days", type=int) or 7, 120))
         src = "\n".join(text_from(x) for x in request.files.getlist("files")) + "\n" + f.get("topics", "")
         papers = "\n".join(text_from(x) for x in request.files.getlist("papers"))
         title = f.get("title") or u["goal"]

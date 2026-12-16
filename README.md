@@ -179,7 +179,7 @@ Not stored: the original uploaded syllabus files (only their text is kept) and h
   - All AI calls share one limiter and wait/retry when Groq says "too many requests"; if it is very busy users see a friendly message.
   - Professor-notes searches are cached 14 days per subject, so a whole class costs one search.
   - Database connections wait for a free slot, password hashing is limited so memory does not run out, static files are cached by browsers.
-  - Run `python loadtest.py --base https://YOUR-SITE --code CLASSCODE --users 100` to test.
+  - Run `python loadtest.py --users 200` to test. It uses a throw-away database on your own computer, never the live site (see SCALING.md).
 - **Render settings** (Start Command): `gunicorn app:app --timeout 300 --workers 1 --threads 32`. Use ONE worker (background jobs live in it). Use Supabase's **transaction pooler** connection string (port 6543) for `DATABASE_URL` when you expect many users.
 
 

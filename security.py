@@ -93,7 +93,7 @@ def safe_back(default):
     return default
 
 # ---------------- 3. audit log ----------------
-SECRET_KEYS = re.compile(r"^(p|pw|new|current|confirm|_csrf)$|pass|secret|api_?key", re.I)
+SECRET_KEYS = re.compile(r"^(p|pw|new|current|confirm|code|_csrf)$|pass|secret|api_?key", re.I)
 
 def audit(action, target="", detail="", actor=None, role=None):
     """One row per important admin / faculty / account action. Never stores passwords or file contents."""
@@ -111,13 +111,14 @@ def audit(action, target="", detail="", actor=None, role=None):
     except Exception as e: print("audit error", str(e)[:150])
 
 AUDIT_EP_PREFIX = ("admin", "faculty_")
+AUDIT_EP_SKIP = {"adminlogin", "admin_act", "admin_settings"}      # these write their own, more exact line
 AUDIT_EP = {"change_password", "device_remove", "join_class", "pay", "profile", "adminlogout"}
 
 def _auto_audit(resp):
     """Every successful POST by admin or faculty (and a few account actions) is written to the audit log automatically."""
     ep = request.endpoint or ""
     if request.method != "POST" or resp.status_code >= 400: return
-    if not (ep.startswith(AUDIT_EP_PREFIX) or ep in AUDIT_EP) or ep == "adminlogin": return
+    if not (ep.startswith(AUDIT_EP_PREFIX) or ep in AUDIT_EP) or ep in AUDIT_EP_SKIP: return
     form = {k: (v[:80] if isinstance(v, str) else "") for k, v in request.form.items() if not SECRET_KEYS.search(k)}
     target = ",".join("%s=%s" % kv for kv in (request.view_args or {}).items())
     audit(ep, target, form or "")
@@ -143,8 +144,10 @@ def install(app, q):
         h.setdefault("X-Frame-Options", "SAMEORIGIN")
         h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         h.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=(), payment=()")
-        # inline scripts and the Tailwind CDN still run; this blocks plugins, <base> hijacking, foreign form targets and framing by other sites
-        h.setdefault("Content-Security-Policy", "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
+        # the pages' own inline scripts still run; scripts, frames and data transfers from or to any other site are blocked (only Google Fonts is allowed)
+        h.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                     "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; "
+                     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
         if request.is_secure: h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         ctype = resp.mimetype or ""
         if ctype == "text/html" and (session.get("uid") or session.get("admin")):

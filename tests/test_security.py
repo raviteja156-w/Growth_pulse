@@ -112,9 +112,9 @@ r = post(stu, "/profile", dict(name="Vic", phone="9555555555", profession="", go
 check("profile cannot take another student's phone number", A.q("select phone from users where id=?", (vic,), one=True)["phone"] == "9444444444")
 A.q("update users set pay_status='none', access='' where id=?", (vic,))
 fake = io.BytesIO(b"<script>alert(1)</script>")
-post(stu, "/pay", {"shot": (fake, "evil.png")}, content_type="multipart/form-data")
+post(stu, "/pay", {"shot": (fake, "evil.png"), "utr": "400000000001"}, content_type="multipart/form-data")
 check("a non-image renamed to .png is not stored", A.q("select count(*) n from payments where user_id=?", (vic,), one=True)["n"] == 0)
-post(stu, "/pay", {"shot": (png(), "ok.png")}, content_type="multipart/form-data")
+post(stu, "/pay", {"shot": (png(), "ok.png"), "utr": "400000000002"}, content_type="multipart/form-data")
 check("a real screenshot is stored", A.q("select count(*) n from payments where user_id=?", (vic,), one=True)["n"] == 1)
 
 # ---------- 8. rate limits ----------

@@ -174,3 +174,35 @@ New table `my_syllabi`. The notes use the existing `notes_library` and `notes_pa
 * Tests use a faked AI and web search. The quality and length of real notes depend on the AI model.
 
 Code: `unit_notes.py`. Tests: `tests/test_unitnotes.py`.
+
+---
+
+# Production check: payments, admin access, speed (16 December 2026)
+
+## Payments
+
+* The student types the 12-digit UTR of the payment next to the screenshot. One UTR can be approved only once, enforced by the database.
+* The admin sees amount and UTR, and a warning when the same UTR or the same screenshot was sent before.
+* Approving is one database step: several clicks at once add one month, not several. One waiting payment per student.
+* Payment name, number, UPI ID and QR change only with a fresh authenticator code. Old and new values go to the audit log.
+* "Remove access" also ends the paid time.
+
+A screenshot proves nothing by itself. The admin must still look for the amount and UTR in the bank or UPI app before approving.
+
+## Admin access
+
+* Admin sign-ins are stored on the server: log out really ends them, they end after 60 minutes without use (`ADMIN_IDLE_MIN`), after 8 hours (`ADMIN_HOURS`), and when `ADMIN_PASS` changes. Admin > Security lists them and can log out all others.
+* Wrong admin codes are counted over all networks together (10 an hour).
+* Optional: `ADMIN_ALERT_EMAIL` gets an email for each admin sign-in, changed payment details and Fresh start.
+* Fixed: a name with code in it could run in the admin's browser through the Suspend / Delete buttons.
+
+## Speed
+
+* Fixed: only one database connection was kept, so a busy site reconnected for almost every query. 200 people signing in within 30 seconds: before, 182 of 200 sign-ins failed; now 0 errors.
+* Each query needs one trip to the database instead of two.
+
+## Also
+
+Friendly pages for errors, `/healthz` for uptime checkers, crashes on odd input fixed, stricter browser rules (no scripts or data transfer to other sites), limits that fit a whole college on one Wi-Fi address, exact package versions.
+
+New columns `payments.utr`, `payments.img_hash`; new table `admin_sessions`. Nothing was removed from the database.

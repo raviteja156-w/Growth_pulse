@@ -9,6 +9,11 @@
 {% if rls.off %}<div class="g p-4 mt-3 text-sm border-rose-400">These tables do not have Row Level Security yet: <b>{{ rls.off|join(', ') }}</b>. They were probably created outside the app. The server log line "DB LOCKDOWN" says why.</div>{% endif %}
 {% if rls.error %}<div class="g p-4 mt-3 text-sm border-rose-400">Could not read the database security state: {{ rls.error }}</div>{% endif %}
 
+<section class="g p-4 mt-4"><div class="flex items-center justify-between gap-2 flex-wrap"><h2 class="font-semibold">Admin sign-ins open now</h2>
+{% if sessions|length > 1 %}<form method="post" action="{{ url_for('admin_sessions_end') }}" onsubmit="return confirm('Log out the admin on every other device?')"><button class="btn2 text-sm">Log out all others</button></form>{% endif %}</div>
+<ul class="text-sm mt-2 space-y-1.5">{% for s_ in sessions %}<li class="flex justify-between gap-3 flex-wrap"><span>{{ s_.device }} · {{ s_.ip }}{% if s_.mine %} <b class="acc">this device</b>{% endif %}</span><span class="text-slate-400 text-xs">signed in {{ s_.created.strftime('%d %b %H:%M') }} · last used {{ s_.last_seen.strftime('%H:%M') }}</span></li>{% endfor %}</ul>
+<p class="text-xs text-slate-400 mt-2">An admin sign-in ends after {{ idle }} minutes without use, after {{ hours }} hours in any case, and at once when the admin password changes.</p></section>
+
 <form class="flex gap-2 mt-5 flex-wrap" method="get"><input class="in !w-auto flex-1 min-w-[12rem]" name="s" value="{{ s }}" placeholder="Search action, person or target"><button class="btn2">Search</button></form>
 <div class="g mt-3 overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-slate-400 text-xs"><th class="p-3">When</th><th class="p-3">Who</th><th class="p-3">Action</th><th class="p-3">Target</th><th class="p-3">Details</th><th class="p-3">IP</th></tr></thead>
 <tbody>{% for r in rows %}<tr class="border-t border-slate-700/60 align-top"><td class="p-3 whitespace-nowrap text-slate-300">{{ r.at.strftime('%d %b %H:%M') }}</td><td class="p-3">{{ r.actor }}<div class="text-xs text-slate-400">{{ r.role }}</div></td>
