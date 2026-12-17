@@ -28,7 +28,7 @@
 <form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='tier') }}"><select name="tier" class="g px-2 py-1 text-xs bg-transparent" onchange="this.form.submit()" title="Move to another tier">{% for t in tiers %}<option value="{{ t }}" {{ 'selected' if t==m.tier }} class="text-slate-900">{{ t }}</option>{% endfor %}</select></form>
 <form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='toggle') }}"><button class="g px-3 py-1 text-xs">{{ 'Switch off' if m.enabled else 'Switch on' }}</button></form>
 {% if m.cooling or not m.available or m.last_error %}<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='reset') }}"><button class="g px-3 py-1 text-xs">Reset</button></form>{% endif %}
-<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='delete') }}" onsubmit="return confirm('Remove {{ m.model }} from the list?')"><button class="g px-3 py-1 text-xs border-rose-400">✕</button></form></div></div>
+<form method="post" action="{{ url_for('admin_ai_model',mid=m.id,act='delete') }}" onsubmit="return confirm({{ ('Remove ' ~ m.model ~ ' from the list?')|tojson|forceescape }})"><button class="g px-3 py-1 text-xs border-rose-400">✕</button></form></div></div>
 {% else %}<p class="text-xs text-slate-400">No model in this tier.</p>{% endfor %}</div>{% endfor %}
 
 <form method="post" action="{{ url_for('admin_ai_add') }}" class="g p-4 mt-4 grid md:grid-cols-5 gap-2 items-end">

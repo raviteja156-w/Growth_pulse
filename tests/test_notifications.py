@@ -4,7 +4,7 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql://p
 if not __import__("re").search(r"@(localhost|127\.0\.0\.1)(:\d+)?/", os.environ["DATABASE_URL"]):
     sys.exit("Refusing to run: these tests DELETE data. TEST_DATABASE_URL must be a local test database (localhost).")
 os.environ.update(SECRET_KEY="x" * 40, ADMIN_USER="adm", ADMIN_PASS="a-long-admin-pass"); os.environ.pop("GROQ_API_KEY", None)
-os.environ.update(ADMIN_PATH="adminlogin", ADMIN_TOTP_SECRET="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from gptest import admin_in
+os.environ.update(ADMIN_PATH="adminlogin", ADMIN_TOTP_SECRET="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from gptest import admin_in, pay_form
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # project folder
 import app as A, notifications as N
 A.app.config.update(TESTING=True, CSRF_OFF=True)
@@ -114,7 +114,7 @@ from PIL import Image
 def png():
     b = io.BytesIO(); Image.new("RGB", (20, 20), "white").save(b, "PNG"); b.seek(0); return b
 A.q("update users set pay_status='none', access='' where email='chitra@x.in'")
-chitra = stu["Chitra"]; chitra.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data")
+chitra = stu["Chitra"]; chitra.post("/pay", data=pay_form(), content_type="multipart/form-data")
 pid = A.q("select id from payments where user_id=?", (user("chitra@x.in")["id"],), one=True)["id"]
 adm.post(f"/admin/{pid}/approve"); adm.post(f"/admin/{pid}/approve")
 check("approved payment notifies the student once", A.q("select count(*) n from notifications where user_id=? and kind='payment'", (user("chitra@x.in")["id"],), one=True)["n"] == 1)

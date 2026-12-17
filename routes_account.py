@@ -1,5 +1,7 @@
 """Public pages, register/login/logout, password, devices, payment, profile and the notification centre.
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
+import hashlib, hmac, os
+import security as sec
 import i18n
 import io
 import notifications as nt
@@ -28,6 +30,11 @@ def bot():
     qn = str(j.get("q", "")).strip()[:500]
     if not qn: return jsonify(answer="Please type a question."), 400
     key = session.get("uid") or request.remote_addr; now = time.time()
+    for k in [k for k, v in list(_bot_hits.items()) if not v or now - v[-1] > 60]: _bot_hits.pop(k, None)
+    if not session.get("uid"):      # visitors without an account share an hourly allowance per network, so nobody can use up the students' AI limit
+        gk = "botguest|" + client_ip()
+        if throttled(gk, 60, 3600): return jsonify(answer="Please log in to keep chatting."), 429
+        note_fail(gk)
     hits = [t for t in _bot_hits.get(key, []) if now - t < 60]
     if len(hits) >= 12: return jsonify(answer=i18n.tm("You are asking very fast. Please wait a minute and try again.")), 429
     hits.append(now); _bot_hits[key] = hits
@@ -97,21 +104,76 @@ def register():
             flash(f"Account created. You are now in {cls['course']}. " + ("Your identity card is being checked." if card else "Welcome aboard!"), "ok")
             return resp or redirect(url_for("login"))
         flash(err, "err")
+    if request.method == "GET" and not request.args.get("code") and request.args.get("from") != "gdc":      # first question: GDC Khairatabad or outside?
+        return render_template("auth.html", mode="choose", target="register")
     return render_template("auth.html", mode="register", f=f, code=request.args.get("code", ""))
 
+# ---------- students from outside GDC Khairatabad ----------
+_VD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+       [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]]
+_VP = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],
+       [4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]]
+def aadhaar_ok(n):
+    """12 digits, not starting with 0 or 1, and the Verhoeff check digit that every real Aadhaar number has."""
+    if not re.fullmatch(r"[2-9]\d{11}", n): return False
+    c = 0
+    for i, d in enumerate(reversed(n)): c = _VD[c][_VP[i % 8][int(d)]]
+    return c == 0
+def aadhaar_hash(n):
+    """The number itself is never stored: a keyed hash only, to stop one person opening several accounts."""
+    key = (os.getenv("AADHAAR_KEY") or app.secret_key).encode()
+    return hmac.new(key, b"aadhaar|" + n.encode(), hashlib.sha256).hexdigest()
+
+@app.route("/register/outside", methods=["GET", "POST"])
+def register_outside():
+    """Sign-up for students who do not study at GDC Khairatabad: no class code and no college card. They get personal growth only."""
+    f = request.form
+    if request.method == "POST":
+        name = re.sub(r"\s+", " ", f.get("name", "")).strip()[:80]; email = f.get("email", "").strip().lower(); phone = re.sub(r"[\s\-()]", "", f.get("phone", "")).removeprefix("+91")
+        login = f.get("login_name", "").strip().lower(); aad = re.sub(r"[\s-]", "", f.get("aadhaar", "")); pw = f.get("password", ""); pw2 = f.get("confirm", "")
+        key = "oreg|" + client_ip()
+        err = ("Please fill in every field." if not (name and email and phone and login and aad and pw) else
+               "Too many sign-ups from this network. Please try again later." if throttled(key, 30, 3600) else
+               "Please enter a valid email." if not EMAIL_RE.match(email) else
+               "Please enter a valid 10-digit mobile number." if not re.fullmatch(r"[6-9]\d{9}", phone) else
+               "Login name: 4 to 30 letters, numbers, dots or underscores, starting with a letter." if not re.fullmatch(r"[a-z][a-z0-9._]{3,29}", login) else
+               "That is not a valid Aadhaar number. Check the 12 digits on your card." if not aadhaar_ok(aad) else
+               "Please tick the box to agree to the Aadhaar check." if not f.get("consent") else
+               "Password must be at least 8 characters." if len(pw) < 8 else
+               "The two passwords do not match." if pw != pw2 else
+               "That login name is taken. Please choose another." if q("select 1 from users where lower(login_name)=?", (login,), one=True) else
+               "This mobile number already has a student account. Please log in." if q("select 1 from users where phone=? and coalesce(role,'student')='student'", (phone,), one=True) else
+               "An account with this Aadhaar number already exists. Please log in to it." if q("select 1 from users where aadhaar_hash=?", (aadhaar_hash(aad),), one=True) else None)
+        if not err:
+            note_fail(key)
+            try:
+                uid = q("insert into users(name,email,phone,pw,role,origin,login_name,aadhaar_last4,aadhaar_hash) values(?,?,?,?,'student','outside',?,?,?)",
+                        (name, email, phone, make_pw(pw), login, aad[-4:], aadhaar_hash(aad)), rid=True)
+            except psycopg2.IntegrityError:
+                flash("This email, login name or Aadhaar number is already registered. Please log in.", "err"); return redirect(url_for("login", **{"from": "outside"}))
+            sec.audit("outside_signup", "user #%d" % uid, actor=name, role="student")
+            try: nt.notify("Welcome to GrowthPulse", "Build a personal growth plan, ask the study assistant anything, and use exam mode before your exams.", kind="account", user_id=uid, link="/dashboard", dedupe_key=f"welcome:{uid}")
+            except Exception as e: print("notify welcome", str(e)[:120])
+            resp = login_user(q("select * from users where id=?", (uid,), one=True), url_for("dashboard"))
+            flash("Account created. Next, set up Google Authenticator: you will need its code at every login.", "ok")
+            return resp or redirect(url_for("login", **{"from": "outside"}))
+        flash(err, "err")
+    return render_template("auth.html", mode="oregister", f=f)
+
 def do_login(kind):
-    mode = "flogin" if kind == "faculty" else "login"
+    mode = "flogin" if kind == "faculty" else "ologin" if request.args.get("from") == "outside" else "login"
     if request.method == "POST":
         ident = request.form.get("email", "").strip(); pw = request.form.get("password", "")
-        key = client_ip() + "|" + ident.lower()
-        if throttled(key):
+        key = client_ip() + "|" + ident.lower(); nk = "net|" + client_ip()
+        if throttled(key) or throttled(nk, 150, 600):      # the second limit stops one network from trying one password on many accounts
             flash("Too many wrong attempts. Please wait 10 minutes and try again.", "err"); return render_template("auth.html", mode=mode)
         if "@" in ident: row = q("select * from users where email=?", (ident.lower(),), one=True); cands = [row] if row else []
         elif kind == "faculty" and ident: cands = q("select * from users where role='faculty' and lower(name)=?", (ident.lower(),))
+        elif ident: cands = q("select * from users where coalesce(role,'student')='student' and (lower(login_name)=? or (origin='outside' and phone=?))", (ident.lower(), re.sub(r"\D", "", ident)[-10:]))      # outside students: login name or mobile
         else: cands = []
         u = next((x for x in cands if chk_pw(x["pw"], pw)), None)
         if not u:
-            note_fail(key); flash("Wrong " + ("name/email" if kind == "faculty" else "email") + " or password.", "err"); return render_template("auth.html", mode=mode)
+            note_fail(key); note_fail(nk); flash("Wrong " + ("name/email" if kind == "faculty" else "email") + " or password.", "err"); return render_template("auth.html", mode=mode)
         if u.get("suspended"):
             flash("Your account is suspended. Please contact the admin.", "err"); return render_template("auth.html", mode=mode)
         if kind == "faculty" and not is_faculty(u):
@@ -130,6 +192,7 @@ def do_login(kind):
             flash(LIMIT_MSG, "err"); return render_template("auth.html", mode=mode)
         _fails.pop(key, None); flash("Logged in successfully.", "ok")
         return resp
+    if kind == "student" and request.args.get("from") not in ("gdc", "outside"): return render_template("auth.html", mode="choose", target="login")
     return render_template("auth.html", mode=mode)
 
 @app.route("/login", methods=["GET", "POST"])
@@ -150,7 +213,7 @@ def fregister():
                "Please enter a valid contact number (digits only)." if not re.fullmatch(r"\d{7,15}", phone) else
                "Password must be at least 6 characters." if len(pw) < 6 else
                "The two passwords do not match." if pw != pw2 else
-               "Too many sign-ups from this network. Please try again later." if throttled(key, 5, 3600) else None)
+               "Too many sign-ups from this network. Please try again later." if throttled(key, 30, 3600) else None)      # a whole staff room shares one address
         card, read = None, {}
         if not err: card, read, err = identity.signup_card(request.files)
         if not err:
@@ -169,9 +232,9 @@ def fregister():
 def forgot():
     """Emails a fresh password to the registered email (nothing is shown on screen)."""
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower(); key = "forgot|" + client_ip()
-        if throttled(key, 5, 3600): flash("Too many requests. Please try again later.", "err"); return render_template("auth.html", mode="forgot")
-        note_fail(key)
+        email = request.form.get("email", "").strip().lower(); key = "forgot|" + client_ip(); ek = "forgot@" + email[:100]
+        if throttled(key, 30, 3600) or throttled(ek, 3, 3600): flash("Too many requests. Please try again later.", "err"); return render_template("auth.html", mode="forgot")      # per network and per account
+        note_fail(key); note_fail(ek)
         u = q("select * from users where email=?", (email,), one=True) if EMAIL_RE.match(email) else None
         if u and not u.get("suspended"):
             pw = temp_password()
@@ -225,9 +288,8 @@ def logout():
     to = url_for("flogin") if session.get("uid") and (me() or {}).get("role") == "faculty" else url_for("home")
     session.clear(); flash("You have been logged out.", "ok"); return redirect(to)
 
-def shot_bytes(fs):
+def shot_bytes(raw):
     """Payment screenshot -> compressed JPEG bytes (kept inside Supabase, so nothing is lost on Render restarts)."""
-    raw = fs.read()
     try:
         from PIL import Image, ImageOps
         im = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB"); im.thumbnail((1600, 1600))
@@ -261,9 +323,18 @@ def pay():
             flash("Please upload a payment screenshot (PNG/JPG).", "err"); return redirect(url_for("pay"))
         if q("select 1 from payments where user_id=? and status='pending'", (u["id"],), one=True):
             flash("Your last screenshot is still waiting for approval. Please wait for the admin.", "err"); return redirect(url_for("pay"))
-        data, mime = shot_bytes(fs)
+        utr = re.sub(r"[\s-]", "", request.form.get("utr", ""))
+        if not re.fullmatch(r"[0-9]{12}", utr): flash("Please type the 12-digit UTR number of your payment. You find it in your UPI app under this payment.", "err"); return redirect(url_for("pay"))
+        if q("select 1 from payments where utr=? and status='approved'", (utr,), one=True):
+            flash("This UTR number was already used for an approved payment. Check the number; if it is right, contact the admin.", "err"); return redirect(url_for("pay"))
+        raw = fs.read(); fp = hashlib.sha256(raw).hexdigest()
+        if q("select 1 from payments where img_hash=? and status='approved'", (fp,), one=True):
+            flash("This screenshot was already used for an approved payment. Please upload the one of your new payment.", "err"); return redirect(url_for("pay"))
+        data, mime = shot_bytes(raw)
         if not data: flash("That file is not a readable image. Please upload the screenshot as PNG or JPG.", "err"); return redirect(url_for("pay"))
-        q("insert into payments(user_id,img,mime,amount,months) values(?,?,?,?,1)", (u["id"], psycopg2.Binary(data), mime, PRICE))
+        try: q("insert into payments(user_id,img,mime,amount,months,utr,img_hash) values(?,?,?,?,1,?,?)", (u["id"], psycopg2.Binary(data), mime, PRICE, utr, fp))
+        except psycopg2.IntegrityError:      # two quick taps on the button: the first one is already saved
+            flash("Your payment is already waiting for approval.", "ok"); return redirect(url_for("pay"))
         if u["pay_status"] != "approved":      # renewing early keeps the current month running; only locked accounts show 'pending'
             q("update users set pay_status='pending' where id=?", (u["id"],))
         flash("Screenshot received! The admin will verify it and add one month to your plan.", "ok"); return redirect(url_for("pay"))

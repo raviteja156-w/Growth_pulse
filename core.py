@@ -18,8 +18,9 @@ import notes_generator as ng
 import notifications as nt
 import opportunities as op
 import jobs
+import assistant as asst
 import os
-import psycopg2, psycopg2.extras, psycopg2.pool
+import psycopg2, psycopg2.extensions, psycopg2.extras, psycopg2.pool
 import requests
 import security as sec
 import secrets
@@ -28,7 +29,7 @@ import smtplib
 import threading
 import time
 from email.message import EmailMessage
-from flask import Flask, abort, flash, g, jsonify, redirect, request, session, url_for
+from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from pypdf import PdfReader
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -65,6 +66,34 @@ if DBURL.startswith("postgres://"): DBURL = "postgresql://" + DBURL[len("postgre
 if DBURL.startswith("postgresql://") and "sslmode=" not in DBURL: DBURL += ("&" if "?" in DBURL else "?") + "sslmode=require"
 DB_POOL = int(os.getenv("DB_POOL", "10"))      # keep this <= your Supabase pooler connection limit
 _dbsem = threading.BoundedSemaphore(DB_POOL)
+DB_IDLE = int(os.getenv("DB_IDLE_SECONDS", "60"))
+class Pool:
+    """Keeps open connections for the next query. (psycopg2's own pool kept only ONE and closed the rest after every query, so a busy site spent
+    its time reconnecting.) The number in use is limited by _dbsem; connections nobody needed for DB_IDLE seconds are closed again."""
+    def __init__(self, dsn): self.dsn = dsn; self.idle = []; self.lock = threading.Lock()      # idle: (connection, time it was put back), oldest first
+    def getconn(self):
+        while True:
+            with self.lock: c, t = self.idle.pop() if self.idle else (None, 0)
+            if c is None: return psycopg2.connect(self.dsn, connect_timeout=15, keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3)
+            if not c.closed and time.time() - t < DB_IDLE: c.autocommit = False; return c
+            self._shut(c)
+    def putconn(self, c, close=False):
+        now = time.time(); old = []
+        if not close and not c.closed:
+            if c.status != psycopg2.extensions.STATUS_READY: c.rollback()
+            with self.lock:
+                self.idle.append((c, now))
+                while self.idle and now - self.idle[0][1] >= DB_IDLE: old.append(self.idle.pop(0)[0])
+        else: old.append(c)
+        for x in old: self._shut(x)
+    def drop_idle(self):
+        """The database dropped a connection: the resting ones are probably dead too."""
+        with self.lock: old, self.idle = self.idle, []
+        for c, _ in old: self._shut(c)
+    @staticmethod
+    def _shut(c):
+        try: c.close()
+        except Exception: pass
 _pool = None
 def pool():
     global _pool
@@ -72,7 +101,7 @@ def pool():
         if not DBURL: raise RuntimeError("DATABASE_URL is not set (add your Supabase connection string)")
         if not DBURL.startswith("postgresql://"):
             raise RuntimeError("DATABASE_URL must be the Supabase POSTGRES connection string (starts with postgresql://), not the https://...supabase.co project URL. Supabase > Connect > Session pooler.")
-        _pool = psycopg2.pool.ThreadedConnectionPool(1, DB_POOL, DBURL, connect_timeout=15)
+        _pool = Pool(DBURL)
     return _pool
 
 def q(*a, **k):
@@ -82,18 +111,19 @@ def q(*a, **k):
 def _q(sql, a=(), one=False, rid=False):
     """Run SQL on Supabase. Use ? placeholders. rid=True -> returns the new row id (inserts)."""
     sql = sql.replace("?", "%s") + (" returning id" if rid else "")
+    if isinstance(a, (list, tuple)): a = tuple(x.replace("\x00", "") if isinstance(x, str) else x for x in a)      # Postgres text cannot hold a NUL character
     for attempt in (1, 2):
         p = pool(); c = p.getconn()
         try:
+            c.autocommit = True      # one call = one statement = one transaction; this saves a second trip to the database for the COMMIT
             with c.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                 cur.execute(sql, a)
                 if rid: r = cur.fetchone()["id"]
                 elif cur.description is not None: r = cur.fetchone() if one else cur.fetchall()
                 else: r = None
-            c.commit(); p.putconn(c); return r
+            p.putconn(c); return r
         except (psycopg2.OperationalError, psycopg2.InterfaceError):   # dropped connection -> retry once
-            try: p.putconn(c, close=True)
-            except Exception: pass
+            p.putconn(c, close=True); p.drop_idle()
             if attempt == 2: raise
         except Exception:
             try: c.rollback()
@@ -164,6 +194,15 @@ SCHEMA = [
  # ---- study activity heatmap on the dashboard (older rows stay without a date) ----
  "alter table progress add column if not exists created timestamp",
  "alter table progress alter column created set default current_timestamp",
+ # ---- payment safety: UTR (UPI reference) of each payment, fingerprint of the screenshot, one waiting request per student ----
+ "alter table payments add column if not exists utr text default ''",
+ "alter table payments add column if not exists img_hash text default ''",
+ "create unique index if not exists u_pay_utr on payments(utr) where status='approved' and utr<>''",      # one bank payment can never be approved twice
+ "create index if not exists i_pay_hash on payments(img_hash) where img_hash<>''",
+ "do $$ begin create unique index if not exists u_pay_pending on payments(user_id) where status='pending'; exception when unique_violation then raise notice 'payments: a student has two waiting requests'; end $$",
+ # ---- admin sign-ins are kept on the server, so they can be ended at any time (only a hash of the key is stored) ----
+ """create table if not exists admin_sessions(token_hash text primary key, cred text not null, ip text default '', device text default '',
+    created timestamp default current_timestamp, last_seen timestamp default current_timestamp)""",
 ]
 def init_db():
     p = pool(); c = p.getconn()
@@ -201,7 +240,15 @@ SCHEMA.extend([
     "create index if not exists i_mat_fac on materials(faculty_id)",
     "create index if not exists i_asg_fac on assignments(faculty_id)",
     "create index if not exists i_files_owner on files(owner_id)",
+    # students from outside GDC Khairatabad: no class, sign in with a login name; Aadhaar is never stored, only its last 4 digits and a keyed hash
+    "alter table users add column if not exists origin text default 'gdc'",
+    "alter table users add column if not exists login_name text",
+    "alter table users add column if not exists aadhaar_last4 text",
+    "alter table users add column if not exists aadhaar_hash text",
+    "create unique index if not exists u_users_login on users(lower(login_name)) where login_name is not null",
+    "create unique index if not exists u_users_aadhaar on users(aadhaar_hash) where aadhaar_hash is not null",
 ])
+SCHEMA.extend(asst.SCHEMA)      # study assistant, repeated questions, flashcards, exam date
 nt.configure(q); ac.configure(q, gw); sm.configure(q); an.configure(q); fv.configure(q); dash.configure(q)
 try: init_db()
 except Exception as _e: print("DB INIT ERROR:", _e)
@@ -270,19 +317,29 @@ def login_user(u, dest):
 LIMIT_MSG = ("This account is already used on %d devices, which is the maximum. Log in on one of those devices and remove the device you no longer use "
              "(Profile → My devices), or ask the admin to reset your devices.") % MAX_DEVICES
 
+def is_outside(u): return bool(u) and u.get("origin") == "outside" and not is_faculty(u)
+# every page a student from outside the college may open; anything else (class, faculty, college pages, added later or not) stays closed to them
+OUTSIDE_OK = {"home", "totp_setup", "totp_manage", "change_password", "analysis", "ask_ai", "bot", "build_wait", "build_status", "checkin", "course", "day", "ask", "day_done",
+              "day_refresh", "explain", "notes_page", "notes_refresh", "pyq_page", "pyq_refresh", "dashboard", "demo_done", "device_remove", "doubt", "login", "login_code",
+              "login_code_help", "logout", "new", "notifications", "notification_open", "notifications_prefs", "notifications_read_all", "pay", "pay_qr", "profile", "retrain",
+              "set_lang", "test", "test_desc", "submit_desc", "test_mcq", "submit", "welcome", "verify_status", "register", "register_outside", "forgot", "healthz", "static",
+              "assistant", "assistant_thread", "assistant_ask", "assistant_status", "assistant_pdf", "assistant_upload", "assistant_delete", "assistant_doc_delete",
+              "repeated", "repeated_view", "repeated_status", "exam_mode", "exam_date", "exam_cards_make", "exam_cards", "exam_card_mark", "exam_deck_delete"}
+
 def home_for(u): return url_for("faculty_home") if is_faculty(u) else url_for("dashboard")
 
 def me():
     if "uid" not in session: return None
     if "u" not in g:      # plan validity is worked out in the database, so server and database clocks never disagree
         g.u = q("""select *, coalesce(paid_until > localtimestamp, false) as sub_ok,
-                   greatest(0, ceil(extract(epoch from (paid_until - localtimestamp)) / 86400))::int as days_left from users where id=?""", (session["uid"],), one=True)
+                   greatest(0, ceil(extract(epoch from (paid_until - localtimestamp)) / 86400))::int as days_left,
+                   (select d.sess_token from devices d where d.user_id=users.id and d.device_id=?) as dev_tok from users where id=?""", (request.cookies.get("gp_dev", ""), session["uid"]), one=True)      # dev_tok: for the device check in gate()
     return g.u
 @app.context_processor
 def inj():
     u = me(); cls = None
     if u and not is_faculty(u) and u.get("class_id"): cls = class_of(u)
-    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None, fac_counts=lambda: dash.counts(u["id"]))
+    return dict(me=u, my_class=cls, faculty=is_faculty(u), outside=is_outside(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None, fac_counts=lambda: dash.counts(u["id"]))
 
 def notif_count(u):
     """Unread notifications for the bell. Cached for a minute in the session so each page view costs no extra query."""
@@ -374,7 +431,7 @@ def text_from(fs):
 
 PRICE = int(os.getenv("PRICE", "79"))      # rupees per month for students
 PLAN_DAYS = 30
-OPEN_EP = {"admin_reset", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_sem_limits", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
+OPEN_EP = {"admin_reset", "admin_sessions_end", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_sem_limits", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
            "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop", "admin_viewas_test",
            "admin_identity", "admin_identity_card", "admin_identity_act"}
 _last_purge = [0.0, 0.0]
@@ -386,24 +443,53 @@ def purge():
         q("""update payments set img=null where img is not null and
              ((status<>'pending' and decided < localtimestamp - interval '24 hours') or created < localtimestamp - interval '7 days')""")
         if time.time() - _last_purge[1] > 3600:      # AI cache / usage retention: once an hour is plenty
-            _last_purge[1] = time.time(); gw.cleanup(); nt.cleanup(); ng.cleanup(int(os.getenv("NOTES_KEEP_DAYS", "180"))); sm.gc(); jobs.cleanup(); an.cleanup(); sec.cleanup(int(os.getenv("AUDIT_DAYS", "365")))
+            _last_purge[1] = time.time(); gw.cleanup(); nt.cleanup(); ng.cleanup(int(os.getenv("NOTES_KEEP_DAYS", "180"))); sm.gc(); jobs.cleanup(); asst.cleanup(); an.cleanup(); sec.cleanup(int(os.getenv("AUDIT_DAYS", "365")))
             for k in [k for k, v in list(_fails.items()) if not v or time.time() - v[-1] > 3600]: _fails.pop(k, None)     # keep the rate-limit memory small
     except Exception as e: print("purge error", str(e)[:150])
 
 # AI-heavy actions: at most AI_PER_MIN per user per minute (the gateway also enforces the daily per-user limit)
 AI_EP = {"faculty_syllabus_read", "faculty_test_make", "semester_read", "battle_explain", "battle_ask", "new", "notes_refresh", "day_refresh", "ask", "pyq_refresh", "submit_desc", "retrain", "doubt", "ask_ai", "explain",
-         "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new"}
+         "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new",
+         "assistant_ask", "repeated", "exam_cards_make"}
 AI_PER_MIN = int(os.getenv("AI_PER_MIN", "6"))
-UPLOAD_EP = {"pay", "admin_settings"}      # identity cards, doubts, memos and test photos have their own limits
+UPLOAD_EP = {"pay", "assistant_upload"}      # identity cards, doubts, memos and test photos have their own limits
+
+GUEST_POSTS = int(os.getenv("GUEST_POSTS_PER_MIN", "1200"))      # before login all students on the college Wi-Fi share ONE address; password and code guessing have their own, stricter limits
+
+@app.route("/healthz")
+def healthz():
+    """For uptime checkers and Render's health check: is the app up and can it reach the database? Shows nothing else."""
+    try: q("select 1"); return jsonify(ok=True)
+    except Exception as e: print("healthz", str(e)[:150]); return jsonify(ok=False), 503
+
+def _error_page(code, title, text):
+    if request.is_json or "application/json" in request.headers.get("Accept", ""): return jsonify(error=text), code
+    return render_template("error.html", title=title, text=text), code      # a page of its own: needs no login and no database
+@app.errorhandler(404)
+def _e404(e): return _error_page(404, "Page not found", "This page does not exist, or you are not signed in to an account that can open it.")
+@app.errorhandler(405)
+def _e405(e): return _error_page(405, "That did not work", "Please go back and use the button on the page.")
+@app.errorhandler(413)
+def _e413(e): return _error_page(413, "File too large", "The file is larger than 16 MB. Please choose a smaller file.")
+@app.errorhandler(psycopg2.errors.ForeignKeyViolation)
+@app.errorhandler(psycopg2.DataError)
+def _ebad(e):      # the item was removed in the meantime, or a value does not fit: not a crash
+    print("bad data", request.endpoint, str(e)[:150]); return _error_page(400, "That did not work", "Something on that page was removed or changed in the meantime. Please go back, reload the page and try again.")
+@app.errorhandler(500)
+def _e500(e):
+    o = getattr(e, "original_exception", None)
+    if isinstance(o, (psycopg2.OperationalError, psycopg2.InterfaceError, psycopg2.pool.PoolError)):
+        return _error_page(503, "Please try again in a minute", "GrowthPulse cannot reach its database right now. Nothing you saved earlier is lost.")
+    return _error_page(500, "Something went wrong", "The problem was noted. Please go back and try again.")
 
 @app.before_request
 def gate():
     ep = request.endpoint or ""
-    if ep == "static": return
+    if ep in ("static", "healthz"): return
     if request.method == "POST":
         if not app.config.get("CSRF_OFF") and not sec.csrf_ok(): return sec.csrf_fail()
         who = str(session.get("uid") or client_ip())
-        if throttled("post|" + who, 40, 60):
+        if throttled("post|" + who, 40 if session.get("uid") else GUEST_POSTS, 60):
             return (jsonify(answer="You are going very fast. Please wait a minute."), 429) if ep == "bot" else ("Too many requests. Please wait a minute and try again.", 429)
         note_fail("post|" + who)
         if ep in UPLOAD_EP:
@@ -429,13 +515,16 @@ def gate():
         if not is_faculty(u) and u.get("pay_status") == "approved" and u.get("access") == "paid" and not u.get("sub_ok"):
             q("update users set pay_status='expired' where id=? and access='paid' and paid_until <= localtimestamp", (u["id"],))   # month is over: lock until renewed
             g.u = dict(u, pay_status="expired")
-        dv = q("select sess_token from devices where user_id=? and device_id=?", (u["id"], request.cookies.get("gp_dev", "")), one=True)
-        if not dv:
+        dv = u["dev_tok"]
+        if dv is None:
             session.clear(); flash("This device is not registered for your account. Please log in again.", "err"); return redirect(url_for("login"))
-        if not dv["sess_token"] or session.get("tok") != dv["sess_token"]:
+        if not dv or session.get("tok") != dv:
             session.clear(); flash("You were logged out here (you logged out, or changed your password on another device). Please log in again.", "err"); return redirect(url_for("login"))
         r_ = identity.gate(u, ep)                      # identity check first, then the authenticator: neither can be skipped
         if r_ is not None: return r_
+        if is_outside(u) and ep not in OUTSIDE_OK:      # students from outside the college get personal growth only, never class or college pages
+            if request.method == "POST" or request.is_json: return ("That is for GDC Khairatabad students only.", 403)
+            flash("That part is for GDC Khairatabad students. Your account has personal growth, the study assistant and the exam tools.", "err"); return redirect(url_for("dashboard"))
         if not is_faculty(u) and now - session.get("nr", 0) > 3600:
             session["nr"] = now
             try:
@@ -450,12 +539,39 @@ ADMIN_HOURS = float(os.getenv("ADMIN_HOURS", "8"))
 _ap = re.sub(r"[^A-Za-z0-9_-]", "", os.getenv("ADMIN_PATH", "").strip("/"))
 ADMIN_PATH = _ap or "admin-" + hmac.new(app.secret_key.encode(), b"growthpulse-admin-login", hashlib.sha256).hexdigest()[:20]
 if not _ap: print(f"Admin login link: /{ADMIN_PATH}   (set ADMIN_PATH on Render to choose your own)", flush=True)
+ADMIN_IDLE_MIN = int(os.getenv("ADMIN_IDLE_MIN", "60"))
+def _admin_cred():
+    """Changes when the admin user name or password changes on the server, which ends every older admin sign-in."""
+    return hmac.new(app.secret_key.encode(), ("%s|%s" % (os.getenv("ADMIN_USER", ""), os.getenv("ADMIN_PASS", ""))).encode(), hashlib.sha256).hexdigest()
+def admin_hash(): return hashlib.sha256(str(session.get("admin_tok", "")).encode()).hexdigest()
+def admin_open():
+    """Password and authenticator code were right: start an admin sign-in. The cookie alone is not enough, the server keeps the list of open sign-ins."""
+    session["admin"] = True; session["admin_at"] = time.time(); session["admin_tok"] = secrets.token_urlsafe(32); g.pop("adm", None)
+    q("delete from admin_sessions where created < localtimestamp - (? * interval '1 hour') or last_seen < localtimestamp - (? * interval '1 minute')", (ADMIN_HOURS, ADMIN_IDLE_MIN))
+    q("insert into admin_sessions(token_hash,cred,ip,device) values(?,?,?,?)", (admin_hash(), _admin_cred(), client_ip()[:64], device_label()[:80]))
+def admin_close():
+    if session.get("admin_tok"): q("delete from admin_sessions where token_hash=?", (admin_hash(),))
+    for k in ("admin", "admin_at", "admin_tok"): session.pop(k, None)
+    g.pop("adm", None)
 def is_admin():
-    """Admin session, valid for ADMIN_HOURS after login (8 hours by default)."""
+    """Admin sign-in: at most ADMIN_HOURS long (8), ended after ADMIN_IDLE_MIN minutes without use (60), and it must still be open on the server."""
     if not session.get("admin"): return False
-    if time.time() - session.get("admin_at", 0) > ADMIN_HOURS * 3600:
-        session.pop("admin", None); session.pop("admin_at", None); return False
-    return True
+    if "adm" not in g:
+        g.adm = False
+        if time.time() - session.get("admin_at", 0) <= ADMIN_HOURS * 3600:
+            g.adm = bool(q("""update admin_sessions set last_seen=localtimestamp where token_hash=? and cred=? and last_seen > localtimestamp - (? * interval '1 minute')
+                              and created > localtimestamp - (? * interval '1 hour') returning 1""", (admin_hash(), _admin_cred(), ADMIN_IDLE_MIN, ADMIN_HOURS), one=True))
+        if not g.adm:
+            for k in ("admin", "admin_at", "admin_tok"): session.pop(k, None)
+    return g.adm
+def admin_alert(subject, body):
+    """Optional email to the owner (ADMIN_ALERT_EMAIL) about admin sign-ins and changed payment details. Sent in the background; never stops the page."""
+    to = os.getenv("ADMIN_ALERT_EMAIL", "").strip()
+    if not to: return
+    def run():
+        try: send_mail(to, subject, body)
+        except Exception as e: print("admin alert", str(e)[:150])
+    threading.Thread(target=run, daemon=True).start()
 def admin_required():
     if not is_admin(): abort(404)      # 404, not 403: do not reveal that an admin area exists
 

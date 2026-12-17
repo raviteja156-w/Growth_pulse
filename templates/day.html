@@ -4,7 +4,7 @@
 <div class="flex flex-wrap justify-between items-start gap-2 mt-1">
 <div><div class="text-cyan-300 font-bold text-sm md:text-base">Day {{n}} of {{last}} · {{c.title}}</div><h2 class="text-2xl md:text-3xl font-bold glow">{{ L.title or d.focus|join(', ') }}</h2></div>
 {% if done %}<span class="g px-3 py-1 border-emerald-400 text-sm">✅ Completed</span>{% endif %}</div>
-<button type="button" class="g px-4 py-2 mt-3 text-sm nodl" onclick="dlPage('#lesson','GrowthPulse Day {{n}} - {{ c.title|e }}')">⬇ Download this day</button>
+<button type="button" class="g px-4 py-2 mt-3 text-sm nodl" onclick="dlPage('#lesson',{{ ('GrowthPulse Day ' ~ n ~ ' - ' ~ c.title)|tojson|forceescape }})">⬇ Download this day</button>
 
 {% if L.intro %}<div class="g p-4 md:p-5 mt-4"><div class="mini text-cyan-300 mb-1">🌱 Let's begin</div>{{ L.intro|pp }}{{ askbox(url_for('ask',cid=c.id,n=n), L.title ~ ': ' ~ L.intro) }}</div>{% endif %}
 

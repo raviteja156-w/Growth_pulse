@@ -174,3 +174,62 @@ New table `my_syllabi`. The notes use the existing `notes_library` and `notes_pa
 * Tests use a faked AI and web search. The quality and length of real notes depend on the AI model.
 
 Code: `unit_notes.py`. Tests: `tests/test_unitnotes.py`.
+
+---
+
+# Production check: payments, admin access, speed (16 December 2026)
+
+## Payments
+
+* The student types the 12-digit UTR of the payment next to the screenshot. One UTR can be approved only once, enforced by the database.
+* The admin sees amount and UTR, and a warning when the same UTR or the same screenshot was sent before.
+* Approving is one database step: several clicks at once add one month, not several. One waiting payment per student.
+* Payment name, number, UPI ID and QR change only with a fresh authenticator code. Old and new values go to the audit log.
+* "Remove access" also ends the paid time.
+
+A screenshot proves nothing by itself. The admin must still look for the amount and UTR in the bank or UPI app before approving.
+
+## Admin access
+
+* Admin sign-ins are stored on the server: log out really ends them, they end after 60 minutes without use (`ADMIN_IDLE_MIN`), after 8 hours (`ADMIN_HOURS`), and when `ADMIN_PASS` changes. Admin > Security lists them and can log out all others.
+* Wrong admin codes are counted over all networks together (10 an hour).
+* Optional: `ADMIN_ALERT_EMAIL` gets an email for each admin sign-in, changed payment details and Fresh start.
+* Fixed: a name with code in it could run in the admin's browser through the Suspend / Delete buttons.
+
+## Speed
+
+* Fixed: only one database connection was kept, so a busy site reconnected for almost every query. 200 people signing in within 30 seconds: before, 182 of 200 sign-ins failed; now 0 errors.
+* Each query needs one trip to the database instead of two.
+
+## Also
+
+Friendly pages for errors, `/healthz` for uptime checkers, crashes on odd input fixed, stricter browser rules (no scripts or data transfer to other sites), limits that fit a whole college on one Wi-Fi address, exact package versions.
+
+New columns `payments.utr`, `payments.img_hash`; new table `admin_sessions`. Nothing was removed from the database.
+
+# Students from outside the college, study assistant, exam tools (17 December 2026)
+
+## Sign-in
+- Student login and sign-up first ask: GDC Khairatabad or outside. GDC students continue exactly as before (class code, college card).
+- Outside students sign up with name, mobile, email, Aadhaar, login name, password and confirm password. No class code, no card.
+- Aadhaar: the 12 digits and the check digit are verified. The number is never stored: only the last 4 digits and a keyed hash (to stop one person opening several accounts). The student ticks a consent box.
+- Google Authenticator is set up right after sign-up and its code is needed at every login. Login with login name, email or mobile.
+
+## What outside students can open
+- Only personal growth: a plan from a syllabus copy and/or important questions over a chosen number of days (with notes found online and previous-year questions), the study assistant, repeated questions, exam mode, doubts, payment and profile.
+- Every other page (class tests, practice, semester analyser, study centre, notes generator, opportunities, marks and anything added later) is closed to them by a list of allowed pages in `core.py` (`OUTSIDE_OK`).
+
+## Study assistant (`assistant.py`, all students)
+- Each question: a web search over several good websites, then the answer written the way the student asked. The websites read are listed under the answer, one per site.
+- "Ask AI" under every answer: the student says how to improve it; the new answer uses the earlier answer and its question.
+- Notes upload (PDF or text) inside a chat: questions are answered from the notes; the notes can be recreated as new notes. Uploaded notes are deleted after 24 hours and the 24-hour notice is shown.
+- A page count in the question ("25 pages on GST") makes a PDF of exactly that many pages (up to 40): sections are written, the PDF is measured, more sections are added if short, and lines are cut at the end if long.
+- Limits per student per day: 60 questions, 3 long documents, 10 uploads.
+
+## Repeated questions and exam mode
+- `/repeated`: previous main (semester) exam papers searched on several websites, plus the student's own old papers; repeated questions in their own block, most repeated first, with years, marks and links. 5 searches a day.
+- `/exam`: exam countdown with the pace needed to finish each plan, a focus timer (25+5, 50+10, 15+3), and AI flashcards with spaced repetition (1, 3, 7, 14 days).
+
+## Tests
+- New suite `tests/test_outside.py` (105 checks): sign-up rules, Aadhaar never stored, authenticator at login, closed pages, assistant sources and Ask AI, notes and their 24-hour deletion, exact page counts, privacy between students, repeated questions, flashcards, GDC students unchanged.
+

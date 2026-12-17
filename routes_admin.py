@@ -19,7 +19,7 @@ import re
 import security as sec
 import time
 from flask import Response, abort, flash, redirect, render_template, request, session, url_for
-from core import ADMIN_PATH, PLAN_DAYS, PRICE, admin_required, app, client_ip, is_admin, make_pw, note_fail, q, send_mail, subjects_of, temp_password, throttled
+from core import ADMIN_HOURS, ADMIN_IDLE_MIN, ADMIN_PATH, PLAN_DAYS, PRICE, admin_alert, admin_close, admin_hash, admin_open, admin_required, app, client_ip, is_admin, make_pw, note_fail, q, send_mail, subjects_of, temp_password, throttled
 from ai_content import ai, find_notes, find_pyq
 from routes_account import EMAIL_RE, pay_cfg
 
@@ -40,10 +40,10 @@ def admin_code_ok(code):
     return bool(st)
 
 def adminlogin():
-    key = "admin|" + client_ip()
+    key = "admin|" + client_ip(); ckey = "admin2fa"      # wrong codes are counted for all addresses together: only someone who has the password gets that far
     pw_ok = time.time() - session.get("admin_pw", 0) < 300            # 5 minutes to enter the code after the password
     if request.method == "POST":
-        if throttled(key, 5, 900):
+        if throttled(key, 5, 900) or ("code" in request.form and throttled(ckey, 10, 3600)):
             flash("Too many wrong attempts. Please wait 15 minutes.", "err"); return redirect(url_for("adminlogin"))
         if "code" in request.form:
             if not pw_ok: flash("Please enter your username and password again.", "err"); return redirect(url_for("adminlogin"))
@@ -53,11 +53,12 @@ def adminlogin():
                 if enrolling: _setting("admin_totp", session["admin_enrol"]); sec.audit("admin_2fa_enrolled", actor="admin", role="admin")
                 _setting("admin_totp_step", st)
                 for k in ("admin_pw", "admin_enrol", "csrf"): session.pop(k, None)
-                session["admin"] = True; session["admin_at"] = time.time()
+                admin_open()
                 sec.audit("admin_login", detail="ok (2FA)", actor="admin", role="admin")
+                admin_alert("GrowthPulse: admin signed in", "The admin account was opened just now from %s (%s).\n\nIf this was not you, change ADMIN_PASS on Render at once. That logs out every admin." % (client_ip(), core.device_label()))
                 if len(os.getenv("ADMIN_PASS", "")) < 12: flash("Your admin password is short. Set a longer ADMIN_PASS (12+ characters) on Render.", "err")
                 return redirect(url_for("admin"))
-            note_fail(key); sec.audit("admin_2fa_failed", actor="unknown", role="guest")
+            note_fail(key); note_fail(ckey); sec.audit("admin_2fa_failed", actor="unknown", role="guest")
             flash("Wrong or already-used code. Enter the current 6-digit code from your authenticator app.", "err"); return redirect(url_for("adminlogin"))
         user, pw = request.form.get("u", ""), request.form.get("p", "")
         ok = hmac.compare_digest(user.encode(), os.getenv("ADMIN_USER", "").encode()) and hmac.compare_digest(pw.encode(), os.getenv("ADMIN_PASS", "").encode())
@@ -79,7 +80,7 @@ def adminlogin():
 app.add_url_rule("/" + ADMIN_PATH, "adminlogin", adminlogin, methods=["GET", "POST"])
 
 # ---- fresh start: wipe all data (kept: settings incl. payment QR + 2FA, AI model list, the security audit log) ----
-KEEP_TABLES = {"settings", "ai_models", "audit_log"}
+KEEP_TABLES = {"settings", "ai_models", "audit_log", "admin_sessions"}
 RESET_PHRASE = "DELETE EVERYTHING"
 @app.route("/admin/reset", methods=["GET", "POST"])
 def admin_reset():
@@ -92,9 +93,10 @@ def admin_reset():
         counts = {t: q(f'select count(*) n from "{t}"', one=True)["n"] for t in wipe}
         gone = fv.delete_all() + sm.delete_all()                                            # uploaded files in Supabase Storage first (the list lives in `files`)
         if wipe: q("truncate " + ", ".join(f'"{t}"' for t in wipe) + " restart identity cascade")
+        admin_alert("GrowthPulse: all data was deleted", "The admin used Fresh start from %s." % client_ip())
         sec.audit("data_reset", detail=f"rows removed: {sum(counts.values())} in {len(wipe)} tables; storage files: {gone}", actor="admin", role="admin")
         for k in list(session.keys()):
-            if k not in ("admin", "admin_at", "csrf"): session.pop(k, None)
+            if k not in ("admin", "admin_at", "admin_tok", "csrf"): session.pop(k, None)
         flash(f"Fresh start done: {sum(counts.values())} rows removed from {len(wipe)} tables. Settings, AI models and the audit log were kept.", "ok")
         return redirect(url_for("admin"))
     counts = {t: q(f'select count(*) n from "{t}"', one=True)["n"] for t in wipe}
@@ -126,24 +128,43 @@ def admin():
                  (select c.course||' · '||c.code from classes c where c.id=users.class_id) as class_label,
                  coalesce(last_seen > localtimestamp - interval '10 minutes', false) as online from users """ + where +
               " order by last_seen desc nulls last, id desc limit ? offset ?", args + (USERS_PER_PAGE, (up - 1) * USERS_PER_PAGE))
-    ps = q("""select p.id,p.status,p.created,p.decided,(p.img is not null) as has_img,u.name,u.email,u.phone
-              from payments p join users u on u.id=p.user_id order by p.id desc limit 100""")
+    # newest 100 waiting + newest 100 decided: a long history can never push a waiting payment off the page
+    ps = q("""select * from (select p.id,p.user_id,p.status,p.created,p.decided,p.amount,coalesce(p.utr,'') utr,coalesce(p.img_hash,'') img_hash,(p.img is not null) as has_img,u.name,u.email,u.phone,
+              row_number() over (partition by p.status='pending' order by p.id desc) as rn from payments p join users u on u.id=p.user_id) x where rn <= 100 order by id desc""")
+    pay_warnings([p for p in ps if p["status"] == "pending"])
     classes = q("""select c.id,c.course,c.code,c.subjects,f.name as fname,f.email as femail,(select count(*) from users s where s.class_id=c.id) as n
                    from classes c left join users f on f.id=c.faculty_id order by c.id desc""")
     id_wait = q("select (select count(*) from identity_docs where status='pending') + (select count(*) from totp_resets) n", one=True)["n"]
     return render_template("admin.html", sem_limits=se.limits(), id_wait=id_wait, uq=uq, up=up, u_pages=u_pages, u_total=u_total, pending_fac=pending_fac, classes=classes, cfg=pay_cfg(), ps=ps, users=users, st=st, money=money["total"], money_month=money["this_month"], subs=subs, paid_n=paid_n, pend_n=pend_n, price=PRICE)
 
+def pay_warnings(ps):
+    """Adds p["warn"]: what looks wrong about a waiting payment (the same UTR or the very same screenshot was sent before). One query for the whole list."""
+    us, hs = [p["utr"] for p in ps if p["utr"]], [p["img_hash"] for p in ps if p["img_hash"]]
+    old = q("select p.id, p.user_id, p.status, p.utr, p.img_hash, u.name from payments p join users u on u.id=p.user_id where p.utr = any(?) or p.img_hash = any(?) order by p.id", (us, hs)) if us or hs else []
+    for p in ps:
+        p["warn"] = []
+        for r in old:
+            if r["id"] == p["id"] or (r["user_id"] == p["user_id"] and r["status"] != "approved") or len(p["warn"]) >= 4: continue
+            if p["utr"] and r["utr"] == p["utr"]: p["warn"].append("This UTR was also sent by %s (%s)." % (r["name"], r["status"]))
+            if p["img_hash"] and r["img_hash"] == p["img_hash"]: p["warn"].append("The same screenshot file was also sent by %s (%s)." % (r["name"], r["status"]))
+
 @app.route("/admin/<int:pid>/<act>", methods=["POST"])
 def admin_act(pid, act):
     if not is_admin(): abort(404)
-    p = q("select * from payments where id=?", (pid,), one=True)
-    if p and p["status"] == "pending" and act in ("approve", "reject"):
-        q("update payments set status=?, decided=localtimestamp where id=?", (act + "d", pid))
+    if act in ("approve", "reject"):
         if act == "approve":      # adds the paid months after the current end date (or from today if the plan had ended)
-            q("""update users set pay_status='approved', access=case when access='free' then 'free' else 'paid' end,
-                 paid_until = greatest(coalesce(paid_until, localtimestamp), localtimestamp) + (? * interval '1 day') where id=?""",
-              (PLAN_DAYS * int(p.get("months") or 1), p["user_id"]))
-            pu = q("select to_char(paid_until,'DD Mon YYYY') d from users where id=?", (p["user_id"],), one=True)
+            # ONE statement: the payment is marked and the days are added together, and only while it is still waiting. Two quick clicks can never add two months.
+            try:
+                p = pu = q("""with p as (update payments set status='approved', decided=localtimestamp where id=? and status='pending' returning user_id, months, amount, utr)
+                              update users u set pay_status='approved', access=case when u.access='free' then 'free' else 'paid' end,
+                                paid_until = greatest(coalesce(u.paid_until, localtimestamp), localtimestamp) + (? * coalesce(p.months,1) * interval '1 day')
+                              from p where u.id=p.user_id returning p.user_id, p.amount, p.utr, to_char(u.paid_until,'DD Mon YYYY') d""", (pid, PLAN_DAYS), one=True)
+            except psycopg2.IntegrityError:
+                flash("Not approved: another payment with this UTR number was already approved.", "err"); return redirect(url_for("admin"))
+        else: p = q("update payments set status='rejected', decided=localtimestamp where id=? and status='pending' returning user_id, amount, utr", (pid,), one=True)
+        if not p: flash("This payment was already decided.", "err"); return redirect(url_for("admin"))
+        sec.audit("payment_approved" if act == "approve" else "payment_rejected", "payment #%d, user #%s" % (pid, p["user_id"]), "₹%s, UTR %s" % (p["amount"], p["utr"] or "-"), actor="admin", role="admin")
+        if act == "approve":
             nt.notify("Payment approved", "Your plan is active until %s. Thank you!" % (pu["d"] if pu else ""), kind="payment",
                       user_id=p["user_id"], link="/dashboard", dedupe_key=f"pay:{pid}")
         else:
@@ -157,7 +178,7 @@ def admin_act(pid, act):
 def admin_user(uid, act):
     if not is_admin(): abort(404)
     sql = {"suspend": "suspended=true", "unsuspend": "suspended=false",
-           "grant": "pay_status='approved', access='free', suspended=false", "revoke": "pay_status='none', access=''",
+           "grant": "pay_status='approved', access='free', suspended=false", "revoke": "pay_status='none', access='', paid_until=null",
            "resetdevice": "device_id=''"}.get(act)
     if act == "approvefac":
         q("update users set verified=true, id_status='verified' where id=? and role='faculty'", (uid,))
@@ -303,20 +324,36 @@ def admin_sem_limits():
 @app.route("/admin/settings", methods=["POST"])
 def admin_settings():
     if not is_admin(): abort(404)
-    f = request.form
-    for k, col in (("pay_name", "name"), ("pay_phone", "phone"), ("pay_upi", "upi")):
-        q("insert into settings(key,val) values(?,?) on conflict(key) do update set val=excluded.val", (k, f.get(col, "").strip()[:80]))
+    f = request.form; old = pay_cfg(); new = {k: f.get(k, "").strip()[:80] for k in ("name", "phone", "upi")}; back = redirect(url_for("admin") + "#settings"); png = None
     fs = request.files.get("qr")
+    if new["upi"] and not re.fullmatch(r"[A-Za-z0-9._-]{2,60}@[A-Za-z][A-Za-z0-9.]{1,30}", new["upi"]): flash("That UPI ID does not look right. It should look like name@bank.", "err"); return back
+    if new["phone"] and not re.fullmatch(r"[+0-9][0-9 -]{6,18}", new["phone"]): flash("That phone number does not look right.", "err"); return back
     if fs and fs.filename:
         try:
             from PIL import Image, ImageOps
             im = ImageOps.exif_transpose(Image.open(fs.stream)).convert("RGB"); im.thumbnail((900, 900))
-            b = io.BytesIO(); im.save(b, "PNG", optimize=True)
-            q("insert into settings(key,img,mime) values('qr',?,'image/png') on conflict(key) do update set img=excluded.img, mime=excluded.mime", (psycopg2.Binary(b.getvalue()),))
+            b = io.BytesIO(); im.save(b, "PNG", optimize=True); png = b.getvalue()
         except Exception:
             flash("Could not read that QR image. Please upload a PNG or JPG.", "err"); return redirect(url_for("admin") + "#settings")
-    flash("Payment settings saved. Users will see them on the payment page now.", "ok")
-    return redirect(url_for("admin") + "#settings")
+    changed = ["%s: '%s' -> '%s'" % (k, old[k], new[k]) for k in new if new[k] != old[k]] + (["new QR image"] if png else [])
+    if not changed: flash("Nothing was changed.", "ok"); return back
+    # whoever changes these details receives the students' money: ask for the authenticator again, even inside an open admin page
+    if throttled("admin2fa", 10, 3600): flash("Too many wrong codes. Please wait one hour.", "err"); return back
+    if not admin_code_ok(f.get("code")):
+        note_fail("admin2fa"); sec.audit("payment_settings_failed", detail="wrong code; " + "; ".join(changed), actor="admin", role="admin")
+        flash("Not saved: wrong or already-used authenticator code. Wait for the next code and try again.", "err"); return back
+    for k in new: _setting("pay_" + k, new[k])
+    if png: q("insert into settings(key,img,mime) values('qr',?,'image/png') on conflict(key) do update set img=excluded.img, mime=excluded.mime", (psycopg2.Binary(png),))
+    sec.audit("payment_settings_changed", detail="; ".join(changed), actor="admin", role="admin")
+    admin_alert("GrowthPulse: payment details changed", "The details students pay to were changed from %s:\n\n%s\n\nIf this was not you, change ADMIN_PASS on Render at once and correct the details." % (client_ip(), "\n".join(changed)))
+    flash("Payment settings saved. Users will see them on the payment page now.", "ok"); return back
+
+@app.route("/admin/sessions/end", methods=["POST"])
+def admin_sessions_end():
+    """Log out the admin on every other device."""
+    if not is_admin(): abort(404)
+    n = len(q("delete from admin_sessions where token_hash<>? returning token_hash", (admin_hash(),)))
+    flash("%d other admin sign-in%s ended." % (n, "" if n == 1 else "s"), "ok"); return redirect(url_for("admin_audit"))
 
 # ---- admin: AI gateway monitoring and control ----
 @app.route("/admin/ai")
@@ -447,6 +484,7 @@ def admin_class_link(cid):
     c = q("select * from classes where id=?", (cid,), one=True)
     if not c: abort(404)
     pid = request.form.get("program_id", type=int)
+    if pid and not ac.program(pid): flash("That programme does not exist any more.", "err"); return redirect(url_for("admin_academics") + "#classes")
     ac.link_class(cid, pid, request.form.get("semester", type=int), subjects_of(c))
     flash("Class linked to the programme." if pid else "Class unlinked.", "ok"); return redirect(url_for("admin_academics", p=pid) + "#classes")
 
@@ -471,7 +509,9 @@ def admin_audit():
         like = "%" + s.replace("\\", "").replace("%", "").replace("_", "") + "%"
         rows = q("select * from audit_log where actor ilike ? or action ilike ? or target ilike ? order by id desc limit 200", (like, like, like))
     else: rows = q("select * from audit_log order by id desc limit 200")
-    return render_template("admin_audit.html", rows=rows, s=s, rls=sec.rls_status(), days=int(os.getenv("AUDIT_DAYS", "365")),
+    sessions = q("""select ip, device, created, last_seen, token_hash=? as mine from admin_sessions where cred=? and last_seen > localtimestamp - (? * interval '1 minute')
+                    and created > localtimestamp - (? * interval '1 hour') order by last_seen desc limit 20""", (admin_hash(), core._admin_cred(), ADMIN_IDLE_MIN, ADMIN_HOURS))
+    return render_template("admin_audit.html", rows=rows, s=s, sessions=sessions, idle=ADMIN_IDLE_MIN, hours="%g" % ADMIN_HOURS, rls=sec.rls_status(), days=int(os.getenv("AUDIT_DAYS", "365")),
                            key_ok=len(os.getenv("SECRET_KEY", "")) >= 32, admin_ok=len(os.getenv("ADMIN_PASS", "")) >= 12)
 
 @app.route("/admin/ai/model/<int:mid>/<act>", methods=["POST"])
@@ -532,11 +572,11 @@ def admin_ai_cache():
 def adminlogout():
     if session.get("imp"):
         for k in ("uid", "imp", "imp_name", "nc", "nr"): session.pop(k, None)
-    session.pop("admin", None); session.pop("admin_at", None); return redirect("/")
+    admin_close(); return redirect("/")
 
 @app.route("/admin/file/<int:pid>")
 def shot(pid):
     if not is_admin(): abort(404)
     r = q("select img,mime from payments where id=?", (pid,), one=True)
     if not r or r["img"] is None: abort(404)
-    return Response(bytes(r["img"]), mimetype=r["mime"] or "image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(bytes(r["img"]), mimetype=r["mime"] or "image/jpeg", headers={"Cache-Control": "private, no-store"})

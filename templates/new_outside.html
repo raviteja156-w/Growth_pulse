@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block t %}New growth plan · GrowthPulse{% endblock %}{% block c %}
+<form method="post" enctype="multipart/form-data" class="g p-6 max-w-2xl mx-auto mt-4 space-y-3" onsubmit="var b=this.querySelector('button.btn');b.disabled=true;b.textContent='Building your plan…'">
+<h2 class="text-2xl font-bold glow">🚀 New growth plan</h2>
+<input class="in" name="title" placeholder="Subject or goal, e.g. Financial Accounting" maxlength="100" value="{{ f.get('title','') }}" required>
+<select class="in" name="exam">{% for x in ["Semester exam","Competitive exam","Entrance exam","Personal growth"] %}<option {{ 'selected' if f.get('exam')==x }}>{{ x }}</option>{% endfor %}</select>
+<label class="block text-sm text-slate-300">📚 Syllabus copy (PDF or text)</label>
+<input class="in" type="file" name="files" multiple accept=".pdf,.txt,.md">
+<textarea class="in" name="topics" rows="4" placeholder="Or type / paste the syllabus topics">{{ f.get('topics','') }}</textarea>
+<label class="block text-sm text-slate-300">⭐ Important questions (optional, PDF or text)</label>
+<input class="in" type="file" name="qfiles" multiple accept=".pdf,.txt,.md">
+<textarea class="in" name="qtext" rows="3" placeholder="Or paste the important questions, one per line">{{ f.get('qtext','') }}</textarea>
+<p class="text-xs text-slate-400 -mt-1">Give a syllabus, important questions or both. With both, the plan covers the syllabus and the important questions come first.</p>
+<label class="block text-sm text-slate-300">Previous question papers (optional)</label>
+<input class="in" type="file" name="papers" multiple accept=".pdf,.txt">
+<label class="block text-sm text-slate-300">How many days do you have?</label><input class="in" type="number" name="days" min="1" max="120" value="{{ f.get('days', 15) }}" required>
+<label class="block text-sm text-slate-300">🎯 Anything to explain first? (optional)</label><input class="in" name="firstq" maxlength="300" placeholder="e.g. Explain depreciation with an example">
+<label class="block text-sm text-slate-300">💭 Your concern (optional)</label><input class="in" name="concern" maxlength="300" placeholder="e.g. weak in basics / only 5 days left">
+<div class="g p-3 text-sm border-emerald-400">📚 We look online for good notes and previous-year questions for this subject, then AI checks them and plans each day for you.</div>
+<button class="btn w-full">Build my plan</button><p class="text-xs text-slate-400">This can take up to two minutes. Please keep this page open.</p></form>{% endblock %}

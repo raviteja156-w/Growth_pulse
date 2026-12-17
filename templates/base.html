@@ -37,10 +37,22 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 {% if faculty %}{{ nav_links(fn) }}
 {% elif me %}
 <a class="{{ 'on' if ep=='dashboard' }}" href="{{ url_for('dashboard') }}">{{ icon('home') }} Home</a>
-<a href="{{ url_for('new',track='college') }}">{{ icon('cap') }} New exam plan</a>
+{% if outside %}<a class="{{ 'on' if ep in ('new','course','day','build_wait') }}" href="{{ url_for('new',track='personal') }}">{{ icon('rocket') }} Personal growth</a>
+<a class="{{ 'on' if ep in ('assistant','assistant_thread') }}" href="{{ url_for('assistant') }}">{{ icon('chat') }} Study assistant</a>
+<a class="{{ 'on' if ep in ('repeated','repeated_view') }}" href="{{ url_for('repeated') }}">{{ icon('search') }} Repeated questions</a>
+<a class="{{ 'on' if ep in ('exam_mode','exam_cards') }}" href="{{ url_for('exam_mode') }}">{{ icon('flame') }} Exam mode</a>
+<a class="{{ 'on' if ep=='doubt' }}" href="{{ url_for('doubt') }}">{{ icon('chat') }} Doubts</a>
+<a class="{{ 'on' if ep=='pay' }}" href="{{ url_for('pay') }}">{{ icon('wallet') }} My plan</a>
+<a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
+<a class="{{ 'on' if ep=='profile' }}" href="{{ url_for('profile') }}">{{ icon('user') }} Profile &amp; devices</a>
+<a href="{{ url_for('logout') }}">{{ icon('logout') }} Log out</a>
+{% else %}<a href="{{ url_for('new',track='college') }}">{{ icon('cap') }} New exam plan</a>
 <a href="{{ url_for('new',track='personal') }}">{{ icon('rocket') }} Personal growth</a>
 <a class="{{ 'on' if ep in ('study','study_material','study_assignment') }}" href="{{ url_for('study') }}">{{ icon('cap') }} Study centre</a>
 <a class="{{ 'on' if ep in ('notes_gen','notes_view','my_syllabus') }}" href="{{ url_for('notes_gen') }}">{{ icon('book') }} Notes generator</a>
+<a class="{{ 'on' if ep in ('assistant','assistant_thread') }}" href="{{ url_for('assistant') }}">{{ icon('chat') }} Study assistant</a>
+<a class="{{ 'on' if ep in ('repeated','repeated_view') }}" href="{{ url_for('repeated') }}">{{ icon('search') }} Repeated questions</a>
+<a class="{{ 'on' if ep in ('exam_mode','exam_cards') }}" href="{{ url_for('exam_mode') }}">{{ icon('flame') }} Exam mode</a>
 <a class="{{ 'on' if ep in ('opportunities','opportunity','hub','scholarship_check') }}" href="{{ url_for('opportunities') }}">{{ icon('rocket') }} Jobs &amp; opportunities</a>
 <a class="{{ 'on' if ep in ('practice','practice_set','practice_result') }}" href="{{ url_for('practice') }}">{{ icon('check') }} Practice</a>
 <a class="{{ 'on' if ep in ('class_test','class_test_list') }}" href="{{ url_for('class_test_list') }}">{{ icon('file') }} Class tests</a>
@@ -52,6 +64,7 @@ document.addEventListener('submit',function(e){var x=e.target;if(x&&x.method&&x.
 <a class="{{ 'on' if ep=='notifications' }}" href="{{ url_for('notifications') }}">{{ icon('bell') }} Notifications{% if notif_n %} <span class="nbadge !static ml-auto">{{ notif_n }}</span>{% endif %}</a>
 <a class="{{ 'on' if ep=='profile' }}" href="{{ url_for('profile') }}">{{ icon('user') }} Profile &amp; devices</a>
 <a href="{{ url_for('logout') }}">{{ icon('logout') }} Log out</a>
+{% endif %}
 {% elif session.get('admin') %}
 <a href="{{ url_for('admin') }}">{{ icon('shield') }} Admin dashboard</a><a href="{{ url_for('admin_analytics') }}">{{ icon('chart') }} Analytics &amp; health</a><a href="{{ url_for('admin_notify') }}">{{ icon('bell') }} Announcements</a><a href="{{ url_for('admin_academics') }}">{{ icon('cap') }} Academic structure</a><a href="{{ url_for('admin_audit') }}">{{ icon('lock') }} Security &amp; audit</a><a href="{{ url_for('admin_ai') }}">{{ icon('cpu') }} AI gateway</a><a href="{{ url_for('adminlogout') }}">{{ icon('logout') }} Log out admin</a>
 {% else %}

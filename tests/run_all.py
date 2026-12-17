@@ -12,7 +12,7 @@ import os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres@localhost:55432/gp?sslmode=disable")
-ORDER = ["identity", "files", "syllabus", "practice", "semester", "viewas", "part14", "analytics", "scale", "jobs_admin", "opps", "faculty", "notesgen", "unitnotes", "academics", "notifications", "security", "flows", "gateway", "facultyui"]
+ORDER = ["outside", "identity", "files", "syllabus", "practice", "semester", "viewas", "part14", "analytics", "scale", "jobs_admin", "opps", "faculty", "notesgen", "unitnotes", "academics", "notifications", "security", "flows", "gateway", "facultyui", "paysec", "api"]
 
 m = re.match(r"postgres(?:ql)?://([^:@/]+)(?::([^@/]*))?@(localhost|127\.0\.0\.1)(?::(\d+))?/([A-Za-z0-9_]+)", URL)
 if not m:

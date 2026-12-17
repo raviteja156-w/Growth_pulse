@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Exam mode · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-4xl mx-auto mt-2">
+<h1 class="text-2xl font-semibold">Exam mode</h1>
+<p class="text-sm text-slate-300 mt-1">For the last days before an exam: know how many days are left, study in focused blocks, and drill flashcards that come back just before you forget them.</p>
+
+<div class="grid md:grid-cols-2 gap-4 mt-4">
+<section class="g p-4 md:p-5"><h2 class="text-lg font-semibold flex items-center gap-2">{{ icon('calendar','w-5 h-5') }} Exam countdown</h2>
+{% if left is not none %}<p class="text-4xl font-semibold mt-3 acc">{{ left }} day{{ '' if left==1 else 's' }}</p><p class="text-sm text-slate-300">to {{ me.exam_name or 'your exam' }} ({{ me.exam_on.strftime('%d %b %Y') }})</p>
+{% for c in cs %}{% set rest = (c.days or 0) - c.done %}{% if rest > 0 %}<p class="text-sm mt-2">{{ c.title }}: {{ rest }} plan day{{ '' if rest==1 else 's' }} left{% if rest > left %} · <span class="text-rose-300">do {{ ((rest / (left or 1))|round(0,'ceil'))|int }} a day to finish in time</span>{% endif %}</p>{% endif %}{% endfor %}{% endif %}
+<form method="post" action="{{ url_for('exam_date') }}" class="grid grid-cols-2 gap-2 mt-3"><input class="in col-span-2" name="name" maxlength="80" placeholder="Exam name, e.g. Semester 3" value="{{ me.exam_name or '' }}"><input class="in" type="date" name="day" value="{{ me.exam_on or '' }}"><button class="btn2">Save</button></form></section>
+
+<section class="g p-4 md:p-5"><h2 class="text-lg font-semibold flex items-center gap-2">{{ icon('flame','w-5 h-5') }} Focus timer</h2>
+<p id="tm" class="text-5xl font-semibold mt-3 tabular-nums" aria-live="polite">25:00</p><p id="tl" class="text-sm text-slate-300">Study block</p>
+<div class="flex flex-wrap gap-2 mt-3"><button id="tgo" class="btn">Start</button><button id="trs" class="btn2">Reset</button>
+<select id="tlen" class="in !w-auto"><option value="25">25 + 5 min</option><option value="50">50 + 10 min</option><option value="15">15 + 3 min</option></select></div>
+<p class="text-xs text-slate-400 mt-2">Blocks finished today: <b id="tn">0</b>. Put your phone face down until the timer rings.</p></section>
+</div>
+
+<section class="g p-4 md:p-5 mt-4"><h2 class="text-lg font-semibold flex items-center gap-2">{{ icon('layers','w-5 h-5') }} Flashcards</h2>
+<p class="text-sm text-slate-300 mt-1">AI makes 15 cards on a topic. Cards you know come back after 1, 3, 7 and 14 days; cards you miss come back today.</p>
+<form method="post" action="{{ url_for('exam_cards_make') }}" class="flex flex-wrap gap-2 mt-3" onsubmit="var b=this.querySelector('button');setTimeout(function(){b.disabled=true;b.textContent='Making cards…'},0)"><input class="in flex-1 min-w-[14rem]" name="topic" maxlength="200" placeholder="Topic, e.g. Partnership accounts" required><button class="btn">Make cards</button></form>
+{% if decks %}<div class="grid sm:grid-cols-2 gap-2 mt-4">{% for d in decks %}<div class="g p-3 flex items-center gap-2"><a class="flex-1 min-w-0" href="{{ url_for('exam_cards', deck=d.deck) }}"><b class="block truncate">{{ d.deck }}</b><span class="text-xs text-slate-400">{{ d.due or 0 }} due now · {{ d.known or 0 }} of {{ d.n }} learned</span></a>
+<form method="post" action="{{ url_for('exam_deck_delete') }}" onsubmit="return confirm('Delete this deck?')"><input type="hidden" name="deck" value="{{ d.deck }}"><button class="text-slate-400 text-sm" aria-label="Delete deck">✕</button></form></div>{% endfor %}</div>{% endif %}
+</section>
+
+<section class="mt-4 grid sm:grid-cols-3 gap-3">
+<a class="g hv p-4 block" href="{{ url_for('assistant', q='Make a one-page last-minute revision sheet (key definitions, formulas, must-know points) for ') }}"><b>One-page revision sheet</b><span class="block text-xs text-slate-400 mt-1">The must-know points of a subject on one page</span></a>
+<a class="g hv p-4 block" href="{{ url_for('repeated') }}"><b>Repeated questions</b><span class="block text-xs text-slate-400 mt-1">What came again and again in main papers</span></a>
+<a class="g hv p-4 block" href="{{ url_for('assistant', q='Make a study timetable for the days left before my exam. Subjects and topics: ') }}"><b>Last-days timetable</b><span class="block text-xs text-slate-400 mt-1">Hour-by-hour plan for the days you have</span></a>
+</section>
+</div>
+<script>(function(){var L=25,left=L*60,run=null,brk=false,k='gpfocus-'+new Date().toDateString();var tm=document.getElementById('tm'),tl=document.getElementById('tl'),go=document.getElementById('tgo'),tn=document.getElementById('tn'),len=document.getElementById('tlen');
+try{tn.textContent=localStorage.getItem(k)||0}catch(e){}
+function show(){tm.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');document.title=tm.textContent+' · Exam mode'}
+function ring(){try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(function(){o.stop()},700)}catch(e){}if(navigator.vibrate)navigator.vibrate([300,150,300])}
+function tick(){left--;if(left<0){ring();if(!brk){try{var n=(+localStorage.getItem(k)||0)+1;localStorage.setItem(k,n);tn.textContent=n}catch(e){tn.textContent=+tn.textContent+1}}brk=!brk;left=(brk?Math.round(L/5):L)*60;tl.textContent=brk?'Break: stand up, drink water':'Study block'}show()}
+go.onclick=function(){if(run){clearInterval(run);run=null;go.textContent='Start'}else{run=setInterval(tick,1000);go.textContent='Pause'}};
+document.getElementById('trs').onclick=function(){clearInterval(run);run=null;go.textContent='Start';brk=false;L=+len.value;left=L*60;tl.textContent='Study block';show()};
+len.onchange=document.getElementById('trs').onclick;show()})();</script>
+{% endblock %}

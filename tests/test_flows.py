@@ -4,7 +4,7 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql://p
 if not __import__("re").search(r"@(localhost|127\.0\.0\.1)(:\d+)?/", os.environ["DATABASE_URL"]):
     sys.exit("Refusing to run: these tests DELETE data. TEST_DATABASE_URL must be a local test database (localhost).")
 os.environ.update(SECRET_KEY="t", ADMIN_USER="adm", ADMIN_PASS="pw"); os.environ.pop("GROQ_API_KEY", None)
-os.environ.update(ADMIN_PATH="adminlogin", ADMIN_TOTP_SECRET="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from gptest import admin_in
+os.environ.update(ADMIN_PATH="adminlogin", ADMIN_TOTP_SECRET="JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from gptest import admin_in, pay_form
 sys.path.insert(0, sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__))))      # project folder
 import app as A
 A.app.config["TESTING"] = True
@@ -63,17 +63,17 @@ check("login with own class code works and lands on redesigned home", r.status_c
 # ---- ₹79 monthly plan ----
 r = s3.get("/course/1"); check("locked student is sent to the plan page", r.status_code == 302 and "/pay" in r.headers["Location"])
 r = s3.get("/pay"); check("pay page shows ₹79", "₹79" in r.get_data(as_text=True))
-s3.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data")
+s3.post("/pay", data=pay_form(), content_type="multipart/form-data")
 p = A.q("select * from payments where user_id=?", (anil["id"],), one=True)
 check("payment stored with amount 79", p["amount"] == 79 and A.q("select pay_status from users where id=?", (anil["id"],), one=True)["pay_status"] == "pending")
-r = s3.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data", follow_redirects=True)
+r = s3.post("/pay", data=pay_form(), content_type="multipart/form-data", follow_redirects=True)
 check("second upload while one is pending is refused", A.q("select count(*) n from payments where user_id=?", (anil["id"],), one=True)["n"] == 1)
 adm.post(f"/admin/{p['id']}/approve")
 u = A.q("select pay_status, access, round(extract(epoch from paid_until - localtimestamp)/86400) d from users where id=?", (anil["id"],), one=True)
 check("approval gives 30 days", u["pay_status"] == "approved" and u["access"] == "paid" and u["d"] == 30)
 adm.post(f"/admin/{p['id']}/approve")
 check("approving the same payment twice does not add more days", A.q("select round(extract(epoch from paid_until - localtimestamp)/86400) d from users where id=?", (anil["id"],), one=True)["d"] == 30)
-s3.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data")
+s3.post("/pay", data=pay_form(), content_type="multipart/form-data")
 check("early renewal keeps the plan active", A.q("select pay_status from users where id=?", (anil["id"],), one=True)["pay_status"] == "approved")
 p2 = A.q("select id from payments where user_id=? and status='pending'", (anil["id"],), one=True)
 adm.post(f"/admin/{p2['id']}/approve")
@@ -84,11 +84,11 @@ A.q("update users set paid_until = localtimestamp - interval '1 day' where id=?"
 r = s3.get("/doubt")
 check("expired month locks features", r.status_code == 302 and "/pay" in r.headers["Location"] and A.q("select pay_status from users where id=?", (anil["id"],), one=True)["pay_status"] == "expired")
 r = s3.get("/dashboard"); check("home shows 'plan has ended' banner", b"monthly plan has ended" in r.data)
-s3.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data")
+s3.post("/pay", data=pay_form(), content_type="multipart/form-data")
 p3 = A.q("select id from payments where user_id=? and status='pending'", (anil["id"],), one=True)
 adm.post(f"/admin/{p3['id']}/reject")
 check("rejecting a renewal of an ended plan keeps it expired", A.q("select pay_status from users where id=?", (anil["id"],), one=True)["pay_status"] == "expired")
-s3.post("/pay", data={"shot": (png(), "s.png")}, content_type="multipart/form-data")
+s3.post("/pay", data=pay_form(), content_type="multipart/form-data")
 p4 = A.q("select id from payments where user_id=? and status='pending'", (anil["id"],), one=True)
 adm.post(f"/admin/{p4['id']}/approve")
 check("renewing after expiry starts 30 days from today", A.q("select round(extract(epoch from paid_until - localtimestamp)/86400) d, pay_status from users where id=?", (anil["id"],), one=True)["d"] == 30)
