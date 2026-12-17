@@ -14,7 +14,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from flask import abort, flash, jsonify, redirect, render_template, request, session, url_for
-from core import app, class_of, is_faculty, me, paid, q, subjects_of, text_from
+from core import app, class_of, is_faculty, is_outside, me, paid, q, subjects_of, text_from
 from ai_content import DEPTH_STYLE, LINK_RULE, MATH_STYLE, NOTE_STYLE, SHORT_RULE, STYLE, ai, aj, build_pyq, find_notes, find_pyq, focus_ctx, images_from, make_notes, mind, notes_list, notes_meta, notes_rule, pyq_list, pyq_meta, qplan, research, src_footer, stats, touch
 
 @app.route("/dashboard")
@@ -23,6 +23,7 @@ def dashboard():
     if not u: return redirect(url_for("login"))
     if is_faculty(u): return redirect(url_for("faculty_home"))
     cs = [dict(c) for c in q("select id,title,exam,track,days,plan from courses where user_id=? order by id desc", (u["id"],))]
+    if is_outside(u): return outside_home(u, cs)
     cls = class_of(u)
     done = {r["course_id"]: r["n"] for r in q("select p.course_id, count(*) n from progress p join courses c on c.id=p.course_id where c.user_id=? group by p.course_id", (u["id"],))}
     for c in cs:
@@ -37,6 +38,17 @@ def dashboard():
     due = fm.due_soon(u, cls) if cls else []; exams = fm.upcoming_exams(cls["id"], 21) if cls else []
     return render_template("dashboard.html", d=dash.student(u, cls, hm, due), cs=cs, subs=subjects_of(cls) if cls else [], ainfo=ainfo, asubs=asubs, hm=hm, notices=notices, due=due, exams=exams, days_done=sum(done.values()),
                            score=(int(round(100 * float(sc["c"]) / float(sc["t"]))) if sc["t"] else None))
+
+def outside_home(u, cs):
+    """Home of a student from outside the college: their personal growth plans and the tools they may use. No class, faculty or college parts."""
+    done = {r["course_id"]: r["n"] for r in q("select p.course_id, count(*) n from progress p join courses c on c.id=p.course_id where c.user_id=? group by p.course_id", (u["id"],))}
+    for c in cs:
+        try: total = len(json.loads(c["plan"] or "[]")) or c["days"] or 1
+        except Exception: total = c["days"] or 1
+        c.update(done=done.get(c["id"], 0), total=total, pct=min(100, done.get(c["id"], 0) * 100 // total)); c.pop("plan", None)
+    ts = q("select id, title from as_threads where user_id=? order by updated desc limit 4", (u["id"],))
+    left = (u["exam_on"] - dt.date.today()).days if u.get("exam_on") else None
+    return render_template("outside_home.html", cs=cs, ts=ts, left=left, hm=study_heatmap(u["id"]))
 
 def study_heatmap(uid, weeks=12):
     """Study activity for the last `weeks` weeks (completed days + questions asked), as week columns of 7 levels each.
@@ -187,14 +199,16 @@ def job_runner(jid, p):
 @paid
 def new(track):
     if track not in ("college", "personal"): abort(404)
-    u = me()
-    if track == "personal" and not (u["profession"] and u["goal"]):
+    u = me(); outside = is_outside(u)
+    if outside and track == "college": return redirect(url_for("new", track="personal"))      # students from outside: personal growth only
+    if track == "personal" and not outside and not (u["profession"] and u["goal"]):
         flash("Please complete your profile first so AI can train you accordingly.", "err"); return redirect(url_for("profile"))
     cls = class_of(u); course_name = cls["course"] if cls else ""; subs = subjects_of(cls) if cls else []
     if request.method == "POST":
         f = request.form
         act = q("select id from jobs where user_id=? and kind='build' and status in ('queued','running') and created > localtimestamp - interval '20 minutes' order by id desc limit 1", (u["id"],), one=True)
         if act: flash("Your plan is already being built. Showing its progress.", "ok"); return redirect(url_for("build_wait", jid=act["id"]))
+        if outside: return new_outside(u, f)
         qmode = "questions" if (track == "college" and f.get("qmode") == "questions") else "syllabus"
         exam = f.get("exam", "Semester Exam") if track == "college" else "Personal Growth"
         days = max(1, min(f.get("days", type=int) or 7, 120))
@@ -214,7 +228,29 @@ def new(track):
         pre = s["name"]; un = request.args.get("unit", type=int)
         us = [x for x in s["units"] if not un or x["no"] == un]
         pre_topics = chr(10).join("Unit %d: %s%s" % (x["no"], x["title"], (" - " + x["topics"]) if x["topics"] else "") for x in us)
+    if outside: return render_template("new_outside.html", f={})
     return render_template("new.html", track=track, subs=subs, course_name=course_name, pre=pre, pre_topics=pre_topics)
+
+OUT_EXAMS = ("Semester exam", "Competitive exam", "Entrance exam", "Personal growth")
+def new_outside(u, f):
+    """Personal growth plan of a student from outside the college: subject, syllabus copy and/or important questions, number of days.
+    It is built like an exam plan (notes found online, previous-year questions), only without a class."""
+    title = re.sub(r"\s+", " ", f.get("title", "")).strip()[:100]
+    syl = ("\n".join(text_from(x) for x in request.files.getlist("files")) + "\n" + f.get("topics", "")).strip()
+    iqs = ("\n".join(text_from(x) for x in request.files.getlist("qfiles")) + "\n" + f.get("qtext", "")).strip()
+    papers = "\n".join(text_from(x) for x in request.files.getlist("papers"))
+    if len(title) < 2: flash("Type the subject or goal.", "err"); return render_template("new_outside.html", f=f)
+    if len(syl) < 15 and len(iqs) < 15: flash("Upload your syllabus copy or important questions (PDF or text), or type them.", "err"); return render_template("new_outside.html", f=f)
+    if len(syl) >= 15:
+        qmode, src = "syllabus", syl
+        if len(iqs) >= 15: papers = "IMPORTANT QUESTIONS GIVEN BY THE STUDENT (they matter most):\n" + iqs[:6000] + "\n" + papers
+    else: qmode, src = "questions", iqs
+    exam = f.get("exam") if f.get("exam") in OUT_EXAMS else "Personal growth"
+    days = max(1, min(f.get("days", type=int) or 7, 120))
+    params = dict(uid=u["id"], track="college", qmode=qmode, exam=exam, days=days, src=src, papers=papers, title=title, concern=f.get("concern", "").strip()[:300], course_name="")
+    jid = q("insert into jobs(user_id,kind,track,status,step,first) values(?,'build','college','queued','Waiting in line…',?)", (u["id"], f.get("firstq", "").strip()[:300]), rid=True)
+    BUILDER.submit(job_runner, jid, params)
+    return redirect(url_for("build_wait", jid=jid))
 
 @app.route("/subject/<int:sid>")
 def subject_page(sid):

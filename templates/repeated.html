@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Repeated questions · GrowthPulse{% endblock %}{% block c %}
+<div class="max-w-3xl mx-auto mt-2">
+{% if not r %}
+<h1 class="text-2xl font-semibold">Repeated questions</h1>
+<p class="text-sm text-slate-300 mt-1">We search question-paper websites for previous main (semester) exam papers of your subject and show the questions asked again and again, most repeated first, with the pages they came from.</p>
+<form method="post" enctype="multipart/form-data" class="g p-5 mt-4 space-y-3" onsubmit="var b=this.querySelector('button.btn');setTimeout(function(){b.disabled=true;b.textContent='Searching…'},0)">
+<input class="in" name="subject" placeholder="Subject, e.g. Business Statistics" maxlength="100" value="{{ subject }}" required>
+<input class="in" name="course" placeholder="Course and university (optional), e.g. B.Com, Osmania University" maxlength="100" value="{{ course }}">
+<label class="block text-sm text-slate-300">Your own old papers (optional, PDF or text): they are searched too</label><input class="in" type="file" name="papers" multiple accept=".pdf,.txt">
+<button class="btn w-full">{{ icon('search','w-4 h-4') }} Find repeated questions</button></form>
+{% if rows %}<h2 class="text-lg font-semibold mt-6">Your searches</h2><div class="space-y-2 mt-2">{% for x in rows %}
+<a class="g hv p-3 flex justify-between gap-2 text-sm" href="{{ url_for('repeated_view', rid=x.id) }}"><span class="truncate"><b>{{ x.subject }}</b>{% if x.course %} · {{ x.course }}{% endif %}</span><span class="text-slate-400 shrink-0">{{ x.created.strftime('%d %b') }}{% if x.status=='error' %} · failed{% elif x.status!='done' %} · searching{% endif %}</span></a>{% endfor %}</div>{% endif %}
+
+{% else %}
+<a class="acc text-sm" href="{{ url_for('repeated') }}">← All searches</a>
+<h1 class="text-2xl font-semibold mt-2">{{ r.subject }}</h1>{% if r.course %}<p class="text-sm text-slate-300">{{ r.course }}</p>{% endif %}
+{% if r.status in ('queued','running') %}
+<div class="g p-5 mt-4 flex items-center gap-3" data-wait="{{ url_for('repeated_status', rid=r.id) }}"><span class="w-5 h-5 rounded-full border-2 border-cyan-300 border-t-transparent animate-spin shrink-0" aria-hidden="true"></span><span class="step text-sm">{{ r.step or 'Working…' }}</span></div>
+<script>(function(){var w=document.querySelector('[data-wait]'),s=w.querySelector('.step');function poll(){fetch(w.dataset.wait).then(function(x){return x.json()}).then(function(d){if(d.status==='done'||d.status==='error'){location.reload();return}if(d.step)s.textContent=d.step;setTimeout(poll,3000)}).catch(function(){setTimeout(poll,6000)})}setTimeout(poll,2500)})();</script>
+{% elif r.status=='error' %}<div class="g p-5 mt-4 border-rose-400 text-sm">{{ r.msg }}</div>
+{% else %}
+{% set rep = r['items']|selectattr('times','gt',1)|list %}{% set once = r['items']|selectattr('times','le',1)|list %}
+<section class="g p-4 md:p-5 mt-4 border-amber-400"><h2 class="text-lg font-semibold flex items-center gap-2">{{ icon('flame','w-5 h-5') }} Repeated questions ({{ rep|length }})</h2>
+{% if rep %}<ol class="mt-3 space-y-3">{% for i in rep %}<li class="border-b border-slate-800 pb-3"><div class="flex gap-3"><span class="chip shrink-0 self-start !py-0.5">{{ i.times }}×</span><div class="min-w-0"><p>{{ i.q }}</p>
+<p class="text-xs text-slate-400 mt-1">{% if i.years %}Years: {{ i.years|join(', ') }} · {% endif %}{% if i.marks %}{{ i.marks }} marks · {% endif %}{% if i.topic %}{{ i.topic }}{% endif %}{% if i.own %} · in your papers{% endif %}</p>
+{% if i.links %}<p class="text-xs mt-1">{% for l in i.links %}<a class="acc" href="{{ l.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ l.title|truncate(50) }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+<a class="text-xs acc" href="{{ url_for('assistant', q='Write a full exam answer for this question (' ~ r.subject ~ '): ' ~ i.q) }}">Get the answer from the assistant →</a></div></div></li>{% endfor %}</ol>
+{% else %}<p class="text-sm text-slate-300 mt-2">No question was found in more than one paper on the pages we could read.</p>{% endif %}</section>
+{% if once %}<section class="g p-4 md:p-5 mt-4"><h2 class="text-lg font-semibold">Other questions from previous papers ({{ once|length }})</h2><ol class="mt-3 space-y-2 list-decimal ml-5 text-sm">{% for i in once %}<li>{{ i.q }}{% if i.years %} <span class="text-xs text-slate-400">({{ i.years|join(', ') }})</span>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+{% if not r['items'] %}<div class="g p-5 mt-4 text-sm">No previous papers for this subject could be found online. Try the full subject name and your university, or upload your old papers.</div>{% endif %}
+<section class="g p-4 mt-4 text-sm"><h2 class="font-semibold">Websites searched ({{ r.sources|length }})</h2><ol class="mt-2 space-y-1 list-decimal ml-5">{% for s in r.sources %}<li><a class="acc break-all" href="{{ s.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ s.title }}</a>{% if s.year %} <span class="text-xs text-slate-400">{{ s.year }}</span>{% endif %}</li>{% else %}<li class="list-none -ml-5 text-slate-400">none could be opened</li>{% endfor %}</ol>
+<p class="text-xs text-slate-400 mt-2">Questions are collected by AI from these pages. Check them against your university's official papers.</p></section>
+{% endif %}{% endif %}
+</div>{% endblock %}

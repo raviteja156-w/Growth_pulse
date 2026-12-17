@@ -43,4 +43,9 @@ unit_notes.register(app, types.SimpleNamespace(q=q, me=me, paid=core.paid, class
 app.jinja_env.globals.update(UPLOAD_WARNING=fv.WARNING)
 fv.start_worker()      # deletes 24-hour files and finished class tests, also right after a restart
 
+
+import assistant as _asst
+_asst.register(app, types.SimpleNamespace(q=q, me=me, paid=core.paid, ai=ai, aj=aj, class_of=class_of, text_from=core.text_from, un=unit_notes, doc_viewer=doc_viewer,
+                                          search_ai=ai_content.search_ai, search_hits=ai_content.search_hits, clean=ai_content.clean, safe_url=ai_content.safe_url, find_pyq=ai_content.find_pyq))
+
 if __name__ == "__main__": app.run(debug=True)

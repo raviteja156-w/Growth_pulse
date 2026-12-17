@@ -20,6 +20,10 @@ Works on mobile and laptop.
 | 📊 Analysis | Topic-wise strengths and weaknesses, mind-set advice, and "retrain plan" around weak topics |
 | 💳 Monthly plan | ₹79 per month (env `PRICE`). Student uploads a screenshot, admin approves it and 30 days are added. Access locks when the month ends until renewed |
 | 🛠 Admin | Hidden page at `/adminlogin` to approve or reject payments |
+| 🌍 Students from outside | Sign-in first asks "GDC Khairatabad or outside?". Outside students sign up with name, mobile, email, Aadhaar (checked, never stored), login name and password, then set up Google Authenticator. They get personal growth only |
+| 💬 Study assistant | `/assistant`: every question is searched on several websites first and the pages are listed under the answer. "Ask AI" under each answer improves it. Upload notes to ask about them or rewrite them. "25 pages on …" gives a PDF of exactly 25 pages (up to 40) |
+| 🔁 Repeated questions | `/repeated`: previous main-exam papers of a subject searched on several websites; questions asked more than once come first, with years and links |
+| ⏳ Exam mode | `/exam`: exam countdown, focus timer, flashcards that come back after 1, 3, 7 and 14 days |
 
 ---
 
@@ -73,6 +77,7 @@ Copy `.env.example` to `.env` for local use. On Render add the same names under 
 | `AI_MODEL` | optional | Default `openai/gpt-oss-120b` |
 | `VISION_MODEL` | optional | Model that reads handwritten photos |
 | `SEARCH_MODEL` | optional | Default `groq/compound` (web search) |
+| `AADHAAR_KEY` | optional | Key for the scrambled Aadhaar code (default: `SECRET_KEY`). Set it once and never change it, or the duplicate-account check stops matching old accounts |
 
 ### Getting `DATABASE_URL` from Supabase
 

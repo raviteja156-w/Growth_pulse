@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ t.title if t else 'Study assistant' }} · GrowthPulse{% endblock %}{% block c %}
+<div class="grid lg:grid-cols-[16rem_1fr] gap-4 mt-2">
+<aside class="hidden lg:block space-y-2">
+<a class="btn w-full" href="{{ url_for('assistant') }}">{{ icon('plus','w-4 h-4') }} New chat</a>
+{% for x in ts %}<a class="block text-sm truncate px-3 py-2 rounded-lg {{ 'g acc' if t and x.id==t.id else 'text-slate-300 hover:bg-slate-800' }}" href="{{ url_for('assistant_thread', tid=x.id) }}">{{ x.title or 'Chat' }}</a>{% endfor %}
+</aside>
+
+<div class="min-w-0">
+<div class="flex items-center justify-between gap-2"><h1 class="text-2xl font-semibold truncate">{{ t.title if t else 'Study assistant' }}</h1>
+{% if t %}<div class="flex gap-2 shrink-0"><a class="btn2 !py-1.5 !min-h-0 text-sm lg:hidden" href="{{ url_for('assistant') }}">New chat</a>
+<form method="post" action="{{ url_for('assistant_delete', tid=t.id) }}" onsubmit="return confirm('Delete this chat?')"><button class="btn2 !py-1.5 !min-h-0 text-sm">Delete</button></form></div>{% endif %}</div>
+<p class="text-sm text-slate-300 mt-1">Every answer is searched on good websites first; the pages it read are listed under it. Ask for a page count (for example <i>“15 pages on GST”</i>) to get a PDF of exactly that many pages. {{ left }} question{{ '' if left==1 else 's' }} left today.</p>
+
+{% if not t and ts %}<div class="lg:hidden flex gap-2 overflow-x-auto mt-3 pb-1">{% for x in ts[:8] %}<a class="chip shrink-0 max-w-[12rem] truncate" href="{{ url_for('assistant_thread', tid=x.id) }}">{{ x.title }}</a>{% endfor %}</div>{% endif %}
+
+{% if t %}
+<section class="g p-3 mt-4 text-sm"><div class="flex flex-wrap items-center gap-2"><span class="acc">{{ icon('file','w-4 h-4') }}</span><b>Your notes in this chat</b>
+{% for d in docs %}<span class="chip">{{ d.name }}<form method="post" class="inline" action="{{ url_for('assistant_doc_delete', tid=t.id, did=d.id) }}"><button class="ml-1 text-slate-400" aria-label="Remove {{ d.name }}">✕</button></form></span>{% else %}<span class="text-slate-400">none yet</span>{% endfor %}</div>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('assistant_upload', tid=t.id) }}" class="flex flex-wrap gap-2 mt-2"><input class="in !py-1.5 flex-1 min-w-[12rem]" type="file" name="notes" accept=".pdf,.txt,.md" required><button class="btn2 !py-1.5 !min-h-0">Add notes</button></form>
+<p class="text-xs text-amber-300 mt-2">{{ notice }}</p>
+{% if docs %}<div class="flex flex-wrap gap-2 mt-2">{% for p in ['Explain my uploaded notes simply, section by section', 'Recreate my uploaded notes as complete, clear notes, 10 pages', 'Make 15 important exam questions with answers from my notes'] %}<button type="button" class="chip" data-fill="{{ p }}">{{ p }}</button>{% endfor %}</div>{% endif %}
+</section>
+
+<div class="space-y-4 mt-4">
+{% for m in msgs %}
+{% if m.role=='user' %}
+<div id="m{{ m.id }}" class="ml-auto max-w-[90%] rounded-2xl px-4 py-3 bg-slate-800 whitespace-pre-wrap break-words text-sm">{% if m.kind=='enhance' %}<span class="mini acc block mb-1">Ask AI · improve the answer above</span>{% endif %}{{ m.content }}</div>
+{% else %}
+<div id="m{{ m.id }}" class="g p-4 md:p-5 {{ 'border-rose-400' if m.status=='error' }}">
+{% if m.status in ('queued','running') %}
+<div class="flex items-center gap-3 text-sm" data-wait="{{ url_for('assistant_status', mid=m.id) }}"><span class="w-5 h-5 rounded-full border-2 border-cyan-300 border-t-transparent animate-spin shrink-0" aria-hidden="true"></span><span class="step">{{ m.step or 'Working…' }}</span></div>
+{% else %}
+<div class="whitespace-pre-wrap break-words leading-relaxed text-[15px]">{{ m.content }}</div>
+{% if m.has_doc %}<a class="btn mt-3" href="{{ url_for('assistant_pdf', mid=m.id) }}">{{ icon('download','w-4 h-4') }} Download PDF</a>{% endif %}
+{% if m.sources %}<details class="mt-3 text-sm" open><summary class="cursor-pointer font-medium">Sources searched ({{ m.sources|length }})</summary><ol class="mt-2 space-y-1 list-decimal ml-5">
+{% for s in m.sources %}<li><a class="acc break-all" href="{{ s.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ s.title }}</a> <span class="text-xs text-slate-400">{{ s.site }}</span></li>{% endfor %}</ol></details>
+{% elif m.status=='done' %}<p class="text-xs text-slate-400 mt-2">No website could be read for this answer, so it comes from the AI's own knowledge. Check important points in your textbook.</p>{% endif %}
+{% if m.status=='done' %}<details class="mt-3"><summary class="btn2 !py-1.5 !min-h-0 text-sm inline-flex cursor-pointer">{{ icon('spark','w-4 h-4') }} Ask AI</summary>
+<form method="post" action="{{ url_for('assistant_ask') }}" class="mt-2 space-y-2"><input type="hidden" name="thread" value="{{ t.id }}"><input type="hidden" name="kind" value="enhance"><input type="hidden" name="ref" value="{{ m.id }}">
+<textarea class="in" name="text" rows="2" maxlength="4000" placeholder="How should this answer be better? e.g. simpler words, more examples, add a solved problem, in Telugu" required></textarea>
+<div class="flex flex-wrap gap-2">{% for p in ['Explain more simply', 'Add more examples', 'Go deeper', 'Make it exam-ready with key points'] %}<button class="chip" name="text" value="{{ p }}" formnovalidate>{{ p }}</button>{% endfor %}<button class="btn !py-1.5 !min-h-0 text-sm">Improve</button></div></form></details>{% endif %}
+{% endif %}</div>
+{% endif %}{% endfor %}
+</div>
+{% endif %}
+
+<form id="ask" method="post" action="{{ url_for('assistant_ask') }}" enctype="multipart/form-data" class="g p-4 mt-4 space-y-2">
+{% if t %}<input type="hidden" name="thread" value="{{ t.id }}">{% endif %}
+<textarea id="askbox" class="in" name="text" rows="3" maxlength="4000" placeholder="{{ 'Ask a follow-up question…' if t else 'Ask anything: a doubt, a topic, “20 pages of notes on…”, “important questions on…”' }}" required>{{ prefill }}</textarea>
+{% if not t %}<label class="block text-sm text-slate-300">Your notes (optional, PDF or text): questions are answered from them</label><input class="in" type="file" name="notes" accept=".pdf,.txt,.md"><p class="text-xs text-amber-300">{{ notice }}</p>
+<div class="flex flex-wrap gap-2">{% for p in ['Make a one-page revision sheet for ', 'Give me 10 pages of notes on ', 'Most important exam questions with answers on ', 'Explain step by step: '] %}<button type="button" class="chip" data-fill="{{ p }}">{{ p }}…</button>{% endfor %}</div>{% endif %}
+<button class="btn w-full">{{ icon('arrow','w-4 h-4') }} Ask</button>
+<p class="text-xs text-slate-400">Up to {{ max_pages }} pages per document. Written by AI from web pages it read: check important points with your teacher or textbook.</p>
+</form>
+</div></div>
+<script>
+document.querySelectorAll('[data-fill]').forEach(function(b){b.addEventListener('click',function(){var a=document.getElementById('askbox');a.value=b.dataset.fill;a.focus();a.scrollIntoView({block:'center'})})});
+document.querySelectorAll('form').forEach(function(f){f.addEventListener('submit',function(){var b=f.querySelector('button.btn');if(b){setTimeout(function(){b.disabled=true;b.textContent='Sending…'},0)}})});
+(function(){var w=document.querySelector('[data-wait]');if(!w)return;var s=w.querySelector('.step');
+function poll(){fetch(w.dataset.wait,{headers:{'Accept':'application/json'}}).then(function(r){return r.json()}).then(function(d){if(d.status==='done'||d.status==='error'){location.reload();return}if(d.step)s.textContent=d.step;setTimeout(poll,3000)}).catch(function(){setTimeout(poll,6000)})}
+setTimeout(poll,2500);w.scrollIntoView({block:'center'})})();
+</script>
+{% endblock %}

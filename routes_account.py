@@ -1,6 +1,7 @@
 """Public pages, register/login/logout, password, devices, payment, profile and the notification centre.
 Split out of app.py (Phase 9); URLs and endpoint names are unchanged."""
-import hashlib
+import hashlib, hmac, os
+import security as sec
 import i18n
 import io
 import notifications as nt
@@ -103,10 +104,64 @@ def register():
             flash(f"Account created. You are now in {cls['course']}. " + ("Your identity card is being checked." if card else "Welcome aboard!"), "ok")
             return resp or redirect(url_for("login"))
         flash(err, "err")
+    if request.method == "GET" and not request.args.get("code") and request.args.get("from") != "gdc":      # first question: GDC Khairatabad or outside?
+        return render_template("auth.html", mode="choose", target="register")
     return render_template("auth.html", mode="register", f=f, code=request.args.get("code", ""))
 
+# ---------- students from outside GDC Khairatabad ----------
+_VD = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],
+       [5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]]
+_VP = [[0,1,2,3,4,5,6,7,8,9],[1,5,7,6,2,8,3,0,9,4],[5,8,0,3,7,9,6,1,4,2],[8,9,1,6,0,4,3,5,2,7],[9,4,5,3,1,2,6,8,7,0],
+       [4,2,8,6,5,7,3,9,0,1],[2,7,9,3,8,0,6,4,1,5],[7,0,4,6,9,1,3,2,5,8]]
+def aadhaar_ok(n):
+    """12 digits, not starting with 0 or 1, and the Verhoeff check digit that every real Aadhaar number has."""
+    if not re.fullmatch(r"[2-9]\d{11}", n): return False
+    c = 0
+    for i, d in enumerate(reversed(n)): c = _VD[c][_VP[i % 8][int(d)]]
+    return c == 0
+def aadhaar_hash(n):
+    """The number itself is never stored: a keyed hash only, to stop one person opening several accounts."""
+    key = (os.getenv("AADHAAR_KEY") or app.secret_key).encode()
+    return hmac.new(key, b"aadhaar|" + n.encode(), hashlib.sha256).hexdigest()
+
+@app.route("/register/outside", methods=["GET", "POST"])
+def register_outside():
+    """Sign-up for students who do not study at GDC Khairatabad: no class code and no college card. They get personal growth only."""
+    f = request.form
+    if request.method == "POST":
+        name = re.sub(r"\s+", " ", f.get("name", "")).strip()[:80]; email = f.get("email", "").strip().lower(); phone = re.sub(r"[\s\-()]", "", f.get("phone", "")).removeprefix("+91")
+        login = f.get("login_name", "").strip().lower(); aad = re.sub(r"[\s-]", "", f.get("aadhaar", "")); pw = f.get("password", ""); pw2 = f.get("confirm", "")
+        key = "oreg|" + client_ip()
+        err = ("Please fill in every field." if not (name and email and phone and login and aad and pw) else
+               "Too many sign-ups from this network. Please try again later." if throttled(key, 30, 3600) else
+               "Please enter a valid email." if not EMAIL_RE.match(email) else
+               "Please enter a valid 10-digit mobile number." if not re.fullmatch(r"[6-9]\d{9}", phone) else
+               "Login name: 4 to 30 letters, numbers, dots or underscores, starting with a letter." if not re.fullmatch(r"[a-z][a-z0-9._]{3,29}", login) else
+               "That is not a valid Aadhaar number. Check the 12 digits on your card." if not aadhaar_ok(aad) else
+               "Please tick the box to agree to the Aadhaar check." if not f.get("consent") else
+               "Password must be at least 8 characters." if len(pw) < 8 else
+               "The two passwords do not match." if pw != pw2 else
+               "That login name is taken. Please choose another." if q("select 1 from users where lower(login_name)=?", (login,), one=True) else
+               "This mobile number already has a student account. Please log in." if q("select 1 from users where phone=? and coalesce(role,'student')='student'", (phone,), one=True) else
+               "An account with this Aadhaar number already exists. Please log in to it." if q("select 1 from users where aadhaar_hash=?", (aadhaar_hash(aad),), one=True) else None)
+        if not err:
+            note_fail(key)
+            try:
+                uid = q("insert into users(name,email,phone,pw,role,origin,login_name,aadhaar_last4,aadhaar_hash) values(?,?,?,?,'student','outside',?,?,?)",
+                        (name, email, phone, make_pw(pw), login, aad[-4:], aadhaar_hash(aad)), rid=True)
+            except psycopg2.IntegrityError:
+                flash("This email, login name or Aadhaar number is already registered. Please log in.", "err"); return redirect(url_for("login", **{"from": "outside"}))
+            sec.audit("outside_signup", "user #%d" % uid, actor=name, role="student")
+            try: nt.notify("Welcome to GrowthPulse", "Build a personal growth plan, ask the study assistant anything, and use exam mode before your exams.", kind="account", user_id=uid, link="/dashboard", dedupe_key=f"welcome:{uid}")
+            except Exception as e: print("notify welcome", str(e)[:120])
+            resp = login_user(q("select * from users where id=?", (uid,), one=True), url_for("dashboard"))
+            flash("Account created. Next, set up Google Authenticator: you will need its code at every login.", "ok")
+            return resp or redirect(url_for("login", **{"from": "outside"}))
+        flash(err, "err")
+    return render_template("auth.html", mode="oregister", f=f)
+
 def do_login(kind):
-    mode = "flogin" if kind == "faculty" else "login"
+    mode = "flogin" if kind == "faculty" else "ologin" if request.args.get("from") == "outside" else "login"
     if request.method == "POST":
         ident = request.form.get("email", "").strip(); pw = request.form.get("password", "")
         key = client_ip() + "|" + ident.lower(); nk = "net|" + client_ip()
@@ -114,6 +169,7 @@ def do_login(kind):
             flash("Too many wrong attempts. Please wait 10 minutes and try again.", "err"); return render_template("auth.html", mode=mode)
         if "@" in ident: row = q("select * from users where email=?", (ident.lower(),), one=True); cands = [row] if row else []
         elif kind == "faculty" and ident: cands = q("select * from users where role='faculty' and lower(name)=?", (ident.lower(),))
+        elif ident: cands = q("select * from users where coalesce(role,'student')='student' and (lower(login_name)=? or (origin='outside' and phone=?))", (ident.lower(), re.sub(r"\D", "", ident)[-10:]))      # outside students: login name or mobile
         else: cands = []
         u = next((x for x in cands if chk_pw(x["pw"], pw)), None)
         if not u:
@@ -136,6 +192,7 @@ def do_login(kind):
             flash(LIMIT_MSG, "err"); return render_template("auth.html", mode=mode)
         _fails.pop(key, None); flash("Logged in successfully.", "ok")
         return resp
+    if kind == "student" and request.args.get("from") not in ("gdc", "outside"): return render_template("auth.html", mode="choose", target="login")
     return render_template("auth.html", mode=mode)
 
 @app.route("/login", methods=["GET", "POST"])

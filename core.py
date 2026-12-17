@@ -18,6 +18,7 @@ import notes_generator as ng
 import notifications as nt
 import opportunities as op
 import jobs
+import assistant as asst
 import os
 import psycopg2, psycopg2.extensions, psycopg2.extras, psycopg2.pool
 import requests
@@ -239,7 +240,15 @@ SCHEMA.extend([
     "create index if not exists i_mat_fac on materials(faculty_id)",
     "create index if not exists i_asg_fac on assignments(faculty_id)",
     "create index if not exists i_files_owner on files(owner_id)",
+    # students from outside GDC Khairatabad: no class, sign in with a login name; Aadhaar is never stored, only its last 4 digits and a keyed hash
+    "alter table users add column if not exists origin text default 'gdc'",
+    "alter table users add column if not exists login_name text",
+    "alter table users add column if not exists aadhaar_last4 text",
+    "alter table users add column if not exists aadhaar_hash text",
+    "create unique index if not exists u_users_login on users(lower(login_name)) where login_name is not null",
+    "create unique index if not exists u_users_aadhaar on users(aadhaar_hash) where aadhaar_hash is not null",
 ])
+SCHEMA.extend(asst.SCHEMA)      # study assistant, repeated questions, flashcards, exam date
 nt.configure(q); ac.configure(q, gw); sm.configure(q); an.configure(q); fv.configure(q); dash.configure(q)
 try: init_db()
 except Exception as _e: print("DB INIT ERROR:", _e)
@@ -308,6 +317,15 @@ def login_user(u, dest):
 LIMIT_MSG = ("This account is already used on %d devices, which is the maximum. Log in on one of those devices and remove the device you no longer use "
              "(Profile → My devices), or ask the admin to reset your devices.") % MAX_DEVICES
 
+def is_outside(u): return bool(u) and u.get("origin") == "outside" and not is_faculty(u)
+# every page a student from outside the college may open; anything else (class, faculty, college pages, added later or not) stays closed to them
+OUTSIDE_OK = {"home", "totp_setup", "totp_manage", "change_password", "analysis", "ask_ai", "bot", "build_wait", "build_status", "checkin", "course", "day", "ask", "day_done",
+              "day_refresh", "explain", "notes_page", "notes_refresh", "pyq_page", "pyq_refresh", "dashboard", "demo_done", "device_remove", "doubt", "login", "login_code",
+              "login_code_help", "logout", "new", "notifications", "notification_open", "notifications_prefs", "notifications_read_all", "pay", "pay_qr", "profile", "retrain",
+              "set_lang", "test", "test_desc", "submit_desc", "test_mcq", "submit", "welcome", "verify_status", "register", "register_outside", "forgot", "healthz", "static",
+              "assistant", "assistant_thread", "assistant_ask", "assistant_status", "assistant_pdf", "assistant_upload", "assistant_delete", "assistant_doc_delete",
+              "repeated", "repeated_view", "repeated_status", "exam_mode", "exam_date", "exam_cards_make", "exam_cards", "exam_card_mark", "exam_deck_delete"}
+
 def home_for(u): return url_for("faculty_home") if is_faculty(u) else url_for("dashboard")
 
 def me():
@@ -321,7 +339,7 @@ def me():
 def inj():
     u = me(); cls = None
     if u and not is_faculty(u) and u.get("class_id"): cls = class_of(u)
-    return dict(me=u, my_class=cls, faculty=is_faculty(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None, fac_counts=lambda: dash.counts(u["id"]))
+    return dict(me=u, my_class=cls, faculty=is_faculty(u), outside=is_outside(u), price=PRICE, notif_n=notif_count(u), viewing_as=session.get("imp_name") if session.get("imp") else None, fac_counts=lambda: dash.counts(u["id"]))
 
 def notif_count(u):
     """Unread notifications for the bell. Cached for a minute in the session so each page view costs no extra query."""
@@ -425,15 +443,16 @@ def purge():
         q("""update payments set img=null where img is not null and
              ((status<>'pending' and decided < localtimestamp - interval '24 hours') or created < localtimestamp - interval '7 days')""")
         if time.time() - _last_purge[1] > 3600:      # AI cache / usage retention: once an hour is plenty
-            _last_purge[1] = time.time(); gw.cleanup(); nt.cleanup(); ng.cleanup(int(os.getenv("NOTES_KEEP_DAYS", "180"))); sm.gc(); jobs.cleanup(); an.cleanup(); sec.cleanup(int(os.getenv("AUDIT_DAYS", "365")))
+            _last_purge[1] = time.time(); gw.cleanup(); nt.cleanup(); ng.cleanup(int(os.getenv("NOTES_KEEP_DAYS", "180"))); sm.gc(); jobs.cleanup(); asst.cleanup(); an.cleanup(); sec.cleanup(int(os.getenv("AUDIT_DAYS", "365")))
             for k in [k for k, v in list(_fails.items()) if not v or time.time() - v[-1] > 3600]: _fails.pop(k, None)     # keep the rate-limit memory small
     except Exception as e: print("purge error", str(e)[:150])
 
 # AI-heavy actions: at most AI_PER_MIN per user per minute (the gateway also enforces the daily per-user limit)
 AI_EP = {"faculty_syllabus_read", "faculty_test_make", "semester_read", "battle_explain", "battle_ask", "new", "notes_refresh", "day_refresh", "ask", "pyq_refresh", "submit_desc", "retrain", "doubt", "ask_ai", "explain",
-         "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new"}
+         "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new",
+         "assistant_ask", "repeated", "exam_cards_make"}
 AI_PER_MIN = int(os.getenv("AI_PER_MIN", "6"))
-UPLOAD_EP = {"pay"}      # identity cards, doubts, memos and test photos have their own limits
+UPLOAD_EP = {"pay", "assistant_upload"}      # identity cards, doubts, memos and test photos have their own limits
 
 GUEST_POSTS = int(os.getenv("GUEST_POSTS_PER_MIN", "1200"))      # before login all students on the college Wi-Fi share ONE address; password and code guessing have their own, stricter limits
 
@@ -503,6 +522,9 @@ def gate():
             session.clear(); flash("You were logged out here (you logged out, or changed your password on another device). Please log in again.", "err"); return redirect(url_for("login"))
         r_ = identity.gate(u, ep)                      # identity check first, then the authenticator: neither can be skipped
         if r_ is not None: return r_
+        if is_outside(u) and ep not in OUTSIDE_OK:      # students from outside the college get personal growth only, never class or college pages
+            if request.method == "POST" or request.is_json: return ("That is for GDC Khairatabad students only.", 403)
+            flash("That part is for GDC Khairatabad students. Your account has personal growth, the study assistant and the exam tools.", "err"); return redirect(url_for("dashboard"))
         if not is_faculty(u) and now - session.get("nr", 0) > 3600:
             session["nr"] = now
             try:

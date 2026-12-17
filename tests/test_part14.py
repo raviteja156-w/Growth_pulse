@@ -91,7 +91,7 @@ def url_for_rule(rule):
         url = re.sub(r"<(?:\w+:)?%s>" % arg, val, url)
     return url
 rules = [r for r in A.app.url_map.iter_rules() if r.endpoint != "static"]
-OPEN = A.OPEN_EP | {"login", "register", "flogin", "fregister", "faculty_register", "forgot", "home", "logout", "welcome", "privacy", "terms", "sw", "manifest", "healthz"}
+OPEN = A.OPEN_EP | {"login", "register", "register_outside", "flogin", "fregister", "faculty_register", "forgot", "home", "logout", "welcome", "privacy", "terms", "sw", "manifest", "healthz"}
 anon_leaks, stud_leaks, fac_leaks, server_errors, no_viewport, no_headers = [], [], [], [], [], []
 fc = client(); fc.post("/faculty/login", data=dict(email="rao@gdc.in", password="secret1"))
 for rule in rules:

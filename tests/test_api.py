@@ -59,7 +59,7 @@ def opened(role, prefix_ok):
         A._fails.clear(); u = urls(r, 1); res = who[role].get(u)
         if res.status_code == 200 and not prefix_ok(r): bad.append(u)
     return bad
-PUBLIC = {"home", "welcome", "login", "flogin", "register", "fregister", "forgot", "pay_qr", "healthz", "totp_reset_request"}
+PUBLIC = {"home", "welcome", "login", "flogin", "register", "register_outside", "fregister", "forgot", "pay_qr", "healthz", "totp_reset_request"}
 adm = lambda r: r.rule.startswith("/admin")
 check("a guest can open only the public pages", not (b := opened("guest", lambda r: r.endpoint in PUBLIC)), b)
 check("a student can open no admin or teacher page", not (b := opened("student", lambda r: not adm(r) and (r.endpoint in PUBLIC or not r.rule.startswith("/faculty")))), b)

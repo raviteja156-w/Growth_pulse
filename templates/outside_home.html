@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Home · GrowthPulse{% endblock %}{% block c %}
+{% set first = me.name.split()[0] %}
+<section class="hero hero-st fade-up"><div class="min-w-0 relative z-10"><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
+<p class="text-sm mt-1">Personal growth{% if left is not none %} · {{ me.exam_name or 'Exam' }} in {{ left }} day{{ '' if left==1 else 's' }}{% endif %}</p>
+<div class="flex flex-wrap gap-2 mt-4"><a class="btn" href="{{ url_for('new', track='personal') }}">{{ icon('plus','w-4 h-4') }} New growth plan</a><a class="btn2" href="{{ url_for('assistant') }}">{{ icon('chat','w-4 h-4') }} Ask the assistant</a></div></div>
+<img src="{{ url_for('static',filename='img/student.svg') }}" alt="" width="400" height="300" class="hero-img"></section>
+
+{% if me.pay_status!='approved' %}
+<a href="{{ url_for('pay') }}" class="g hv flex items-center gap-3 p-4 mt-5 border-rose-400">
+<span class="ib !w-10 !h-10 shrink-0">{{ icon('lock') }}</span>
+<span class="text-sm flex-1">{% if me.pay_status=='pending' %}<b>Payment received.</b> Waiting for admin approval.{% elif me.pay_status=='expired' %}<b>Your monthly plan has ended.</b> Renew for ₹{{ price }} to keep studying.{% else %}<b>Unlock everything for ₹{{ price }} a month.</b> Growth plans, study assistant, repeated questions and exam mode.{% endif %}</span>
+<span class="acc">{{ icon('arrow') }}</span></a>{% endif %}
+
+<section class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Tools">
+{% for e, ic, lb, tx in [('new','rocket','Personal growth','Syllabus copy, important questions, days'),('assistant','chat','Study assistant','Web-searched answers, notes, PDFs'),('repeated','search','Repeated questions','From previous main papers'),('exam_mode','flame','Exam mode','Countdown, focus timer, flashcards')] %}
+<a class="g hv p-4 block" href="{{ url_for(e, track='personal') if e=='new' else url_for(e) }}"><span class="acc">{{ icon(ic,'w-6 h-6') }}</span><b class="block mt-2">{{ lb }}</b><span class="text-xs text-slate-400">{{ tx }}</span></a>{% endfor %}
+</section>
+
+<section id="programmes" class="mt-6"><div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">My growth plans</h2><a class="acc text-sm" href="{{ url_for('new', track='personal') }}">New plan</a></div>
+{% if cs %}<div class="grid md:grid-cols-2 gap-3 mt-3">{% for c in cs %}
+<a href="{{ url_for('course',cid=c.id) }}" class="g hv p-4 block"><div class="flex justify-between gap-2"><b class="truncate">{{ c.title }}</b><span class="text-xs text-slate-400 shrink-0">{{ c.exam }}</span></div>
+<div class="flex justify-between text-xs mt-2 text-slate-300"><span>Day {{ c.done }} of {{ c.total }}</span><span>{{ c.pct }}%</span></div><div class="pbar mt-1"><i style="width:{{ c.pct }}%"></i></div></a>{% endfor %}</div>
+{% else %}<div class="g p-5 mt-3 text-sm text-slate-300">No plan yet. Upload your syllabus copy or important questions, say how many days you have, and you get a day-by-day plan with notes, tests and previous-year questions.</div>{% endif %}
+</section>
+
+{% if ts %}<section class="mt-6"><div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">Recent questions</h2><a class="acc text-sm" href="{{ url_for('assistant') }}">All</a></div>
+<div class="grid md:grid-cols-2 gap-2 mt-3">{% for t in ts %}<a class="g hv p-3 text-sm truncate block" href="{{ url_for('assistant_thread', tid=t.id) }}">{{ t.title }}</a>{% endfor %}</div></section>{% endif %}
+
+<section class="g p-4 md:p-5 mt-6"><h2 class="text-lg font-semibold">Study activity</h2><p class="text-sm text-slate-300 mt-1">{{ hm.active }} active day{{ '' if hm.active==1 else 's' }} in the last 12 weeks{% if hm.streak %} · {{ hm.streak }}-day streak{% endif %}.</p></section>
+{% endblock %}

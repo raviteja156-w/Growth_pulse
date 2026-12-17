@@ -43,7 +43,7 @@ check("app (table owner) still reads users", A.q("select count(*) n from users",
 
 # ---------- 2. CSRF ----------
 c = client()
-r = c.get("/login"); t = r.get_data(as_text=True)
+r = c.get("/login?from=gdc"); t = r.get_data(as_text=True)
 check("every POST form gets a hidden CSRF token", 'name="_csrf"' in t)
 A.q("insert into users(name,email,phone,pw,role) values('Vic','vic@x.in','9444444444',?,'student')", (A.make_pw("secret1"),))
 r = c.post("/login", data=dict(email="vic@x.in", password="secret1"))
