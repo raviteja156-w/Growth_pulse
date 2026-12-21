@@ -233,3 +233,11 @@ New columns `payments.utr`, `payments.img_hash`; new table `admin_sessions`. Not
 ## Tests
 - New suite `tests/test_outside.py` (105 checks): sign-up rules, Aadhaar never stored, authenticator at login, closed pages, assistant sources and Ask AI, notes and their 24-hour deletion, exact page counts, privacy between students, repeated questions, flashcards, GDC students unchanged.
 
+# My unit notes with videos (21 December 2026)
+
+- After login a red alert asks for the syllabus copy until the student has uploaded one (students with an active plan).
+- After the upload `unit_set.py` writes one PDF for every unit in the background, one unit at a time, and students take turns. It continues by itself after a server restart or a busy AI service. A copy without unit headings is divided into five parts.
+- Classmates with the same syllabus get the finished PDFs without AI. Limits: 10 new units a student a day, and unit notes use at most 60% of the day's AI tokens so that doubts and tests keep working.
+- The notes generator form is gone from the page. Notes saved earlier still open under My notes.
+- Videos: up to six per unit, searched on YouTube, each one confirmed by YouTube and played inside the page. The app does not make videos.
+- New suite `tests/test_unitset.py` (32 checks).

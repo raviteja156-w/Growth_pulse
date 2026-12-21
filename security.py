@@ -144,9 +144,9 @@ def install(app, q):
         h.setdefault("X-Frame-Options", "SAMEORIGIN")
         h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         h.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=(), payment=()")
-        # the pages' own inline scripts still run; scripts, frames and data transfers from or to any other site are blocked (only Google Fonts is allowed)
+        # the pages' own inline scripts still run; scripts, frames and data transfers from or to any other site are blocked (only Google Fonts and the YouTube player are allowed)
         h.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                     "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; "
+                     "font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob: https://www.youtube-nocookie.com; "
                      "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
         if request.is_secure: h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         ctype = resp.mimetype or ""

@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Home · GrowthPulse{% endblock %}{% block c %}
 {% set first = me.name.split()[0] %}
+{% include "_syl_alert.html" %}
 <section class="hero hero-st fade-up"><div class="min-w-0 relative z-10"><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
 <p class="text-sm mt-1">Personal growth{% if left is not none %} · {{ me.exam_name or 'Exam' }} in {{ left }} day{{ '' if left==1 else 's' }}{% endif %}</p>
 <div class="flex flex-wrap gap-2 mt-4"><a class="btn" href="{{ url_for('new', track='personal') }}">{{ icon('plus','w-4 h-4') }} New growth plan</a><a class="btn2" href="{{ url_for('assistant') }}">{{ icon('chat','w-4 h-4') }} Ask the assistant</a></div></div>

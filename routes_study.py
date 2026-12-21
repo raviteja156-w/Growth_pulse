@@ -8,6 +8,7 @@ import json
 import notes_generator as ng
 import syllabus as sy
 import unit_notes as un
+import unit_set as us
 import dash
 import notifications as nt
 import os
@@ -272,7 +273,7 @@ def notes_left(u): return max(0, NOTES_PER_DAY - ng.generated_today(u["id"]))
 def lib_get(lid):
     """A library row this student may open. Notes made from somebody's own syllabus copy are private to those who asked for them."""
     r = ng.get(lid)
-    if not r or not un.may_see(r, me()["id"]): abort(404)
+    if not r or not un.may_see(r, me()["id"]) or (is_outside(me()) and not un.is_own(r)): abort(404)
     return r
 
 def notes_job(jid, req, uid, refresh=False):
@@ -306,6 +307,7 @@ def notes_start(u, req, refresh=False):
 @app.route("/notes", methods=["GET", "POST"])
 @paid
 def notes_gen():
+    """My unit notes: the syllabus copies with one PDF for each unit. The form of the old notes generator is gone from the page; its POST stays for older links."""
     u = me(); cls = class_of(u); syl = {x["key"]: x for x in sy.all_for(cls)}      # every subject whose units are known: the teacher's syllabus first, then the programme's
     mine = [ac.subject(x["id"]) for x in (ac.class_subjects(cls) if cls else [])]
     mine = [s for s in mine if s and s["active"]]; own = {x["subject_id"]: x for x in syl.values() if x["id"] and x["subject_id"]}
@@ -329,11 +331,9 @@ def notes_gen():
         if hit:      # already in the library: no AI call at all
             ng.used(hit["id"]); return redirect(url_for("notes_view", lid=hit["id"], fresh=1))
         return notes_start(u, req)
-    opts = [dict(id=x["key"], name=x["subject_name"], units=x["units"], own=True) for x in syl.values() if x["id"]] + [dict(id=s["id"], name=s["name"], units=s["units"], own=False) for s in mine if s["id"] not in own]
-    units = {str(s["id"]): [dict(no=x["no"], title=x["title"]) for x in s["units"]] for s in opts}
-    return render_template("notes_gen.html", mine=opts, units=units, saved=ng.saved(u["id"]), popular=ng.popular([s["id"] for s in mine], [x["id"] for x in syl.values() if x["id"]]),
-                           left=notes_left(u), copies=un.mine(u["id"]), accept=un.fv.DOC_ACCEPT.replace(".xlsx,", ""), max_mb=un.fv.max_mb(), per_day=NOTES_PER_DAY, pre_sid=request.args.get("sid", ""),
-                           pre_unit=request.args.get("unit", type=int), levels=NOTE_LEVEL)
+    copies = un.mine(u["id"]); have = {ng.norm(c["subject_name"]) for c in copies}
+    return render_template("notes_gen.html", copies=[dict(c, rows=us.rows_of(c)) for c in copies], college=[x for x in syl.values() if ng.norm(x["subject_name"]) not in have],
+                           saved=us.other_saved(u["id"]), levels=NOTE_LEVEL)
 
 @app.route("/notes/job/<int:jid>")
 @paid
@@ -375,7 +375,7 @@ def notes_view(lid):
         req, _ = lib_request(r); hit = ng.lookup(req["lib_key"]) if req else None
         newer = hit["id"] if hit else None
     can_refresh = r["status"] == "ready" and r["old"] and not r["is_full"]
-    if un.is_own(r): return render_template("notes_unit.html", n=n, saved=ng.is_saved(u["id"], lid), pages=un.page_count(r), pdf=un.pdf_ok(n))
+    if un.is_own(r): return render_template("notes_unit.html", n=n, saved=ng.is_saved(u["id"], lid), pages=un.page_count(r), pdf=un.pdf_ok(n), vids=us.videos(r["lib_key"]), yt=us.search_link(n))
     return render_template("notes_lib.html", pdf=un.pdf_ok(n), n=n, saved=ng.is_saved(u["id"], lid), newer=newer, can_refresh=can_refresh, fresh=request.args.get("fresh"), levels=NOTE_LEVEL)
 
 @app.route("/notes/<int:lid>/save", methods=["POST"])

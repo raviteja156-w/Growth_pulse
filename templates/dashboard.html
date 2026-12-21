@@ -1,8 +1,9 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}Home · GrowthPulse{% endblock %}{% block c %}
 {% set first = me.name.split()[0] %}{% set C = d.colours %}
+{% include "_syl_alert.html" %}
 <section class="hero hero-st fade-up"><div class="min-w-0 relative z-10"><h1 class="text-[1.9rem] md:text-4xl font-semibold leading-tight">Hello {{ first }}</h1>
 <p class="text-sm mt-1">{% if my_class %}{{ my_class.course }}{% if ainfo and 'semester' not in my_class.course|lower %} · Semester {{ ainfo.semester }}{% endif %}{% else %}Welcome back!{% endif %}</p>
-<div class="flex flex-wrap gap-2 mt-4"><a class="btn" href="{{ url_for('notes_gen') }}">{{ icon('book','w-4 h-4') }} Make notes</a><a class="btn2" href="{{ url_for('doubt') }}">{{ icon('chat','w-4 h-4') }} Ask a doubt</a></div></div>
+<div class="flex flex-wrap gap-2 mt-4"><a class="btn" href="{{ url_for('notes_gen') }}">{{ icon('book','w-4 h-4') }} My unit notes</a><a class="btn2" href="{{ url_for('doubt') }}">{{ icon('chat','w-4 h-4') }} Ask a doubt</a></div></div>
 <img src="{{ url_for('static',filename='img/student.svg') }}" alt="" width="400" height="300" class="hero-img"></section>
 
 {# ---------- plan status ---------- #}
@@ -23,7 +24,7 @@
 {% if d.weak %}<section class="warnred mt-4" role="status"><div class="min-w-0"><h2 class="font-semibold text-lg">Attention Required</h2><p class="text-sm mt-0.5">{{ d.weak|map(attribute='name')|join(', ') }} {{ 'needs' if d.weak|length==1 else 'need' }} your time now. You can turn this around, one topic a day.</p>
 {% for s in d.weak[:2] %}{% if s.total %}<div class="mt-2.5"><div class="flex justify-between text-xs gap-2"><span class="truncate">{{ s.name }}</span><span>{{ s.completed }}/{{ s.total }} topics</span></div><div class="pbar mt-1"><i style="width:{{ s.percent }}%"></i></div></div>{% endif %}{% endfor %}</div><a href="{{ url_for('battle') }}" class="fight !py-3 shrink-0"><b>FIGHT YOUR WEAK SUBJECTS</b><span aria-hidden="true">→</span></a></section>{% endif %}
 
-<section class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Quick access">{% for e, img, lb, tx in [('practice','practice','Practice','From your teachers'),('semester_home','semester','Semester Analyzer','Weak and strong subjects'),('notes_gen','notes','Notes','Complete syllabus'),('opportunities','jobs','Jobs','Internships and openings')] %}<a href="{{ url_for(e) }}" class="pic hv"><img src="{{ url_for('static',filename='img/%s.svg'|format(img)) }}" alt="" loading="lazy" width="400" height="260"><span class="p-3 block"><b class="block text-sm">{{ lb }}</b><span class="block text-xs text-slate-400">{{ tx }}</span></span></a>{% endfor %}</section>
+<section class="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Quick access">{% for e, img, lb, tx in [('practice','practice','Practice','From your teachers'),('semester_home','semester','Semester Analyzer','Weak and strong subjects'),('notes_gen','notes','My unit notes','One PDF for every unit'),('opportunities','jobs','Jobs','Internships and openings')] %}<a href="{{ url_for(e) }}" class="pic hv"><img src="{{ url_for('static',filename='img/%s.svg'|format(img)) }}" alt="" loading="lazy" width="400" height="260"><span class="p-3 block"><b class="block text-sm">{{ lb }}</b><span class="block text-xs text-slate-400">{{ tx }}</span></span></a>{% endfor %}</section>
 <nav class="chips mt-3" aria-label="More">{% for e, ic, lb in [('study','cap','Study centre'),('class_test_list','file','Class tests'),('battle','flame','Weak Subject Battle'),('tracker','calendar','Internal marks')] %}<a class="chip shrink-0" href="{{ url_for(e) }}">{{ icon(ic,'w-4 h-4') }} {{ lb }}</a>{% endfor %}</nav>
 
 <div class="grid md:grid-cols-2 gap-4 mt-5">

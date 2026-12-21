@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ n.subject }} notes · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-3xl mx-auto mt-2 fade-up" id="nt">
-<a href="{{ url_for('notes_gen') }}" class="acc text-sm nodl">← Notes generator</a>
+<a href="{{ url_for('notes_gen') }}" class="acc text-sm nodl">← My unit notes</a>
 <div class="chips mt-3"><span class="chip ol !py-0.5 !px-2.5 text-[11px]">{{ levels[n.level] }}</span>{% if n.course_name %}<span class="chip !py-0.5 !px-2.5 text-[11px] !cursor-default">{{ n.course_name }}</span>{% endif %}</div>
 <h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ n.subject }}</h1>
 <p class="text-sm text-slate-300">{{ n.topic }}</p>

@@ -56,7 +56,7 @@ anil = student("Anil", "anil@x.in", "9111111101"); bala = student("Bala", "bala@
 
 # ---- page + first generation ----
 r = anil.get(f"/notes?sid={py}&unit=2"); t = r.get_data(as_text=True)
-check("generator page lists the class subjects and units", r.status_code == 200 and "Python Programming" in t and "Lists and tuples" in t and "4 of 4 new sets left today" in t)
+check("the notes page offers the class subjects without an upload", r.status_code == 200 and "Python Programming" in t and "Make PDFs" in t and "Upload your syllabus copy" in t)
 r = anil.post("/notes", data=dict(sid=py, unit="2", level="detailed", with_q="1"), follow_redirects=True); t = r.get_data(as_text=True)
 check("new notes: search, verify and questions run once each", calls == dict(find=1, make=1, aj=1))
 check("unit topics are what gets researched", seen[0]["names"] == ["lists", "slicing", "tuples"] and seen[0]["level"] == "detailed")
@@ -84,7 +84,7 @@ anil.post(f"/notes/{lib['id']}/save")
 t = anil.get("/notes").get_data(as_text=True)
 check("saved notes appear under My notes", "My notes" in t and NG.is_saved(user("anil@x.in")["id"], lib["id"]))
 check("another student's My notes is separate", "My notes" not in bala.get("/notes").get_data(as_text=True))
-check("popular notes of the semester are listed", "Popular in your semester" in t)
+check("the old generator form is gone from the page", "Get notes" not in t and "My unit notes" in t)
 bala.post(f"/notes/{lib['id']}/save"); bala.post(f"/notes/{lib['id']}/save", data=dict(off="1"))
 check("unsave works", not NG.is_saved(user("bala@x.in")["id"], lib["id"]))
 
@@ -137,6 +137,6 @@ check("faculty are sent to their dashboard", fac.get("/notes").status_code == 30
 check("unpaid students are sent to the payment page", "/pay" in unpaid.get("/notes").headers["Location"] and unpaid.post("/notes", data=dict(sid=py)).status_code == 302)
 check("not logged in: redirected to login", "/login" in client().get(f"/notes/{lib['id']}").headers["Location"])
 check("someone else's job is not visible", bala.get("/notes/job/%d" % one("select id from jobs where kind='notes' and user_id=? limit 1", (user("anil@x.in")["id"],))["id"]).status_code == 404)
-check("subject page links to unit notes", f"/notes?sid={py}&amp;unit=1" in anil.get(f"/subject/{py}").get_data(as_text=True))
+check("subject page links to unit notes", 'href="/notes"' in anil.get(f"/subject/{py}").get_data(as_text=True))
 check("RLS on the new tables", all(r["relrowsecurity"] for r in A.q("select relrowsecurity from pg_class where relname in ('notes_library','bookmarks')")))
 print(f"\nALL {passed} CHECKS PASSED")
