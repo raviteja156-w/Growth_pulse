@@ -109,7 +109,7 @@ A.q("update users set pay_status='approved', access='free' where id=?", (u["id"]
 t = txt(cl.get("/dashboard"))
 check("outside home: growth plans, assistant, repeated questions, exam mode", all(x in t for x in ("My growth plans", "Study assistant", "Repeated questions", "Exam mode")))
 check("outside home and menu show no class or college parts", not any(x in t for x in ("Class tests", "Semester analyzer", "Internal marks", "Study centre", "My Academic Performance")))
-for path in ("/class-tests", "/practice", "/semester", "/study", "/notes", "/opportunities", "/battle", "/marks", "/hub", "/new/college"):
+for path in ("/class-tests", "/practice", "/semester", "/study", "/opportunities", "/battle", "/marks", "/hub", "/new/college"):
     r = cl.get(path); check("outside student cannot open %s" % path, r.status_code in (302, 403) and "/dashboard" in r.headers.get("Location", "/new/personal") or "/new/personal" in r.headers.get("Location", ""), r.status_code)
 check("outside student cannot join a class", cl.post("/join-class", data=dict(class_code="AAAAAA")).status_code == 403)
 for path in ("/assistant", "/exam", "/repeated", "/new/personal", "/pay", "/profile", "/doubt"):

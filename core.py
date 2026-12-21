@@ -6,6 +6,7 @@ import faculty_module as fm
 import file_vault as fv
 import syllabus as sy
 import unit_notes as un
+import unit_set
 import practice_sets as ps
 import class_tests as ct
 import semester as se
@@ -218,7 +219,7 @@ SCHEMA.extend(ac.SCHEMA)      # departments, programmes, subjects, units + class
 SCHEMA.extend(nt.SCHEMA)      # notification tables (one row per announcement, not per student)
 SCHEMA.extend(ng.SCHEMA)      # shared notes library + bookmarks (after subjects: it references them)
 SCHEMA.extend(sm.SCHEMA); SCHEMA.extend(fm.SCHEMA); SCHEMA.extend(op.SCHEMA)      # files, then faculty materials / assignments / attendance / marks
-SCHEMA.extend(fv.SCHEMA); SCHEMA.extend(identity.SCHEMA); SCHEMA.extend(sy.SCHEMA); SCHEMA.extend(un.SCHEMA); SCHEMA.extend(ps.SCHEMA); SCHEMA.extend(ct.SCHEMA); SCHEMA.extend(se.SCHEMA)      # identity cards (permanent) + 24-hour files, identity status + authenticator
+SCHEMA.extend(fv.SCHEMA); SCHEMA.extend(identity.SCHEMA); SCHEMA.extend(sy.SCHEMA); SCHEMA.extend(un.SCHEMA); SCHEMA.extend(unit_set.SCHEMA); SCHEMA.extend(ps.SCHEMA); SCHEMA.extend(ct.SCHEMA); SCHEMA.extend(se.SCHEMA)      # identity cards (permanent) + 24-hour files, identity status + authenticator
 SCHEMA.extend(an.SCHEMA)      # Phase 10: outside-service failure counts + sign-up date
 # ---- Phase 9: indexes for the per-student / per-class lookups that grow with 4,000 students (after every table exists) ----
 SCHEMA.extend([
@@ -324,7 +325,9 @@ OUTSIDE_OK = {"home", "totp_setup", "totp_manage", "change_password", "analysis"
               "login_code_help", "logout", "new", "notifications", "notification_open", "notifications_prefs", "notifications_read_all", "pay", "pay_qr", "profile", "retrain",
               "set_lang", "test", "test_desc", "submit_desc", "test_mcq", "submit", "welcome", "verify_status", "register", "register_outside", "forgot", "healthz", "static",
               "assistant", "assistant_thread", "assistant_ask", "assistant_status", "assistant_pdf", "assistant_upload", "assistant_delete", "assistant_doc_delete",
-              "repeated", "repeated_view", "repeated_status", "exam_mode", "exam_date", "exam_cards_make", "exam_cards", "exam_card_mark", "exam_deck_delete"}
+              "repeated", "repeated_view", "repeated_status", "exam_mode", "exam_date", "exam_cards_make", "exam_cards", "exam_card_mark", "exam_deck_delete",
+              "notes_gen", "notes_view", "notes_save", "notes_wait", "notes_status", "notes_pdf", "notes_pdf_page", "notes_videos", "my_syllabus_new", "my_syllabus", "my_syllabus_edit",
+              "my_syllabus_unit", "my_syllabus_make", "my_syllabus_status", "my_syllabus_class"}
 
 def home_for(u): return url_for("faculty_home") if is_faculty(u) else url_for("dashboard")
 
@@ -450,7 +453,7 @@ def purge():
 # AI-heavy actions: at most AI_PER_MIN per user per minute (the gateway also enforces the daily per-user limit)
 AI_EP = {"faculty_syllabus_read", "faculty_test_make", "semester_read", "battle_explain", "battle_ask", "new", "notes_refresh", "day_refresh", "ask", "pyq_refresh", "submit_desc", "retrain", "doubt", "ask_ai", "explain",
          "admin_testnotes", "admin_testpyq", "notes_gen", "notes_refresh_lib", "faculty_material_ai", "faculty_paper_new",
-         "assistant_ask", "repeated", "exam_cards_make"}
+         "assistant_ask", "repeated", "exam_cards_make", "notes_videos"}
 AI_PER_MIN = int(os.getenv("AI_PER_MIN", "6"))
 UPLOAD_EP = {"pay", "assistant_upload"}      # identity cards, doubts, memos and test photos have their own limits
 

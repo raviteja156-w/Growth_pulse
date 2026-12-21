@@ -14,7 +14,7 @@ The code is split by area; every URL and endpoint name is unchanged:
 """
 import os, types
 import file_vault as fv, identity, syllabus as sy, practice_sets as ps, class_tests as ct, semester as se
-import doc_viewer, i18n, unit_notes
+import doc_viewer, i18n, unit_notes, unit_set
 import core, ai_content, routes_account, routes_study, routes_tests, routes_faculty, routes_admin
 from core import app, q, me, faculty_only, student_only, class_of, subjects_of, is_faculty, is_admin, ac, nt, fm, op, sec
 from ai_content import ai, aj
@@ -39,7 +39,11 @@ se.register(app, types.SimpleNamespace(q=q, me=me, ai=ai, aj=aj, ac=ac, sy=sy, s
 i18n.register(app, types.SimpleNamespace(me=me, is_faculty=is_faculty, pre=identity._pre))
 doc_viewer.register(app, types.SimpleNamespace(q=q, me=me, faculty_only=faculty_only, may_open=fm.H.may_open, audit=sec.audit))
 unit_notes.register(app, types.SimpleNamespace(q=q, me=me, paid=core.paid, class_of=class_of, ai=ai, find=lambda *a: routes_study.ng._find(*a), safe_url=ai_content.safe_url, throttled=core.throttled, note_fail=core.note_fail,
-                                               start=routes_study.notes_start, per_day=lambda: routes_study.NOTES_PER_DAY, left=routes_study.notes_left))
+                                               set=unit_set, outside=core.is_outside, start=routes_study.notes_start, per_day=lambda: routes_study.NOTES_PER_DAY, left=routes_study.notes_left))
+def _room():
+    cap = core.gw.setting_int("ai_daily_tokens"); return not cap or core.gw.tokens_today() < cap * unit_set.AI_SHARE
+unit_set.register(app, types.SimpleNamespace(q=q, me=me, paid=core.paid, class_of=class_of, nt=nt, room=_room, throttled=core.throttled, note_fail=core.note_fail,
+                                             search_ai=ai_content.search_ai, search_hits=ai_content.search_hits))
 app.jinja_env.globals.update(UPLOAD_WARNING=fv.WARNING)
 fv.start_worker()      # deletes 24-hour files and finished class tests, also right after a restart
 

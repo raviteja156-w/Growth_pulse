@@ -1,4 +1,4 @@
-"""Notes from the student's own syllabus copy: upload it once, then make one long PDF for ONE unit at a time.
+"""Notes from the student's own syllabus copy: upload it once, then one long PDF for every unit (unit_set.py keeps the line).
 
 1. The syllabus (PDF, Word, text, photo or pasted) is read with syllabus.py. Only its units and topics are kept (my_syllabi), never the file.
 2. The student picks a unit. A web search finds notes by professors and universities; this module opens those pages itself, checks that they can be
@@ -420,20 +420,13 @@ def register(app, helpers):
         if H.throttled(key, READS_PER_DAY, 86400): flash("You have uploaded %d syllabus copies today. Please try again tomorrow." % READS_PER_DAY, "err"); return back
         H.note_fail(key); units, src, err = read(up, f.get("text", "")[:70000], subj)
         if not units: flash((err or "No units were found.").replace("Type it below: a", "You can paste it instead: a").replace(", or type it below", ", or paste it as text"), "err"); return back
-        old = q("select id from my_syllabi where user_id=? and lower(subject_name)=lower(?)", (u["id"], subj), one=True); blob = json.dumps(units, ensure_ascii=False)
-        if old: q("update my_syllabi set units=?, source=?, updated=localtimestamp where id=?", (blob, src, old["id"])); sid = old["id"]
-        elif len(mine(u["id"])) >= MAX_SYLLABI: flash("You can keep %d syllabus copies. Remove one first." % MAX_SYLLABI, "err"); return back
-        else: sid = q("insert into my_syllabi(user_id, subject_name, units, source) values(?,?,?,?)", (u["id"], subj, blob, src), rid=True)
-        flash("Syllabus read: %d units. Now choose one unit." % len(units) if len(units) > 1 else "Syllabus read. Now make the notes.", "ok"); return redirect(url_for("my_syllabus", sid=sid))
+        return H.set.H.uploaded(u["id"], subj, units, src)      # one PDF for every unit is written in the background
     rule("/notes/syllabus", "my_syllabus_new", my_syllabus_new, ["POST"])
 
     def my_syllabus(sid):
-        u = H.me(); s = get(sid, u["id"]); rows = []
-        for x in s["units"]:
-            k = unit_key(s["subject_name"], x); hit = ng.lookup(k); seen = bool(hit and may_see(hit, u["id"]))
-            part = 0 if hit else q("select count(*) n from notes_parts where lib_key=? and created > localtimestamp - interval '14 days'", (k,), one=True)["n"]
-            rows.append(dict(x, lid=hit["id"] if seen else None, pages=ng.parsed(hit)["meta"].get("pages") if seen else None, started=part > 0))
-        return render_template("my_syllabus.html", s=s, rows=rows, text=sy.to_text(s["units"]), left=H.left(u), per_day=H.per_day())
+        u = H.me(); s = get(sid, u["id"]); rows = H.set.rows_of(s)
+        if s["want"]: H.set.start(sid)      # after a restart it continues here; nothing happens when it is already in the line
+        return render_template("my_syllabus.html", s=s, rows=rows, text=sy.to_text(s["units"]), ready=sum(bool(r["lid"]) for r in rows))
     rule("/notes/syllabus/<int:sid>", "my_syllabus", my_syllabus)
 
     def my_syllabus_edit(sid):
@@ -456,7 +449,7 @@ def register(app, helpers):
 
     def lib(lid):
         r = ng.get(lid)
-        if not r or not may_see(r, H.me()["id"]): abort(404)
+        if not r or not may_see(r, H.me()["id"]) or (H.outside(H.me()) and not is_own(r)): abort(404)
         return r
 
     def notes_pdf(lid):

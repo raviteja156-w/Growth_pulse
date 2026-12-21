@@ -91,7 +91,7 @@ NG.configure(A.q, fake_find, None, fake_aj)
 class Sync:
     def submit(self, f, *a): f(*a)
 RS.BUILDER = Sync(); RS.NOTES_PER_DAY = 50
-t = txt(anil.get("/notes")); check("the student sees the subject with the teacher's syllabus", f'value="c{sid}"' in t and "teacher&#39;s syllabus" in t or "teacher's syllabus" in t)
+t = txt(anil.get("/notes")); check("the student sees the subject with the teacher's syllabus", f'value="c{sid}"' in t and "teacher's syllabus" in t.replace("&#39;", "'"))
 mode["skip"] = {"Sales book"}; mode["short"] = {"balance sheet"}
 r = anil.post("/notes", data=dict(sid=f"c{sid}", level="detailed", with_q="1"), follow_redirects=True); t = txt(r); lib = one("select * from notes_library"); items = json.loads(lib["notes"])
 want = [x for y in u for x in y["topics"]]

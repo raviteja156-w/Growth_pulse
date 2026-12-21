@@ -1,0 +1,7 @@
+{# Home page, right after login: a red alert until the student has given a syllabus copy; afterwards one line that shows how far the unit PDFs are. #}
+{% from "_ui.html" import icon %}{% from "_upload.html" import upbox %}
+{% if me.pay_status=='approved' %}{% set S = syl_state(me.id) %}
+{% if not S %}<section class="warnred fade-up mb-5" role="alert" id="sylalert"><div class="min-w-0 w-full"><h2 class="font-semibold text-lg flex items-center gap-2">{{ icon('book','w-5 h-5') }} Upload your syllabus copy</h2>
+<p class="text-sm mt-1">Your syllabus is missing. Upload it once and you get one PDF of full notes for every unit, with explanation videos.</p>
+{% include "_syl_form.html" %}</div></section>
+{% elif S.want or S.ready < S.total %}<a href="{{ url_for('my_syllabus', sid=S.id) }}" class="g hv flex items-center gap-3 p-4 mb-5"><span class="ib !w-10 !h-10 shrink-0 acc">{{ icon('book') }}</span><span class="flex-1 min-w-0 text-sm"><b class="block truncate">{{ S.subject }}: {{ S.ready }} of {{ S.total }} unit PDFs ready</b><span class="block text-xs text-slate-400">{{ 'The rest are being written.' if S.want else 'Open to continue.' }}</span></span><span class="acc">{{ icon('arrow') }}</span></a>{% endif %}{% endif %}

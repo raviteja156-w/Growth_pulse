@@ -1,46 +1,20 @@
-{% extends "base.html" %}{% from "_ui.html" import icon %}{% from "_upload.html" import upbox %}{% block t %}Notes generator · GrowthPulse{% endblock %}{% block c %}
+{% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}My unit notes · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-2xl mx-auto mt-2 fade-up">
-<div class="hero hero-note"><div class="min-w-0 relative z-10"><h1 class="text-[1.7rem] font-semibold leading-tight">Notes generator</h1>
-<p class="text-sm text-slate-300">Upload your syllabus copy and get complete PDF notes for a unit, or use the syllabus your teacher uploaded.</p></div><img src="{{ url_for('static',filename='img/notes.svg') }}" alt="" width="400" height="260" class="hero-img"></div>
+<div class="hero hero-note"><div class="min-w-0 relative z-10"><h1 class="text-[1.7rem] font-semibold leading-tight">My unit notes</h1>
+<p class="text-sm text-slate-300">Upload your syllabus copy. You get one PDF for every unit, with explanation videos.</p></div><img src="{{ url_for('static',filename='img/notes.svg') }}" alt="" width="400" height="260" class="hero-img"></div>
 
-<section class="g p-5 mt-4" id="upload"><h2 class="font-semibold text-lg">Upload your syllabus copy</h2>
-<p class="text-sm text-slate-300 mt-1">Get long, complete notes as a PDF, written topic by topic like a good student's notebook. Upload the syllabus once, then choose one unit at a time.</p>
-{% if copies %}<div class="mt-3 space-y-2">{% for s in copies %}<a href="{{ url_for('my_syllabus', sid=s.id) }}" class="tile !min-h-0 !p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ s.subject_name }}</span><span class="block text-xs text-slate-400">{{ s.units|length }} unit{{ '' if s.units|length==1 else 's' }}. Choose a unit</span></span>{{ icon('arrow','w-4 h-4') }}</a>{% endfor %}</div>{% endif %}
-<details class="mt-3" {{ 'open' if not copies }}><summary class="text-sm acc cursor-pointer {{ 'hidden' if not copies }}">Upload another syllabus</summary>
-<form method="post" action="{{ url_for('my_syllabus_new') }}" enctype="multipart/form-data" class="upform space-y-3 mt-3" data-work="Reading your syllabus…">
-<input class="in" name="subject" maxlength="100" required placeholder="Subject, e.g. Financial Accounting" aria-label="Subject">
-{{ upbox('file', accept, 'Choose your syllabus copy', temp=False, max_mb=max_mb, hint='PDF, Word, text or a clear photo, up to %d MB. Only the units and topics are kept, not your file.'|format(max_mb)) }}
-<details><summary class="text-sm text-slate-300 cursor-pointer">Or paste the syllabus</summary><textarea class="in mt-2" name="text" rows="6" maxlength="70000" aria-label="Syllabus text" placeholder="Unit 1: Introduction&#10;Meaning, objectives, types"></textarea></details>
-<button class="btn w-full">Read my syllabus</button></form></details></section>
+{% for s in copies %}{% set ready = s.rows|selectattr('lid')|list|length %}<section class="g p-5 mt-4"><div class="flex items-start justify-between gap-3"><h2 class="font-semibold text-lg min-w-0">{{ s.subject_name }}</h2><a class="acc text-sm shrink-0" href="{{ url_for('my_syllabus', sid=s.id) }}">Open</a></div>
+<p class="text-xs text-slate-400">{{ ready }} of {{ s.rows|length }} PDFs ready{{ '. The rest are being written.' if s.want }}</p>
+<div class="mt-3 space-y-2">{% for u in s.rows %}{% if u.lid %}<a href="{{ url_for('notes_view', lid=u.lid) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">Unit {{ u.no }}: {{ u.title }}</span><span class="block text-xs text-slate-400">{{ u.pages or '' }}{{ ' pages' if u.pages }}{% if u.vids %} · {{ u.vids }} video{{ '' if u.vids==1 else 's' }}{% endif %}</span></span>{{ icon('arrow','w-4 h-4') }}</a>
+{% else %}<div class="g p-3 opacity-60"><span class="block truncate text-sm">Unit {{ u.no }}: {{ u.title }}</span><span class="block text-xs text-slate-400">{{ 'Waiting' if s.want else 'Not made yet' }}</span></div>{% endif %}{% endfor %}</div>
+{% if not s.want and ready < s.rows|length %}<form method="post" action="{{ url_for('my_syllabus_make', sid=s.id) }}" class="mt-3"><button class="btn w-full">{{ 'Continue' if ready else 'Make my unit PDFs' }}</button></form>{% endif %}</section>{% endfor %}
 
-<h2 class="font-semibold mt-7">Notes from your college syllabus</h2>
-<form method="post" class="g p-5 mt-2 space-y-3" id="nf">
-{% if mine %}
-<label class="block text-sm text-slate-300">Subject
-<select class="in mt-1" name="sid" id="sid" onchange="fillUnits()">{% for s in mine %}<option value="{{ s.id }}" {{ 'selected' if s.id|string==pre_sid }}>{{ s.name }}{{ ' (teacher\'s syllabus)' if s.own }}</option>{% endfor %}<option value="">Another subject (type it)</option></select></label>
-<label class="block text-sm text-slate-300" id="unitL">Unit<select class="in mt-1" name="unit" id="unit"></select></label>
-{% endif %}
-<div id="free" {{ 'hidden' if mine }} class="space-y-3">
-<input class="in" name="subject" maxlength="100" placeholder="Subject, e.g. Financial Accounting">
-</div>
-<textarea class="in" name="topics" id="topics" rows="2" maxlength="1500" placeholder="Only certain topics? Type them, one per line (optional)"></textarea>
-<div class="grid grid-cols-2 gap-2">{% for k, v in levels.items() %}
-<label class="tile !min-h-0 !p-3 cursor-pointer flex items-start gap-2"><input type="radio" name="level" value="{{ k }}" {{ 'checked' if k=='detailed' }} class="mt-1 accent-[#39FF14]"><span><b class="text-sm">{{ v }}</b><span class="block text-xs text-slate-400">{{ 'Must-know points in easy words' if k=='simple' else 'Every topic in full: about 25 to 30 pages for a complete syllabus' }}</span></span></label>{% endfor %}</div>
-<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="with_q" value="1" checked class="w-5 h-5 accent-[#39FF14]"> Add important exam questions (2, 5 and 10 marks)</label>
-<button class="btn w-full" onclick="this.textContent='Working…'">{{ icon('book','w-4 h-4') }} Get notes</button>
-<p class="text-xs text-slate-400">{{ left }} of {{ per_day }} new sets left today. Opening notes that already exist is free and unlimited.</p>
-</form>
+<section class="g p-5 mt-4" id="upload"><h2 class="font-semibold text-lg">{{ 'Another subject' if copies else 'Upload your syllabus copy' }}</h2>
+{% if copies %}<details><summary class="text-sm acc cursor-pointer mt-1">Upload another syllabus</summary>{% include "_syl_form.html" %}</details>{% else %}{% include "_syl_form.html" %}{% endif %}</section>
+
+{% if college %}<h2 class="font-semibold mt-7">Syllabus your college already has</h2><p class="text-xs text-slate-400">No upload needed.</p>
+<div class="mt-2 space-y-2">{% for x in college %}<form method="post" action="{{ url_for('my_syllabus_class') }}" class="g p-3 flex items-center gap-3"><input type="hidden" name="key" value="{{ x.key }}"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ x.subject_name }}{{ " (teacher's syllabus)" if x.id }}</span><span class="block text-xs text-slate-400">{{ x.units|length }} unit{{ '' if x.units|length==1 else 's' }}</span></span><button class="btn2 shrink-0">Make PDFs</button></form>{% endfor %}</div>{% endif %}
 
 {% if saved %}<h2 class="font-semibold mt-7">My notes</h2>
 <div class="mt-2 space-y-2">{% for n in saved %}<a href="{{ url_for('notes_view', lid=n.id) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ n.subject }}</span><span class="block truncate text-xs text-slate-400">{{ n.topic }} · {{ levels[n.level] }}</span></span>{% if n.status=='outdated' %}<span class="chip ol !py-0 !px-2 text-[10px]">Syllabus changed</span>{% endif %}{{ icon('arrow','w-4 h-4') }}</a>{% endfor %}</div>{% endif %}
-
-{% if popular %}<h2 class="font-semibold mt-7">Popular in your semester</h2>
-<div class="mt-2 space-y-2">{% for n in popular %}<a href="{{ url_for('notes_view', lid=n.id) }}" class="g hv p-3 flex items-center gap-3"><span class="flex-1 min-w-0"><span class="block truncate text-sm font-medium">{{ n.subject }}</span><span class="block truncate text-xs text-slate-400">{{ n.topic }} · {{ levels[n.level] }}</span></span><span class="text-[11px] text-slate-400 shrink-0">{{ n.hits }} opened</span></a>{% endfor %}</div>{% endif %}
-</div>
-<script>
-var UNITS={{ units|tojson }},PRE={{ (pre_unit or '')|tojson }};
-function fillUnits(){var s=document.getElementById('sid');if(!s)return;var u=document.getElementById('unit'),list=UNITS[s.value]||[];
- document.getElementById('free').hidden=!!s.value;document.getElementById('unitL').hidden=!s.value;
- u.innerHTML='<option value="">'+(list.length?'Complete syllabus, all '+list.length+' units':'Whole subject')+'</option>'+list.map(function(x){return '<option value="'+x.no+'"'+(String(x.no)===String(PRE)?' selected':'')+'>Unit '+x.no+': '+x.title.replace(/[<&"]/g,'')+'</option>'}).join('');PRE='';}
-fillUnits();
-</script>{% endblock %}
+</div>{% endblock %}

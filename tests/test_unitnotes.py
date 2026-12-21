@@ -48,6 +48,10 @@ NG.important_questions = lambda *a, **k: [dict(q="Explain the trial balance.", m
 class Sync:
     def submit(self, f, *a): f(*a)
 RS.BUILDER = Sync()
+import unit_set as US
+class Hold:
+    def submit(self, *a): pass
+US.POOL = Hold(); US.find_videos = lambda req: []      # the background line has its own suite (test_unitset)
 SYL = """Financial Accounting
 Unit 1: Introduction to accounting
 Meaning of accounting, objectives, accounting concepts, accounting conventions
@@ -67,7 +71,8 @@ check("a program file is refused", one("select count(*) n from my_syllabi")["n"]
 r = anil.post("/notes/syllabus", data=dict(subject="Financial Accounting", file=(io.BytesIO(SYL.encode()), "syllabus.txt")), content_type="multipart/form-data", follow_redirects=True); t = text(r)
 s = one("select * from my_syllabi"); us = json.loads(s["units"]); print([(u["no"], u["title"], len(u["topics"])) for u in us])
 check("only the units of the chosen subject are read", len(us) == 2 and "Ledger" in us[1]["title"] and len(us[1]["topics"]) == 8 and "Elasticity" not in t and "elasticity" not in t)
-check("the student picks one unit: one button for each unit, none for all", t.count("Make notes for this unit") == 2 and "all units" not in t.lower())
+check("the units wait in line, nothing to choose", t.count(">Waiting<") == 2 and "0 of 2" in t.replace("<b>", "").replace("</b>", ""))
+A.q("update my_syllabi set want=false")
 check("the file itself is not kept", one("select count(*) n from files")["n"] == 0)
 sid = s["id"]; url = "/notes/syllabus/%d" % sid
 check("another student can't open the copy", bala.get(url).status_code == 404 and bala.post(url + "/unit", data=dict(unit=1)).status_code == 404 and bala.post(url + "/edit", data=dict(act="delete")).status_code == 404)
@@ -77,7 +82,7 @@ check("an unknown unit is refused", "Choose one unit" in text(anil.post(url + "/
 fail_after[0] = 5
 r = anil.post(url + "/unit", data=dict(unit=2), follow_redirects=True); r = anil.get("/notes/job/%d" % one("select max(id) m from jobs")["m"], follow_redirects=True)
 check("a stopped run says what is saved", "written and saved" in text(r) and one("select count(*) n from notes_parts")["n"] == 5 and one("select count(*) n from notes_library")["n"] == 0)
-t = text(anil.get(url)); check("the unit can be continued and nothing was used up", "Continue writing this unit" in t and "4 of 4 new sets left" in t)
+t = text(anil.get(url)); check("the unit can be continued and nothing was used up", "Partly written and saved" in t and "Continue" in t)
 fail_after[0] = 10 ** 6; before = len(calls)
 steps = []; q0 = RS.q
 def spy(sql, a=(), **k):

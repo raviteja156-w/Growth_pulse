@@ -1,15 +1,21 @@
 {% extends "base.html" %}{% from "_ui.html" import icon %}{% block t %}{{ s.subject_name }} syllabus · GrowthPulse{% endblock %}{% block c %}
 <div class="max-w-2xl mx-auto mt-2 fade-up">
-<a href="{{ url_for('notes_gen') }}" class="acc text-sm">← Notes generator</a>
+<a href="{{ url_for('notes_gen') }}" class="acc text-sm">← My unit notes</a>
 <h1 class="text-[1.7rem] font-semibold leading-tight mt-2">{{ s.subject_name }}</h1>
-<p class="text-sm text-slate-300 mt-1">Choose one unit. The app reads a few good resources, writes full notes for every topic of that unit and makes a PDF you can read here and download. One unit at a time.</p>
+<p class="text-sm text-slate-300 mt-1"><b>{{ ready }} of {{ rows|length }}</b> unit PDFs ready.</p>
+{% if s.want %}<p class="g p-3 mt-3 text-sm flex items-center gap-3" role="status"><span class="inline-block w-4 h-4 shrink-0 rounded-full border-2 border-slate-600 border-t-[#39FF14] animate-spin"></span><span id="step">{{ s.step or 'Waiting in line…' }}</span></p>
+<p class="text-xs text-slate-400 mt-2">A long unit takes 5 to 15 minutes. You can leave this page. You get a notification when all PDFs are ready.</p>
+{% elif ready < rows|length %}{% if s.step %}<p class="text-sm text-amber-300 mt-3">{{ s.step }}</p>{% endif %}<form method="post" action="{{ url_for('my_syllabus_make', sid=s.id) }}" class="mt-3"><button class="btn w-full">{{ icon('spark','w-4 h-4') }} {{ 'Continue' if ready or rows|selectattr('started')|list else 'Make my unit PDFs' }}</button></form>{% endif %}
 <div class="mt-4 space-y-3">{% for u in rows %}<section class="g p-4"><h2 class="font-semibold">Unit {{ u.no }}: {{ u.title }}</h2>
 <p class="text-xs text-slate-400 mt-1">{{ u.topics|length }} topic{{ '' if u.topics|length==1 else 's' }}: {{ u.topics[:8]|join(' · ') }}{% if u.topics|length > 8 %} and {{ u.topics|length - 8 }} more{% endif %}</p>
-<div class="flex flex-wrap items-center gap-3 mt-3">{% if u.lid %}<a class="btn" href="{{ url_for('notes_view', lid=u.lid) }}">{{ icon('book','w-4 h-4') }} Open notes</a><a class="btn2" href="{{ url_for('notes_pdf', lid=u.lid) }}">{{ icon('download','w-4 h-4') }} Download PDF</a>{% if u.pages %}<span class="text-xs text-slate-400">{{ u.pages }} pages</span>{% endif %}
-{% else %}<form method="post" action="{{ url_for('my_syllabus_unit', sid=s.id) }}"><input type="hidden" name="unit" value="{{ u.no }}"><button class="{{ 'btn' if loop.first or u.started else 'btn2' }}">{{ icon('spark','w-4 h-4') }} {{ 'Continue writing this unit' if u.started else 'Make notes for this unit' }}</button></form>{% if u.started %}<span class="text-xs text-amber-300">Partly written and saved</span>{% endif %}{% endif %}</div></section>{% endfor %}</div>
-<p class="text-xs text-slate-400 mt-3">{{ left }} of {{ per_day }} new sets left today. A long unit takes 5 to 15 minutes. You can leave the page; the notes will wait in My notes.</p>
+{% if u.lid %}<div class="flex flex-wrap items-center gap-3 mt-3"><a class="btn" href="{{ url_for('notes_view', lid=u.lid) }}">{{ icon('book','w-4 h-4') }} Open notes</a><a class="btn2" href="{{ url_for('notes_pdf', lid=u.lid) }}">{{ icon('download','w-4 h-4') }} Download PDF</a><a class="acc text-sm" href="{{ url_for('notes_view', lid=u.lid) }}#videos">{{ u.vids or '' }} Videos</a>{% if u.pages %}<span class="text-xs text-slate-400">{{ u.pages }} pages</span>{% endif %}</div>
+{% elif u.started %}<p class="text-xs text-amber-300 mt-2">Partly written and saved</p>{% elif s.want %}<p class="text-xs text-slate-400 mt-2">Waiting</p>{% endif %}</section>{% endfor %}</div>
 <details class="g p-4 mt-5"><summary class="text-sm font-medium cursor-pointer">Is a unit or topic wrong? Correct it</summary>
 <form method="post" action="{{ url_for('my_syllabus_edit', sid=s.id) }}" class="mt-3 space-y-2"><p class="text-xs text-slate-400">One line "Unit 1: title" for every unit, then one topic per line starting with "-". Read from: {{ s.source }}</p>
 <textarea class="in" name="text" rows="14" aria-label="Units and topics">{{ text }}</textarea><button class="btn2">Save corrections</button></form></details>
 <form method="post" action="{{ url_for('my_syllabus_edit', sid=s.id) }}" class="mt-3" onsubmit="return confirm('Remove this syllabus copy? Notes you already made stay in My notes.')"><input type="hidden" name="act" value="delete"><button class="text-xs text-slate-400 underline">Remove this syllabus copy</button></form>
-</div>{% endblock %}
+</div>{% if s.want %}<script>
+setInterval(function(){if(document.hidden)return;fetch({{ url_for('my_syllabus_status', sid=s.id)|tojson }}).then(function(r){return r.json()}).then(function(d){
+ if(d.ready!=={{ ready }}||!d.want){if(!document.querySelector('details[open]'))location.reload();return}
+ document.getElementById('step').textContent=d.step||'Waiting in line…'}).catch(function(){})},6000);
+</script>{% endif %}{% endblock %}

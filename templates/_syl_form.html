@@ -1,0 +1,6 @@
+{% from "_upload.html" import upbox %}
+<form method="post" action="{{ url_for('my_syllabus_new') }}" enctype="multipart/form-data" class="upform space-y-3 mt-3" data-work="Reading your syllabus…">
+<input class="in" name="subject" maxlength="100" required placeholder="Subject, e.g. Financial Accounting" aria-label="Subject">
+{{ upbox('file', syl_accept, 'Choose your syllabus copy', temp=False, max_mb=syl_max, hint='PDF, Word, text or a clear photo, up to %d MB. Only the units and topics are kept, not your file.'|format(syl_max)) }}
+<details><summary class="text-sm text-slate-300 cursor-pointer">Or paste the syllabus</summary><textarea class="in mt-2" name="text" rows="6" maxlength="70000" aria-label="Syllabus text" placeholder="Unit 1: Introduction&#10;Meaning, objectives, types"></textarea></details>
+<button class="btn w-full">Upload and make my unit PDFs</button></form>

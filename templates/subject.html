@@ -11,7 +11,7 @@
 <section class="g p-4"><div class="flex items-start gap-3"><span class="tile on !p-0 !min-h-0 w-10 h-10 !rounded-xl flex items-center justify-center font-semibold shrink-0">{{ u.no }}</span>
 <div class="flex-1 min-w-0"><h2 class="font-semibold leading-snug">{{ u.title }}</h2>
 {% if u.topics %}<div class="chips mt-2 flex-wrap">{% for t in u.topics.split(',') if t.strip() %}<span class="chip !cursor-default !py-1 !px-2.5 text-xs">{{ t.strip() }}</span>{% endfor %}</div>{% endif %}
-{% if not faculty %}<a href="{{ url_for('new', track='college', sid=s.id, unit=u.no) }}" class="acc text-sm inline-flex items-center gap-1 mt-3">Plan this unit {{ icon('arrow','w-4 h-4') }}</a> <a href="{{ url_for('notes_gen', sid=s.id, unit=u.no) }}" class="acc text-sm inline-flex items-center gap-1 mt-3 ml-4">Notes for this unit {{ icon('arrow','w-4 h-4') }}</a>{% endif %}</div></div></section>
+{% if not faculty %}<a href="{{ url_for('new', track='college', sid=s.id, unit=u.no) }}" class="acc text-sm inline-flex items-center gap-1 mt-3">Plan this unit {{ icon('arrow','w-4 h-4') }}</a> <a href="{{ url_for('notes_gen') }}" class="acc text-sm inline-flex items-center gap-1 mt-3 ml-4">Notes for this unit {{ icon('arrow','w-4 h-4') }}</a>{% endif %}</div></div></section>
 {% else %}<div class="g p-6 text-center text-sm text-slate-300">The units of this subject have not been added yet. You can still <a class="acc" href="{{ url_for('new', track='college', subject=s.name) }}">make a plan</a> by typing the topics.</div>{% endfor %}</div>
 
 {% if others %}<h2 class="font-semibold mt-7">Other subjects this semester</h2>
