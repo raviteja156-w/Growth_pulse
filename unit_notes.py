@@ -211,7 +211,7 @@ Write {what}, about {n_words} words. Begin each part with its label on its own l
 Leave out a label that does not fit this topic. After a label write the points below it, each point on its own line and explained in one to three full sentences, not just named.
 Never invent facts, figures, dates or names. No diagrams and no mention of diagrams. No introduction about the notes. Do not write the topic's name as a heading. Do not mention the sources.
 Write in English, or in the language of the topic if the subject is a language paper.
-{STYLE}""", min(2000, 500 + int(n_words * 1.7)), task="notes")
+{STYLE}""", min(2000, 500 + int(n_words * 1.7)), task="unit")
 
 def generate(req, uid, step=lambda t: None):
     """All topics of one unit. Every finished part is stored at once; the library row is made only when nothing is missing."""

@@ -537,7 +537,8 @@ def admin_ai_model(mid, act):
 def admin_ai_add():
     admin_required(); f = request.form
     prov = f.get("provider", ""); model = f.get("model", "").strip()[:120]; tier = f.get("tier", "medium")
-    if prov in gw.PROVIDERS and model and tier in ("large", "medium", "small", "search", "vision"):
+    if prov in gw.PROVIDERS and model and not gw.is_free(prov, model): flash("That model costs money. Only the provider's free models can be added.", "err")
+    elif prov in gw.PROVIDERS and model and tier in ("large", "medium", "small", "search", "vision"):
         q("insert into ai_models(provider,model,tier,priority,enabled) values(?,?,?,?,true) on conflict(provider,model) do update set tier=excluded.tier, enabled=true",
           (prov, model, tier, int(f.get("priority") or 50)))
         gw.registry(fresh=True); flash(f"Model {model} added. It is used only if {gw.PROVIDERS[prov][1]} is set on the server.", "ok")
@@ -559,9 +560,24 @@ def admin_ai_sync():
     for p_ in gw.PROVIDERS:
         if not gw.key_for(p_): continue
         try:
+            if p_ in ("cloudflare", "zai"): continue      # these two have no complete list
             live = gw.sync_models(p_); out.append(f"{p_}: {len(live)} models live" if live else f"{p_}: could not read the model list")
         except Exception as e: out.append(f"{p_}: error {str(e)[:80]}")
     flash("Model check finished. " + ("; ".join(out) or "No provider key is set."), "ok"); return redirect(url_for("admin_ai") + "#models")
+
+@app.route("/admin/ai/check", methods=["POST"])
+def admin_ai_check():
+    """One tiny real question to every provider that has a key, all at the same time."""
+    admin_required()
+    from concurrent.futures import ThreadPoolExecutor
+    ps_ = [p for p in gw.PROVIDERS if gw.key_for(p)]
+    if not ps_: flash("No provider key is set on the server yet.", "err"); return redirect(url_for("admin_ai") + "#providers")
+    def one(p):
+        try: return gw.probe(p)
+        except Exception as e: return False, type(e).__name__
+    with ThreadPoolExecutor(len(ps_)) as ex: res = list(ex.map(one, ps_))
+    for p, (good, text) in zip(ps_, res): flash(f"{gw.PROVIDER_INFO[p][0]}: " + (f"working ({text})" if good else f"not working. {text}"), "ok" if good else "err")
+    return redirect(url_for("admin_ai") + "#providers")
 
 @app.route("/admin/ai/cache", methods=["POST"])
 def admin_ai_cache():

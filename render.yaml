@@ -15,6 +15,10 @@ services:
       - {key: ADZUNA_APP_KEY, sync: false}
       - {key: JOOBLE_API_KEY, sync: false}   # optional: more live job postings (free key)
       - {key: GROQ_API_KEY, sync: false}
+      - {key: CLOUDFLARE_ACCOUNT_ID, sync: false}   # optional backup AI providers (free tiers)
+      - {key: CLOUDFLARE_API_TOKEN, sync: false}
+      - {key: ZAI_API_KEY, sync: false}
+      - {key: OPENROUTER_API_KEY, sync: false}
       - {key: AI_MODEL, value: openai/gpt-oss-120b}
       - {key: BREVO_API_KEY, sync: false}   # sends faculty passwords by email (Render free plan blocks SMTP)
       - {key: MAIL_FROM, sync: false}       # a sender address verified in Brevo

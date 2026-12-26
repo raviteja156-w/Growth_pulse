@@ -73,6 +73,10 @@ Copy `.env.example` to `.env` for local use. On Render add the same names under 
 | `DATABASE_URL` | ✅ | Supabase **Postgres** connection string (see below) |
 | `SECRET_KEY` | ✅ | Any long random text. Render can generate it |
 | `GROQ_API_KEY` | ✅ | Your Groq API key |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | recommended | Backup AI: Cloudflare Workers AI. Use a token with the "Workers AI" permission only |
+| `ZAI_API_KEY` | recommended | Backup AI: Z.ai. Only its three free Flash models are called |
+| `OPENROUTER_API_KEY` | recommended | Backup AI for shared unit notes only. Only `:free` models are called |
+| `GEMINI_API_KEY` | optional | Google Gemini. Its models stay switched off until the admin turns them on: Google does not allow its API in apps that people under 18 are likely to use |
 | `ADMIN_USER` | ✅ | Admin username |
 | `ADMIN_PASS` | ✅ | Admin password |
 | `AI_MODEL` | optional | Default `openai/gpt-oss-120b` |

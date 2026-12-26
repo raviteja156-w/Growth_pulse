@@ -435,7 +435,7 @@ def text_from(fs):
 PRICE = int(os.getenv("PRICE", "79"))      # rupees per month for students
 PLAN_DAYS = 30
 OPEN_EP = {"admin_reset", "admin_sessions_end", "static", "welcome", "demo_done", "adminlogin", "adminlogout", "admin", "admin_act", "admin_user", "admin_settings", "admin_sem_limits", "admin_testmail", "admin_testnotes", "admin_testpyq", "admin_purge", "shot", "bot",
-           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop", "admin_viewas_test",
+           "admin_ai", "admin_audit", "admin_notify", "admin_notify_delete", "admin_academics", "admin_academics_add", "admin_academics_delete", "admin_academics_toggle", "admin_academics_edit", "admin_subject", "admin_class_link", "admin_ai_model", "admin_ai_add", "admin_ai_settings", "admin_ai_sync", "admin_ai_check", "admin_ai_cache", "admin_opps", "admin_viewas", "admin_viewas_stop", "admin_viewas_test",
            "admin_identity", "admin_identity_card", "admin_identity_act"}
 _last_purge = [0.0, 0.0]
 
