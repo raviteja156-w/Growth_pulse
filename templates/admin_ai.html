@@ -13,13 +13,22 @@
 <div class="g p-4"><div class="mini text-emerald-300">Cache hit rate (7 days)</div><div class="text-3xl font-bold">{{ (cache_hits*100//(cache_hits+cache_miss)) if (cache_hits+cache_miss) else 0 }}%</div><div class="text-xs text-slate-400">{{ cache_hits }} answers without AI</div></div>
 <div class="g p-4"><div class="mini text-cyan-300">Providers with a key</div><div class="text-sm mt-1">{% for p,ok in o.providers.items() %}<div>{{ '🟢' if ok else '⚪' }} {{ p }}</div>{% endfor %}</div></div></div>
 
+<h3 id="providers" class="text-xl font-bold mt-8 mb-2">Providers</h3>
+<p class="text-xs text-slate-400 mb-2">To add one: open its link, make a free key, and save it on Render under Environment with the name shown. Student questions go to Groq first. Shared unit notes go to the other providers first, so Groq stays free for students.</p>
+<form method="post" action="{{ url_for('admin_ai_check') }}" class="mb-3"><button class="g px-4 py-2 text-sm">✅ Test every provider now</button></form>
+<div class="grid md:grid-cols-2 gap-3">{% for p in o.plist %}<div class="g p-4"><div class="flex justify-between gap-2 flex-wrap"><b>{{ p.label }}</b>
+<span class="text-sm {{ {'ready':'text-emerald-300','resting':'text-amber-300'}.get(p.state,'text-slate-400') }}">{{ {'ready':'🟢 ready','resting':'⏳ resting, free limit reached or not answering','off':'⏸ switched off','nokey':'⚪ no key yet'}[p.state] }}</span></div>
+<p class="text-xs text-slate-300 mt-1">{{ p.note }}</p>
+<div class="text-xs text-slate-400 mt-2">{{ p.ready }} of {{ p.on }} models ready · today {{ p.ok }} ok, {{ p.fail }} failed, {{ '{:,}'.format(p.tok) }} tokens</div>
+<div class="text-xs mt-1"><code class="break-all">{{ p.env }}</code> · <a class="underline text-cyan-300" href="{{ p.url }}" target="_blank" rel="noopener noreferrer">Get a key</a></div></div>{% endfor %}</div>
+
 <h3 id="models" class="text-xl font-bold mt-8 mb-2">Models</h3>
-<p class="text-xs text-slate-400 mb-2">Tasks use tiers in this order. Simple: small → medium → large. Chat and summaries: medium first. Notes and reasoning: large → medium. Search and photos use their own tiers. Models of one provider usually share the same organisation limits, so a backup from another provider gives the most protection.</p>
+<p class="text-xs text-slate-400 mb-2">Tasks use tiers in this order. Simple: small → medium → large. Chat and summaries: medium first. Notes and reasoning: large → medium. Photo models are the last backup for text. When a whole provider has used its free limit, all its models are skipped until it is open again.</p>
 <form method="post" action="{{ url_for('admin_ai_sync') }}" class="mb-3"><button class="g px-4 py-2 text-sm">🔄 Check which models the providers offer now</button></form>
 {% for tier in tiers %}<div class="g p-3 mt-3"><div class="mini text-cyan-300 mb-2">{{ tier }} tier</div>
 {% for m in o.models if m.tier==tier %}<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900/50 p-3 mt-2 {{ 'opacity-60' if not m.enabled }}">
 <div class="min-w-0"><b class="break-all">{{ m.model }}</b> <span class="text-xs text-slate-400">· {{ m.provider }}</span>
-<div class="text-xs mt-1">{% if not m.has_key %}<span class="text-slate-400">⚪ no API key on server</span>{% elif not m.enabled %}<span class="text-slate-400">⏸ switched off</span>{% elif not m.available %}<span class="text-rose-300">❌ not offered by the provider</span>{% elif m.cooling %}<span class="text-amber-300">⏳ cooling down{% if m.cooldown_until %} until {{ m.cooldown_until.strftime('%H:%M') }}{% endif %}</span>{% else %}<span class="text-emerald-300">🟢 ready</span>{% endif %}
+<div class="text-xs mt-1">{% if not m.has_key %}<span class="text-slate-400">⚪ no API key on server</span>{% elif m.paid %}<span class="text-rose-300">💰 costs money, never used</span>{% elif not m.enabled %}<span class="text-slate-400">⏸ switched off</span>{% elif not m.available %}<span class="text-rose-300">❌ not offered by the provider</span>{% elif m.cooling %}<span class="text-amber-300">⏳ cooling down{% if m.cooldown_until %} until {{ m.cooldown_until.strftime('%H:%M') }}{% endif %}</span>{% else %}<span class="text-emerald-300">🟢 ready</span>{% endif %}
 {% if m.last_ok %} · last success {{ m.last_ok.strftime('%d %b %H:%M') }}{% endif %}{% if m.quota %} · <span class="text-slate-400">{{ m.quota }}</span>{% endif %}</div>
 {% if m.last_error %}<div class="text-xs text-rose-300 mt-1 break-all">Last error{% if m.last_fail %} ({{ m.last_fail.strftime('%d %b %H:%M') }}){% endif %}: {{ m.last_error[:160] }}</div>{% endif %}</div>
 <div class="flex gap-1 flex-wrap">
@@ -37,7 +46,7 @@
 <input class="in md:col-span-2" name="model" placeholder="Model id, e.g. openai/gpt-oss-20b" required>
 <select class="in" name="tier">{% for t in tiers %}<option {{ 'selected' if t=='medium' }}>{{ t }}</option>{% endfor %}</select>
 <button class="btn">Add</button>
-<p class="md:col-span-5 text-xs text-slate-400">Use only free-tier models and check each provider's terms. A provider is called only when its API key (GROQ_API_KEY, OPENROUTER_API_KEY, CEREBRAS_API_KEY, GEMINI_API_KEY) is set on the server.</p></form>
+<p class="md:col-span-5 text-xs text-slate-400">Use only free-tier models and check each provider's terms. A provider is called only when its API key is set on the server.</p></form>
 
 <h3 id="limits" class="text-xl font-bold mt-8 mb-2">Limits</h3>
 <form method="post" action="{{ url_for('admin_ai_settings') }}" class="g p-4 grid md:grid-cols-4 gap-3 items-end">

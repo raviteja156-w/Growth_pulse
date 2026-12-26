@@ -241,3 +241,14 @@ New columns `payments.utr`, `payments.img_hash`; new table `admin_sessions`. Not
 - The notes generator form is gone from the page. Notes saved earlier still open under My notes.
 - Videos: up to six per unit, searched on YouTube, each one confirmed by YouTube and played inside the page. The app does not make videos.
 - New suite `tests/test_unitset.py` (32 checks).
+
+# More AI providers (21 December 2026)
+
+- Five providers, each with backup models: Groq, Cloudflare Workers AI, Z.ai, OpenRouter, and Google Gemini (switched off, see README). A provider is called only when its key is set.
+- Students' live questions go to Groq first. Shared unit notes go to the other providers first and Groq last.
+- When a provider refuses, is down, answers nothing or has used its free limit, the next one is asked at once. A limit shared by all models of a provider rests the whole provider.
+- A request bigger than Groq's tokens-a-minute limit is offered to the others first, then sent to Groq with an answer size that fits.
+- Privacy: OpenRouter and Gemini get only shared unit notes. Identity cards are read by Groq only.
+- Cost guard: on OpenRouter and Z.ai only the free models can be added or called. Keep the Cloudflare account on its free plan.
+- Admin > AI gateway: a card for each provider and a "Test every provider now" button.
+- Checked and left out (December 2026): Cerebras (30-day trial only), Mistral (no API in the free plan), GitHub Models (closed), Cohere, NVIDIA and SambaNova (free use is for testing only), OVHcloud (one request a year without a paid account).

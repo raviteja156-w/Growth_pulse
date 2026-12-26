@@ -173,7 +173,7 @@ def ai(prompt, tokens=6000, images=None, clean_out=True, effort="low", task=None
     if images: content = [{"type": "text", "text": prompt}] + [{"type": "image_url", "image_url": {"url": u}} for u in images]
     r = gw.chat([{"role": "system", "content": "You are a warm, expert tutor and coach. When JSON is requested reply with valid JSON only, no markdown fences."},
                  {"role": "user", "content": content}],
-                task="vision" if images else (task or "general"), max_tokens=tokens + 4000, temperature=0.3 if images else 0.4,
+                task=("id" if images else "id_text") if task == "id" else "vision" if images else (task or "general"), max_tokens=tokens + 4000, temperature=0.3 if images else 0.4,
                 effort=effort, timeout=140, user_id=_ai_uid())
     return clean(r["text"]) if clean_out else r["text"]
 def aj(prompt, tokens=6000, images=None, effort="low", task=None):
